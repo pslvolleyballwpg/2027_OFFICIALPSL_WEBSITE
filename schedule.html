@@ -397,6 +397,81 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-s
     grid-column: 1 / -1;
   }
 }
+
+/* COMBINED STANDINGS */
+
+.standings-section {
+  margin: 40px 0 55px;
+  padding: 28px;
+  background: var(--dark);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.standings-tabs {
+  margin-bottom: 20px;
+}
+
+.standings-division {
+  display: none;
+}
+
+.standings-division.active {
+  display: block;
+}
+
+.standings-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.standings-table th {
+  background: #202a38;
+  color: var(--gold);
+  padding: 15px 10px;
+  font-size: 12px;
+}
+
+.standings-table td {
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.standings-table td:nth-child(2) {
+  text-align: left;
+  font-weight: 900;
+}
+
+.standings-table td:first-child {
+  color: var(--gold);
+  font-weight: 900;
+}
+
+.standings-table tbody tr:hover {
+  background: rgba(245,196,0,.07);
+}
+
+.standings-note {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 18px;
+  line-height: 2;
+}
+
+@media(max-width:600px) {
+  .standings-section {
+    padding: 15px;
+  }
+
+  .standings-table th,
+  .standings-table td {
+    padding: 12px 9px;
+    font-size: 11px;
+  }
+}
 </style>
 </head>
 
@@ -860,6 +935,104 @@ viewScheduleButton.addEventListener("click", () => {
 teamSelect.addEventListener("change", () => {
   teamSchedule.innerHTML = "";
 });
+
+  
+// ======================================
+// COMBINED DIVISION STANDINGS
+// ======================================
+
+// Initialize team statistics
+function createStandings(fixtures, prefixes) {
+  const teams = {};
+
+  prefixes.forEach(prefix => {
+    const teamCount = prefix === "AM" || prefix === "BM" ||
+                      prefix === "CM" ? 6 : 8;
+
+    for (let i = 1; i <= teamCount; i++) {
+      const team = prefix + i;
+
+      teams[team] = {
+        sw: 0,
+        sl: 0,
+        pw: 0,
+        pl: 0
+      };
+    }
+  });
+
+  return teams;
+}
+
+const menStats = createStandings(
+  menFixtures, ["AM", "BM", "CM"]
+);
+
+const womenStats = createStandings(
+  womenFixtures, ["AW", "BW"]
+);
+
+// Render standings
+function renderStandings(stats, containerId) {
+  const tbody = document.getElementById(containerId);
+
+  const rankings = Object.entries(stats).map(([team, data]) => ({
+    team,
+    ...data,
+    pr: data.pl === 0
+      ? (data.pw > 0 ? data.pw : 0)
+      : data.pw / data.pl
+  }));
+
+  // Sort by set ratio, then point ratio
+  rankings.sort((a, b) =>
+    (b.sw - a.sw) ||
+    (b.sl - a.sl) ||
+    (b.pr - a.pr) ||
+    a.team.localeCompare(b.team)
+  );
+
+  tbody.innerHTML = "";
+
+  rankings.forEach((team, index) => {
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${index + 1}</td>
+      <td>TEAM ${team.team}</td>
+      <td>${team.sw}</td>
+      <td>${team.sl}</td>
+      <td>${team.pw}</td>
+      <td>${team.pl}</td>
+      <td>${team.pr.toFixed(3)}</td>
+    `;
+
+    tbody.appendChild(row);
+  });
+}
+
+// Initial standings
+renderStandings(menStats, "menStandingsBody");
+renderStandings(womenStats, "womenStandingsBody");
+
+// STANDINGS TABS
+document.querySelectorAll("[data-standings]").forEach(tab => {
+  tab.addEventListener("click", () => {
+
+    document.querySelectorAll("[data-standings]")
+      .forEach(button => button.classList.remove("active"));
+
+    document.querySelectorAll(".standings-division")
+      .forEach(section => section.classList.remove("active"));
+
+    tab.classList.add("active");
+
+    document.getElementById(
+      tab.dataset.standings
+    ).classList.add("active");
+  });
+});
+
 </script>
 </body>
 </html>
