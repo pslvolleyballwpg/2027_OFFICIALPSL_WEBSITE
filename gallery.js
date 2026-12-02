@@ -14,22 +14,14 @@ document.addEventListener("DOMContentLoaded", function () {
   const previousButton = document.getElementById("lightboxPrev");
   const nextButton = document.getElementById("lightboxNext");
 
-  // PERMANENT PSL EVENT PHOTOS
-  const permanentPhotos = [
-"insert photo here"
-  ];
-
-  let photos = permanentPhotos.map(photo => ({
-    ...photo,
-    temporary: false
-  }));
+  // NO PERMANENT PHOTOS
+  let photos = [];
 
   let visiblePhotos = [];
   let activeFilter = "all";
   let activeIndex = 0;
   const objectUrls = [];
 
-  // Treat "tournament" and "tournaments" as the same category.
   function normalizeCategory(category) {
     const value = (category || "community").toLowerCase().trim();
 
@@ -105,9 +97,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (visiblePhotos.length === 0) {
       const message = empty.querySelector("p");
 
-      message.textContent = photos.length
-        ? "No photos in this category yet. Try another filter or add more event photos."
-        : "Start building your gallery by adding photos from past tournaments, events and team activities.";
+      message.textContent =
+        "No event photos available yet. Check back soon for Pinoy Super Liga tournament highlights and community photos.";
     }
   }
 
