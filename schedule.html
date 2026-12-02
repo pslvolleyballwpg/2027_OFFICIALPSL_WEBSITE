@@ -421,6 +421,66 @@ footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-s
 </div>
 </header>
 
+  
+<!-- COMBINED DIVISION STANDINGS -->
+<section class="standings-section">
+
+  <div class="heading">
+    <h2>OFFICIAL <span class="gold">STANDINGS</span></h2>
+    <p>Combined Division Rankings – Day 1 Pool Play</p>
+  </div>
+
+  <div class="tabs standings-tabs">
+    <button class="tab active" data-standings="menStandings">MEN'S RANKING</button>
+    <button class="tab" data-standings="womenStandings">WOMEN'S RANKING</button>
+  </div>
+
+  <div id="menStandings" class="standings-division active">
+    <div class="table-scroll">
+      <table class="standings-table">
+        <thead>
+          <tr>
+            <th>RK</th>
+            <th>TEAM</th>
+            <th>SW</th>
+            <th>SL</th>
+            <th>PW</th>
+            <th>PL</th>
+            <th>PR</th>
+          </tr>
+        </thead>
+        <tbody id="menStandingsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="womenStandings" class="standings-division">
+    <div class="table-scroll">
+      <table class="standings-table">
+        <thead>
+          <tr>
+            <th>RK</th>
+            <th>TEAM</th>
+            <th>SW</th>
+            <th>SL</th>
+            <th>PW</th>
+            <th>PL</th>
+            <th>PR</th>
+          </tr>
+        </thead>
+        <tbody id="womenStandingsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="standings-note">
+    SW: Sets Won &nbsp; | &nbsp; SL: Sets Lost &nbsp; | &nbsp;
+    PW: Points Won &nbsp; | &nbsp; PL: Points Lost &nbsp; | &nbsp;
+    PR: Point Ratio
+  </div>
+
+</section>
+
 <section class="hero">
 <div class="container">
 <div class="eyebrow">PINOY SUPER LIGA • OPEN TOURNAMENT</div>
