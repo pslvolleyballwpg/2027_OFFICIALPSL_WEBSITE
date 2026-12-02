@@ -859,84 +859,6 @@ womenFixtures.forEach((courtGames, courtIndex) => {
   });
 });
 
-// GET ALL TEAM NAMES
-const allTeams = [
-  ...new Set(
-    allTeamGames
-      .flatMap(game => [game.home, game.away])
-      .filter(team => team !== "VOLUNTEER")
-  )
-].sort();
-
-// POPULATE DROPDOWN
-allTeams.forEach(team => {
-  const option = document.createElement("option");
-  option.value = team;
-  option.textContent = "TEAM " + team;
-  teamSelect.appendChild(option);
-});
-
-// DISPLAY SELECTED TEAM SCHEDULE
-function showTeamSchedule(team) {
-  if (!team) {
-    teamSchedule.innerHTML =
-      `<div class="no-games">Please select your team first.</div>`;
-    return;
-  }
-
-  const games = allTeamGames.filter(game =>
-    game.home === team || game.away === team
-  );
-
-  teamSchedule.innerHTML = `
-    <div class="team-profile">
-      <h3>TEAM ${team}</h3>
-      <p>YOUR DAY 1 MATCH SCHEDULE</p>
-      <p>${games.length} scheduled matches</p>
-    </div>
-  `;
-
-  const title = document.createElement("h4");
-  title.className = "schedule-day-title";
-  title.textContent = "DAY 1 – POOL PLAY";
-  teamSchedule.appendChild(title);
-
-  if (!games.length) {
-    teamSchedule.innerHTML +=
-      `<div class="no-games">No matches found for this team.</div>`;
-    return;
-  }
-
-  games.forEach(game => {
-    const opponent = game.home === team ? game.away : game.home;
-
-    const row = document.createElement("div");
-    row.className = "team-game";
-
-    row.innerHTML = `
-      <strong>${game.time}</strong>
-      <span>${game.court}</span>
-      <div class="opponent">
-        <strong>VS ${opponent}</strong><br>
-        <small>${game.division} DIVISION • ${game.pool}</small>
-      </div>
-    `;
-
-    teamSchedule.appendChild(row);
-  });
-}
-
-// BUTTON ACTION
-viewScheduleButton.addEventListener("click", () => {
-  showTeamSchedule(teamSelect.value);
-});
-
-// CLEAR OLD SCHEDULE WHEN CHANGING TEAM
-teamSelect.addEventListener("change", () => {
-  teamSchedule.innerHTML = "";
-});
-
-  
 // ======================================
 // COMBINED DIVISION STANDINGS
 // ======================================
@@ -1032,6 +954,85 @@ document.querySelectorAll("[data-standings]").forEach(tab => {
     ).classList.add("active");
   });
 });
+
+
+// GET ALL TEAM NAMES
+const allTeams = [
+  ...new Set(
+    allTeamGames
+      .flatMap(game => [game.home, game.away])
+      .filter(team => team !== "VOLUNTEER")
+  )
+].sort();
+
+// POPULATE DROPDOWN
+allTeams.forEach(team => {
+  const option = document.createElement("option");
+  option.value = team;
+  option.textContent = "TEAM " + team;
+  teamSelect.appendChild(option);
+});
+
+// DISPLAY SELECTED TEAM SCHEDULE
+function showTeamSchedule(team) {
+  if (!team) {
+    teamSchedule.innerHTML =
+      `<div class="no-games">Please select your team first.</div>`;
+    return;
+  }
+
+  const games = allTeamGames.filter(game =>
+    game.home === team || game.away === team
+  );
+
+  teamSchedule.innerHTML = `
+    <div class="team-profile">
+      <h3>TEAM ${team}</h3>
+      <p>YOUR DAY 1 MATCH SCHEDULE</p>
+      <p>${games.length} scheduled matches</p>
+    </div>
+  `;
+
+  const title = document.createElement("h4");
+  title.className = "schedule-day-title";
+  title.textContent = "DAY 1 – POOL PLAY";
+  teamSchedule.appendChild(title);
+
+  if (!games.length) {
+    teamSchedule.innerHTML +=
+      `<div class="no-games">No matches found for this team.</div>`;
+    return;
+  }
+
+  games.forEach(game => {
+    const opponent = game.home === team ? game.away : game.home;
+
+    const row = document.createElement("div");
+    row.className = "team-game";
+
+    row.innerHTML = `
+      <strong>${game.time}</strong>
+      <span>${game.court}</span>
+      <div class="opponent">
+        <strong>VS ${opponent}</strong><br>
+        <small>${game.division} DIVISION • ${game.pool}</small>
+      </div>
+    `;
+
+    teamSchedule.appendChild(row);
+  });
+}
+
+// BUTTON ACTION
+viewScheduleButton.addEventListener("click", () => {
+  showTeamSchedule(teamSelect.value);
+});
+
+// CLEAR OLD SCHEDULE WHEN CHANGING TEAM
+teamSelect.addEventListener("change", () => {
+  teamSchedule.innerHTML = "";
+});
+
 
 </script>
 </body>
