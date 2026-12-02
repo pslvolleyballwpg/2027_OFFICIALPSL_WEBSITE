@@ -13,7 +13,32 @@ document.addEventListener("DOMContentLoaded", function () {
   const closeButton = document.getElementById("lightboxClose");
   const previousButton = document.getElementById("lightboxPrev");
   const nextButton = document.getElementById("lightboxNext");
+// PERMANENT PSL EVENT PHOTOS
+const permanentPhotos = [
+  {
+    src: "images/photo1.jpg",
+    title: "PSL Open Tournament",
+    date: "December 2026",
+    category: "tournaments"
+  },
+  {
+    src: "images/photo2.jpg",
+    title: "PSL Volleyball Community",
+    date: "December 2026",
+    category: "community"
+  },
+  {
+    src: "images/photo3.jpg",
+    title: "PSL Training",
+    date: "December 2026",
+    category: "training"
+  }
+];
 
+let photos = permanentPhotos.map(photo => ({
+  ...photo,
+  temporary: false
+}));
   // NO PERMANENT PHOTOS
   let photos = [];
 
