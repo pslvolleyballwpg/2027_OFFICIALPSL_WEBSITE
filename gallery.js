@@ -16,45 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // PERMANENT PSL EVENT PHOTOS
   const permanentPhotos = [
-    {
-      src: "images/past-events/PHOTO2.jpg",
-      title: "PSL Open Tournament",
-      date: "OPEN TOURNAMENT 2025",
-      category: "tournaments"
-    },
-    {
-      src: "images/past-events/PHOTO 1.jpg",
-      title: "PSL Open Tournament",
-      date: "OPEN TOURNAMENT 2025",
-      category: "tournaments"
-    },
-      {
-      src: "images/past-events/GRASS P1.jpg",
-      title: "PSL GRASS TOURNAMENT",
-      date: "GRASS TOURNAMENT 2025",
-      category: "community"
-    },
-     {
-      src: "images/past-events/PHOTO 3.jpg",
-      title: "PSL Open Tournament",
-      date: "OPEN TOURNAMENT 2025",
-      category: "tournaments",
-      album: "PSL Open Tournament 2025"
-    },
-     {
-      src: "images/past-events/PHOTO 4.jpg",
-      title: "PSL Open Tournament",
-      date: "OPEN TOURNAMENT 2025",
-      category: "tournaments",
-      album: "PSL Open Tournament 2025"
-    },
-     {
-      src: "images/past-events/PHOTO5.jpg",
-      title: "PSL Open Tournament",
-      date: "OPEN TOURNAMENT 2025",
-      category: "tournaments",
-      album: "PSL Open Tournament 2025"
-    },
+"insert photo here"
   ];
 
   let photos = permanentPhotos.map(photo => ({
