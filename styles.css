@@ -1,0 +1,188 @@
+/* Pinoy Super Liga - shared site stylesheet
+   This file provides consistent branding, navigation and responsive behavior
+   across every page. Page-specific layouts remain in each page's embedded CSS. */
+
+:root {
+  --psl-yellow: #f5c400;
+  --psl-blue: #1769aa;
+  --psl-black: #080a0f;
+}
+
+html { scroll-behavior: smooth; }
+body { overflow-x: hidden; }
+
+header { z-index: 1000 !important; }
+header .navbar {
+  width: min(1150px, 90%);
+  margin-inline: auto;
+  min-height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+header .logo {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  text-decoration: none;
+  font-size: clamp(14px, 1.5vw, 20px);
+  font-weight: 900;
+  letter-spacing: .7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+header .logo img {
+  display: block !important;
+  width: 54px !important;
+  height: 54px !important;
+  object-fit: contain !important;
+  flex: 0 0 54px;
+}
+
+header .logo > span { color: var(--psl-yellow); }
+header .logo > span span { color: var(--psl-yellow); }
+
+header .nav-links {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(12px, 2vw, 27px);
+}
+
+header .nav-links a {
+  color: #ddd;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  transition: color .2s ease;
+  white-space: nowrap;
+}
+header .nav-links a:hover,
+header .nav-links a.active { color: var(--psl-yellow); }
+
+header .menu-toggle,
+header .menu,
+header .menu-button {
+  display: none;
+  cursor: pointer;
+}
+
+footer .footer-logo {
+  object-fit: contain;
+}
+
+@media (max-width: 850px) {
+  header .navbar { position: relative; }
+  header .menu-toggle,
+  header .menu,
+  header .menu-button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--psl-yellow);
+    background: var(--psl-yellow);
+    color: #080808;
+    font-size: 20px;
+    font-weight: 900;
+  }
+
+  header .nav-links,
+  header .nav-links.show,
+  header .nav-links.open {
+    display: none !important;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    width: 100%;
+    padding: 20px;
+    background: #080808;
+    border: 1px solid #292929;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 17px;
+    z-index: 1100;
+  }
+  header .nav-links.psl-open {
+    display: flex !important;
+  }
+  header .nav-links a { font-size: 14px; }
+}
+
+@media (max-width: 480px) {
+  header .logo { gap: 7px; font-size: 13px; letter-spacing: 0; }
+  header .logo img { width: 43px !important; height: 43px !important; flex-basis: 43px; }
+}
+
+/* DAY SELECTOR */
+
+.day-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+.day-tab {
+  padding: 12px 25px;
+  background: #101620;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 6px;
+  color: #aeb7c5;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.day-tab.active {
+  background: #f5c400;
+  color: #080a0f;
+  border-color: #f5c400;
+}
+
+.day-panel {
+  display: none;
+}
+
+.day-panel.active {
+  display: block;
+}
+.schedule-navigation {
+  margin: 25px 0 30px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.day2-button {
+  display: inline-block;
+  background: #f5c400;
+  color: #080a0f;
+  padding: 14px 24px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  text-transform: uppercase;
+  transition: .2s;
+}
+
+.day2-button:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+}
+
+@media(max-width:560px) {
+  .schedule-navigation {
+    justify-content: center;
+  }
+
+  .day2-button {
+    width: 100%;
+    text-align: center;
+  }
+}

@@ -1,0 +1,805 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PSL | Day 1 Pool Schedule</title>
+
+<style>
+:root {
+  --black:#080a0f;
+  --dark:#101620;
+  --card:#171f2b;
+  --gold:#f5c400;
+  --white:#fff;
+  --muted:#aeb7c5;
+  --line:rgba(255,255,255,.12);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--black);color:var(--white);
+  font-family:Arial,Helvetica,sans-serif;line-height:1.5
+}
+a{color:inherit;text-decoration:none}
+.container{width:min(1400px,94%);margin:auto}
+header{background:var(--black);border-bottom:1px solid var(--line)}
+.navbar{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900}
+.logo img{width:50px;height:50px;object-fit:contain}
+.logo span,.gold{color:var(--gold)}
+.nav-links{display:flex;gap:20px}
+.nav-links a{font-size:12px;font-weight:800;color:#ddd;text-transform:uppercase}
+.nav-links a:hover,.nav-links a.active{color:var(--gold)}
+.menu{display:none;background:var(--gold);border:0;padding:10px 14px;font-weight:900}
+.hero{
+  padding:70px 0;
+  background:radial-gradient(circle at 85% 30%,rgba(23,105,170,.25),transparent 35%),linear-gradient(120deg,#111a28,#080a0f);
+  border-bottom:1px solid var(--line)
+}
+.eyebrow{color:var(--gold);font-size:12px;letter-spacing:3px;font-weight:900}
+.hero h1{font-size:clamp(40px,6vw,70px);line-height:1;text-transform:uppercase;margin:12px 0}
+.hero p{color:var(--muted);max-width:650px}
+main{padding:45px 0 80px}
+.heading{margin-bottom:25px}
+.heading h2{font-size:28px;text-transform:uppercase;margin:0}
+.heading p{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:12px;margin-bottom:30px}
+.tab{
+  padding:13px 25px;border:1px solid var(--line);
+  background:var(--dark);color:var(--muted);
+  border-radius:6px;font-weight:900;cursor:pointer
+}
+.tab.active{background:var(--gold);color:var(--black);border-color:var(--gold)}
+.division{display:none}
+.division.active{display:block}
+.division-heading{
+  display:flex;justify-content:space-between;align-items:center;
+  border-bottom:2px solid var(--gold);padding-bottom:15px;margin-bottom:25px
+}
+.division-heading h2{margin:0;font-size:32px;text-transform:uppercase}
+.day-label{color:var(--gold);font-size:12px;font-weight:900;letter-spacing:2px}
+.pool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+.pool-card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-width:0}
+.pool-heading{
+  padding:18px;text-align:center;
+  background:linear-gradient(120deg,#252d39,#111720);
+  border-bottom:2px solid var(--gold)
+}
+.pool-heading h3{margin:0;color:var(--gold);font-size:24px}
+.pool-heading p{color:var(--muted);font-size:11px;margin:3px 0 0}
+.table-scroll{overflow-x:auto;width:100%}
+table{width:100%;border-collapse:collapse;font-size:11px;text-align:center;white-space:nowrap}
+thead{background:#202a38}
+th{color:var(--gold);font-size:10px;padding:12px 7px;text-transform:uppercase}
+td{padding:12px 7px;border-bottom:1px solid var(--line);color:#e4e8ef}
+tbody tr:hover{background:rgba(245,196,0,.06)}
+td.time,td.court{color:var(--gold);font-weight:900}
+td.team{font-weight:800}
+td.vs{color:var(--gold);font-weight:1000}
+.notice{margin-top:30px;padding:17px;background:rgba(23,105,170,.12);border:1px solid rgba(23,105,170,.35);border-radius:9px;color:#c8d7e8;font-size:13px}
+footer{border-top:1px solid var(--line);padding:25px 0;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:1000px){.pool-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:850px){
+.menu{display:block}
+.nav-links{display:none;position:absolute;top:78px;left:3%;right:3%;padding:20px;background:var(--black);border:1px solid var(--line);flex-direction:column;z-index:10}
+.nav-links.psl-open{display:flex}
+}
+@media(max-width:600px){
+.pool-grid{grid-template-columns:1fr}
+.tabs{display:grid;grid-template-columns:1fr 1fr}
+.tab{padding:12px 5px;font-size:11px}
+.division-heading{align-items:flex-start;flex-direction:column}
+.hero{padding:50px 0}
+}
+/* TEAM SCHEDULE LOOKUP */
+
+.team-lookup {
+  margin: 45px 0;
+  padding: 30px;
+  background: var(--dark);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.lookup-heading {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.lookup-heading h2 {
+  font-size: 32px;
+  margin: 8px 0;
+}
+
+.lookup-heading p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lookup-search {
+  max-width: 650px;
+  margin: 0 auto 20px;
+}
+
+.lookup-search input {
+  width: 100%;
+  padding: 16px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--black);
+  color: white;
+  font-size: 14px;
+  outline: none;
+}
+
+.lookup-search input:focus {
+  border-color: var(--gold);
+}
+
+.team-results {
+  max-width: 650px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.team-option {
+  padding: 13px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: white;
+  border-radius: 6px;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.team-option:hover,
+.team-option.selected {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: rgba(245,196,0,.08);
+}
+
+.no-results {
+  grid-column: 1 / -1;
+  text-align: center;
+  color: var(--muted);
+  padding: 20px;
+}
+
+.team-schedule {
+  margin-top: 30px;
+}
+
+.team-schedule:empty {
+  display: none;
+}
+
+.team-profile {
+  padding: 22px;
+  background: var(--card);
+  border: 1px solid var(--gold);
+  border-radius: 9px;
+  margin-bottom: 20px;
+}
+
+.team-profile h3 {
+  margin: 0;
+  font-size: 25px;
+  color: var(--gold);
+}
+
+.team-profile p {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 0;
+}
+
+.schedule-day-title {
+  color: var(--gold);
+  font-size: 17px;
+  margin: 25px 0 12px;
+  text-transform: uppercase;
+}
+
+.team-game {
+  display: grid;
+  grid-template-columns: 100px 110px 1fr;
+  gap: 15px;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 16px;
+  margin-bottom: 9px;
+  border-radius: 7px;
+}
+
+.team-game strong {
+  color: var(--gold);
+}
+
+.team-game small {
+  color: var(--muted);
+}
+
+.no-games {
+  color: var(--muted);
+  padding: 15px;
+  background: var(--card);
+  border-radius: 7px;
+}
+
+@media(max-width:600px) {
+  .team-lookup {
+    padding: 18px;
+  }
+
+  .team-results {
+    grid-template-columns: 1fr;
+  }
+
+  .team-game {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .team-game .opponent {
+    grid-column: 1 / -1;
+  }
+}/* TEAM SCHEDULE LOOKUP */
+
+.team-lookup {
+  margin: 45px 0;
+  padding: 30px;
+  background: var(--dark);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.lookup-heading {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.lookup-heading h2 {
+  font-size: 32px;
+  margin: 8px 0;
+}
+
+.lookup-heading p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.lookup-search {
+  max-width: 600px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.lookup-search select {
+  width: 100%;
+  padding: 16px;
+  background: var(--black);
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.lookup-search select:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.lookup-search select option {
+  background: var(--dark);
+  color: white;
+}
+
+#viewScheduleButton {
+  width: 100%;
+  padding: 16px;
+  background: var(--gold);
+  color: var(--black);
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: .2s;
+}
+
+#viewScheduleButton:hover {
+  background: white;
+  transform: translateY(-2px);
+}
+
+.team-schedule {
+  margin-top: 30px;
+}
+
+.team-schedule:empty {
+  display: none;
+}
+
+.team-profile {
+  padding: 22px;
+  background: var(--card);
+  border: 1px solid var(--gold);
+  border-radius: 9px;
+  margin-bottom: 20px;
+}
+
+.team-profile h3 {
+  margin: 0;
+  font-size: 25px;
+  color: var(--gold);
+}
+
+.team-profile p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.schedule-day-title {
+  color: var(--gold);
+  font-size: 17px;
+  margin: 25px 0 12px;
+}
+
+.team-game {
+  display: grid;
+  grid-template-columns: 100px 110px 1fr;
+  gap: 15px;
+  align-items: center;
+  background: var(--card);
+  border: 1px solid var(--line);
+  padding: 16px;
+  margin-bottom: 9px;
+  border-radius: 7px;
+}
+
+.team-game strong {
+  color: var(--gold);
+}
+
+.team-game small {
+  color: var(--muted);
+}
+
+.no-games {
+  color: var(--muted);
+  padding: 15px;
+  background: var(--card);
+  border-radius: 7px;
+}
+
+@media(max-width:600px) {
+  .team-lookup {
+    padding: 18px;
+  }
+
+  .team-game {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .team-game .opponent {
+    grid-column: 1 / -1;
+  }
+}
+</style>
+</head>
+
+<body>
+<header>
+<div class="container navbar">
+<a href="index.html" class="logo">
+<img src="PSL%20LOGO.webp" alt="PSL Logo">
+<span>PINOY SUPER LIGA</span>
+</a>
+<nav class="nav-links" id="navLinks">
+<a href="index.html">Home</a>
+<a href="tournamentpage.html">Tournaments</a>
+<a href="teams.html">Teams</a>
+<a href="gallery.html">Gallery</a>
+<a href="programs.html">Programs</a>
+<a href="about.html">About PSL</a>
+<a href="contact.html">Contact</a>
+<a href="schedule.html" class="active">Schedule</a>
+</nav>
+<button class="menu" id="menuButton">MENU</button>
+</div>
+</header>
+
+<section class="hero">
+<div class="container">
+<div class="eyebrow">PINOY SUPER LIGA • OPEN TOURNAMENT</div>
+<h1>DAY 1 <span class="gold">SCHEDULE</span></h1>
+<p>Official pool match schedules for the PSL Open Tournament. Select your division and pool to check your game times and court assignments.</p>
+</div>
+</section>
+
+<main class="container">
+<div class="heading">
+<h2>OFFICIAL <span class="gold">POOL SCHEDULE</span></h2>
+<p>Day 1 – Pool Play</p>
+</div>
+
+<div class="tabs">
+<button class="tab active" data-target="mens">MEN'S DIVISION</button>
+<button class="tab" data-target="womens">WOMEN'S DIVISION</button>
+</div>
+
+<div class="schedule-navigation">
+  <a href="day2.html" class="day2-button">
+    VIEW DAY 2 PLAYOFF SCHEDULE →
+  </a>
+</div>
+
+<!-- TEAM SCHEDULE LOOKUP -->
+<section class="team-lookup">
+  <div class="lookup-heading">
+    <span class="eyebrow">FIND YOUR MATCHES</span>
+    <h2>TEAM <span class="gold">SCHEDULE</span></h2>
+    <p>Select your team name below to view your complete tournament schedule.</p>
+  </div>
+
+  <div class="lookup-search">
+    <select id="teamSelect">
+      <option value="">-- SELECT YOUR TEAM --</option>
+    </select>
+
+    <button id="viewScheduleButton" type="button">
+      VIEW MY SCHEDULE →
+    </button>
+  </div>
+
+  <div id="teamSchedule" class="team-schedule"></div>
+</section>
+  </div>
+
+  <div id="teamResults" class="team-results"></div>
+
+  <div id="teamSchedule" class="team-schedule"></div>
+</section>
+
+<section class="division active" id="mens">
+<div class="division-heading">
+<h2>MEN'S <span class="gold">DIVISION</span></h2>
+<div class="day-label">DAY 1 • POOL A, B & C</div>
+</div>
+<div class="pool-grid" id="menPools"></div>
+</section>
+
+<section class="division" id="womens">
+<div class="division-heading">
+<h2>WOMEN'S <span class="gold">DIVISION</span></h2>
+<div class="day-label">DAY 1 • POOL A & B</div>
+</div>
+<div class="pool-grid" id="womenPools"></div>
+</section>
+
+<div class="notice">
+<strong>PSL GAME DAY NOTICE</strong><br>
+All teams must be ready before their scheduled matches. Please check your assigned pool, game time, and court. Officials must also be present for their assigned matches.
+</div>
+</main>
+
+<footer>© 2027 Pinoy Super Liga. All rights reserved.</footer>
+
+<script>
+// MEN'S DAY 1 FIXTURES
+const menTimes=[
+"8:30 AM","9:00 AM","10:00 AM","10:30 AM",
+"11:00 AM","12:00 PM","12:30 PM","1:00 PM",
+"1:30 PM","2:00 PM","2:30 PM","3:00 PM",
+"3:30 PM","4:00 PM","4:30 PM"
+];
+
+const menFixtures=[
+[
+["AM1","AM6","AM4"],["AM4","AM5","AM2"],
+["AM2","AM3","AM5"],["AM6","AM4","AM3"],
+["AM1","AM2","AM6"],["AM5","AM3","AM1"],
+["AM4","AM2","AM5"],["AM5","AM6","AM3"],
+["AM1","AM3","AM6"],["AM6","AM2","AM1"],
+["AM1","AM4","AM2"],["AM1","AM5","AM4"],
+["AM3","AM6","AM5"],["AM2","AM5","AM3"],
+["AM3","AM4","AM2"]
+],
+[
+["BM1","BM6","BM4"],["BM4","BM5","BM2"],
+["BM2","BM3","BM5"],["BM6","BM4","BM3"],
+["BM1","BM2","BM6"],["BM5","BM3","BM1"],
+["BM4","BM2","BM5"],["BM5","BM6","BM3"],
+["BM1","BM3","BM6"],["BM6","BM2","BM1"],
+["BM1","BM4","BM2"],["BM1","BM5","BM4"],
+["BM3","BM6","BM5"],["BM2","BM5","BM3"],
+["BM3","BM4","BM2"]
+],
+[
+["CM1","CM6","CM4"],["CM4","CM5","CM2"],
+["CM2","CM3","CM5"],["CM6","CM4","CM3"],
+["CM1","CM2","CM6"],["CM5","CM3","CM1"],
+["CM4","CM2","CM5"],["CM5","CM6","CM3"],
+["CM1","CM3","CM6"],["CM6","CM2","CM1"],
+["CM1","CM4","CM2"],["CM1","CM5","CM4"],
+["CM3","CM6","CM5"],["CM2","CM5","CM3"],
+["CM3","CM4","CM2"]
+]
+];
+
+// WOMEN'S DAY 1 FIXTURES
+const womenTimes=[
+"8:30 AM","9:10 AM","9:50 AM","10:30 AM",
+"11:10 AM","11:50 AM","12:30 PM","1:10 PM",
+"1:50 PM","2:30 PM","3:10 PM","3:50 PM",
+"4:30 PM","5:10 PM"
+];
+
+const womenFixtures=[
+[
+["AW1","AW8","AW2"],["AW2","AW3","AW5"],
+["AW7","AW5","AW3"],["AW1","AW5","AW6"],
+["AW3","AW6","AW1"],["AW1","AW4","AW3"],
+["AW3","AW4","AW1"],["AW7","AW8","AW4"],
+["AW7","AW1","AW6"],["AW6","AW1","AW7"],
+["AW7","AW3","AW6"],["AW6","AW4","AW3"],
+["AW8","AW2","VOLUNTEER"],null
+],
+[
+["BW1","BW8","BW7"],["BW7","BW5","BW1"],
+["AW8","AW6","AW4"],["AW8","AW4","AW7"],
+["AW2","AW7","AW8"],["BW8","BW7","BW2"],
+["AW6","AW2","AW5"],["AW3","AW5","AW2"],
+["AW4","AW5","AW8"],["BW3","BW6","BW1"],
+["BW8","BW4","BW5"],["AW2","AW5","AW7"],
+["BW2","BW5","VOLUNTEER"],null
+],
+[
+["BW2","BW3","BW6"],["BW6","BW4","BW2"],
+["BW8","BW6","BW3"],["BW2","BW7","BW8"],
+["BW1","BW5","BW2"],["BW3","BW4","BW5"],
+["BW6","BW2","BW3"],["BW1","BW4","BW6"],
+["BW5","BW3","BW4"],["BW8","BW2","BW7"],
+["BW1","BW7","BW6"],["BW1","BW6","BW8"],
+["BW7","BW3","BW4"],["BW5","BW4","VOLUNTEER"]
+]
+];
+
+// BUILD A POOL CARD
+function createPoolCard(pool,games){
+const card=document.createElement("article");
+card.className="pool-card";
+card.innerHTML=`
+<div class="pool-heading">
+<h3>POOL ${pool}</h3>
+<p>DAY 1 MATCH SCHEDULE</p>
+</div>
+<div class="table-scroll">
+<table>
+<thead><tr>
+<th>Time</th><th>Court</th><th>Home</th>
+<th>VS</th><th>Away</th><th>Officials</th>
+</tr></thead>
+<tbody></tbody>
+</table>
+</div>`;
+
+const tbody=card.querySelector("tbody");
+
+games.forEach(game=>{
+const row=document.createElement("tr");
+const values=[
+game.time,game.court,
+"TEAM "+game.home,"VS",
+"TEAM "+game.away,game.official
+];
+
+values.forEach((value,index)=>{
+const cell=document.createElement("td");
+cell.textContent=value;
+if(index===0)cell.className="time";
+if(index===1)cell.className="court";
+if(index===2||index===4)cell.className="team";
+if(index===3)cell.className="vs";
+row.appendChild(cell);
+});
+tbody.appendChild(row);
+});
+return card;
+}
+
+// GROUP FIXTURES BY POOL
+function buildPools(fixtures,times,courts,prefixes,containerId){
+const groups={};
+
+prefixes.forEach(prefix=>groups[prefix]=[]);
+
+fixtures.forEach((courtGames,courtIndex)=>{
+courtGames.forEach((game,index)=>{
+if(!game)return;
+const prefix=game[0].substring(0,2);
+if(!groups[prefix])return;
+
+groups[prefix].push({
+time:times[index],
+court:courts[courtIndex],
+home:game[0],
+away:game[1],
+official:game[2]
+});
+});
+});
+
+const container=document.getElementById(containerId);
+
+prefixes.forEach((prefix,index)=>{
+container.appendChild(
+createPoolCard(String.fromCharCode(65+index),groups[prefix])
+);
+});
+}
+
+// BUILD MEN'S POOLS
+buildPools(
+menFixtures,menTimes,
+["COURT 1","COURT 3","COURT 6"],
+["AM","BM","CM"],
+"menPools"
+);
+
+// BUILD WOMEN'S POOLS
+buildPools(
+womenFixtures,womenTimes,
+["COURT 2","COURT 4","COURT 5"],
+["AW","BW"],
+"womenPools"
+);
+
+// DIVISION TABS
+document.querySelectorAll(".tab").forEach(tab=>{
+tab.addEventListener("click",()=>{
+document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+document.querySelectorAll(".division").forEach(d=>d.classList.remove("active"));
+tab.classList.add("active");
+document.getElementById(tab.dataset.target).classList.add("active");
+});
+});
+
+// MOBILE MENU
+document.getElementById("menuButton").addEventListener("click",()=>{
+document.getElementById("navLinks").classList.toggle("psl-open");
+});
+
+// ======================================
+// TEAM SCHEDULE DROPDOWN
+// ======================================
+
+const teamSelect = document.getElementById("teamSelect");
+const teamSchedule = document.getElementById("teamSchedule");
+const viewScheduleButton = document.getElementById("viewScheduleButton");
+
+let allTeamGames = [];
+
+// MEN'S FIXTURES
+menFixtures.forEach((courtGames, courtIndex) => {
+  courtGames.forEach((game, index) => {
+    if (!game) return;
+
+    allTeamGames.push({
+      division: "MEN'S",
+      pool: "POOL " + game[0].charAt(0),
+      time: menTimes[index],
+      court: ["COURT 1", "COURT 3", "COURT 6"][courtIndex],
+      home: game[0],
+      away: game[1]
+    });
+  });
+});
+
+// WOMEN'S FIXTURES
+womenFixtures.forEach((courtGames, courtIndex) => {
+  courtGames.forEach((game, index) => {
+    if (!game) return;
+
+    allTeamGames.push({
+      division: "WOMEN'S",
+      pool: "POOL " + game[0].charAt(0),
+      time: womenTimes[index],
+      court: ["COURT 2", "COURT 4", "COURT 5"][courtIndex],
+      home: game[0],
+      away: game[1]
+    });
+  });
+});
+
+// GET ALL TEAM NAMES
+const allTeams = [
+  ...new Set(
+    allTeamGames
+      .flatMap(game => [game.home, game.away])
+      .filter(team => team !== "VOLUNTEER")
+  )
+].sort();
+
+// POPULATE DROPDOWN
+allTeams.forEach(team => {
+  const option = document.createElement("option");
+  option.value = team;
+  option.textContent = "TEAM " + team;
+  teamSelect.appendChild(option);
+});
+
+// DISPLAY SELECTED TEAM SCHEDULE
+function showTeamSchedule(team) {
+  if (!team) {
+    teamSchedule.innerHTML =
+      `<div class="no-games">Please select your team first.</div>`;
+    return;
+  }
+
+  const games = allTeamGames.filter(game =>
+    game.home === team || game.away === team
+  );
+
+  teamSchedule.innerHTML = `
+    <div class="team-profile">
+      <h3>TEAM ${team}</h3>
+      <p>YOUR DAY 1 MATCH SCHEDULE</p>
+      <p>${games.length} scheduled matches</p>
+    </div>
+  `;
+
+  const title = document.createElement("h4");
+  title.className = "schedule-day-title";
+  title.textContent = "DAY 1 – POOL PLAY";
+  teamSchedule.appendChild(title);
+
+  if (!games.length) {
+    teamSchedule.innerHTML +=
+      `<div class="no-games">No matches found for this team.</div>`;
+    return;
+  }
+
+  games.forEach(game => {
+    const opponent = game.home === team ? game.away : game.home;
+
+    const row = document.createElement("div");
+    row.className = "team-game";
+
+    row.innerHTML = `
+      <strong>${game.time}</strong>
+      <span>${game.court}</span>
+      <div class="opponent">
+        <strong>VS ${opponent}</strong><br>
+        <small>${game.division} DIVISION • ${game.pool}</small>
+      </div>
+    `;
+
+    teamSchedule.appendChild(row);
+  });
+}
+
+// BUTTON ACTION
+viewScheduleButton.addEventListener("click", () => {
+  showTeamSchedule(teamSelect.value);
+});
+
+// CLEAR OLD SCHEDULE WHEN CHANGING TEAM
+teamSelect.addEventListener("change", () => {
+  teamSchedule.innerHTML = "";
+});
+</script>
+</body>
+</html>

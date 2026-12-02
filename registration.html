@@ -1,0 +1,686 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Player Registration | Pinoy Super Liga</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+:root {
+  --yellow: #f5c400;
+  --blue: #1769aa;
+}
+
+body {
+  background: #080808;
+  color: white;
+  line-height: 1.6;
+}
+
+.container {
+  width: 90%;
+  max-width: 1100px;
+  margin: auto;
+}
+
+/* NAVIGATION */
+header {
+  background: #050505;
+  border-bottom: 1px solid #222;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.navbar {
+  min-height: 75px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+.logo {
+  color: white;
+  text-decoration: none;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.logo span {
+  color: var(--yellow);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.nav-links a {
+  color: #ddd;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  color: var(--yellow);
+}
+
+.menu-toggle {
+  display: none;
+  background: none;
+  border: none;
+  color: white;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+/* HERO */
+.hero {
+  text-align: center;
+  padding: 75px 20px;
+  background: linear-gradient(135deg, #050505, #10263a);
+  border-bottom: 3px solid var(--yellow);
+}
+
+.hero-label {
+  color: var(--yellow);
+  font-size: 13px;
+  font-weight: bold;
+  letter-spacing: 4px;
+}
+
+.hero h1 {
+  font-size: clamp(36px, 6vw, 60px);
+  margin: 15px 0;
+  line-height: 1.15;
+}
+
+.hero h1 span {
+  color: var(--yellow);
+}
+
+.hero p {
+  color: #bbb;
+  max-width: 650px;
+  margin: auto;
+}
+
+/* REGISTRATION */
+.registration-section {
+  padding: 65px 0 85px;
+}
+
+.registration-wrapper {
+  max-width: 850px;
+  margin: auto;
+}
+
+.registration-heading {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.registration-heading h2 {
+  font-size: 29px;
+  margin-bottom: 10px;
+}
+
+.registration-heading p {
+  color: #999;
+  font-size: 14px;
+}
+
+.form-card {
+  background: #111;
+  border: 1px solid #292929;
+  padding: 35px;
+  border-radius: 7px;
+}
+
+.form-section-title {
+  color: var(--yellow);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #333;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 13px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 14px;
+  background: #080808;
+  border: 1px solid #383838;
+  border-radius: 4px;
+  color: white;
+  font-size: 14px;
+  outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--yellow);
+}
+
+.form-group select option {
+  background: #111;
+  color: white;
+}
+
+.form-group textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+
+.form-group small {
+  display: block;
+  color: #888;
+  font-size: 11px;
+  margin-top: 6px;
+}
+
+.division-options {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.division-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #080808;
+  border: 1px solid #383838;
+  padding: 12px 18px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.division-options input {
+  accent-color: var(--yellow);
+}
+
+.notice {
+  background: #171717;
+  border-left: 4px solid var(--blue);
+  padding: 16px;
+  color: #bbb;
+  font-size: 13px;
+  margin: 25px 0;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 16px;
+  background: var(--yellow);
+  color: #080808;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.submit-btn:hover {
+  background: white;
+}
+
+.submit-btn:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.terms {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  color: #bbb;
+  font-size: 13px;
+}
+
+.terms input {
+  margin-top: 5px;
+  accent-color: var(--yellow);
+}
+
+/* FOOTER */
+footer {
+  background: #050505;
+  border-top: 1px solid #222;
+  padding: 30px 0;
+  text-align: center;
+}
+
+footer p {
+  color: #888;
+  font-size: 13px;
+}
+
+footer span {
+  color: var(--yellow);
+}
+
+@media(max-width: 768px) {
+  .menu-toggle {
+    display: block;
+  }
+
+  .navbar {
+    position: relative;
+  }
+
+  .nav-links {
+    display: none;
+    position: absolute;
+    top: 75px;
+    left: 0;
+    width: 100%;
+    background: #080808;
+    padding: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+  }
+
+  .nav-links.show {
+    display: flex;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .form-card {
+    padding: 22px;
+  }
+}
+</style>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+<!-- NAVIGATION -->
+<header>
+  <div class="container navbar">
+
+    <a href="index.html" class="logo" aria-label="Pinoy Super Liga home">
+          <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+          <span>PINOY <span>SUPER LIGA</span></span>
+        </a>
+
+    <nav class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="tournamentpage.html">Tournaments</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="programs.html">Programs</a>
+        <a href="about.html">About PSL</a>
+        <a href="registration.html">Register</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+
+    <button class="menu-toggle" id="menuToggle"
+      aria-label="Toggle navigation" aria-expanded="false">
+      ☰
+    </button>
+
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <p class="hero-label">Pinoy Super Liga</p>
+    <h1>PLAYER <span>REGISTRATION.</span></h1>
+    <p>
+      Ready to compete? Register yourself as an individual
+      player and select your team below.
+    </p>
+  </div>
+</section>
+
+<!-- REGISTRATION FORM -->
+<section class="registration-section">
+  <div class="container registration-wrapper">
+
+    <div class="registration-heading">
+      <h2>Individual Player Registration</h2>
+      <p>
+        Complete all required information to register
+        for your selected PSL tournament.
+      </p>
+    </div>
+
+    <div class="form-card">
+
+      <form
+        id="playerForm"
+        action="https://formsubmit.co/psl.volleyball.wpg@gmail.com"
+        method="POST"
+      >
+
+        <!-- EMAIL SETTINGS -->
+        <input type="hidden" name="_subject"
+          value="New Individual Player Registration - Pinoy Super Liga">
+
+        <input type="hidden" name="_template" value="table">
+        <input type="hidden" name="_captcha" value="true">
+
+        <input type="hidden" name="_next"
+          value="https://YOUR-WEBSITE-DOMAIN.com/registration.html?submitted=true">
+
+        <input type="text" name="_honey"
+          style="display:none">
+
+        <!-- TOURNAMENT -->
+        <h3 class="form-section-title">01 / TOURNAMENT INFORMATION</h3>
+
+        <div class="form-group">
+          <label for="tournament">Select Tournament *</label>
+
+          <select id="tournament" name="Tournament" required>
+            <option value="">Choose a tournament</option>
+            <option value="PSL 2nd Open Tournament - December 19-20, 2026">
+              PSL 2nd Open Tournament - December 19-20, 2026
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Division *</label>
+
+          <div class="division-options">
+            <label>
+              <input type="radio" name="Division"
+                value="Men's" required>
+              Men's
+            </label>
+
+            <label>
+              <input type="radio" name="Division"
+                value="Women's" required>
+              Women's
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="team">Select Your Team *</label>
+
+          <select id="team" name="Team Name" required>
+            <option value="">Choose your registered team</option>
+          </select>
+
+          <small>
+            Only select the team you are officially playing for.
+          </small>
+        </div>
+
+        <div class="notice">
+          <strong>Important:</strong> Make sure you select the
+          correct team and division. Contact PSL if your team
+          does not appear in the dropdown.
+        </div>
+
+        <!-- PLAYER INFORMATION -->
+        <h3 class="form-section-title">02 / PLAYER INFORMATION</h3>
+
+        <div class="form-row">
+
+          <div class="form-group">
+            <label for="firstName">First Name *</label>
+            <input type="text" id="firstName"
+              name="First Name" placeholder="First name" required>
+          </div>
+
+          <div class="form-group">
+            <label for="lastName">Last Name *</label>
+            <input type="text" id="lastName"
+              name="Last Name" placeholder="Last name" required>
+          </div>
+
+        </div>
+
+        <div class="form-row">
+
+          <div class="form-group">
+            <label for="email">Email Address *</label>
+            <input type="email" id="email"
+              name="Player Email" placeholder="Email address" required>
+          </div>
+
+          <div class="form-group">
+            <label for="phone">Phone Number *</label>
+            <input type="tel" id="phone"
+              name="Phone Number" placeholder="Phone number" required>
+          </div>
+
+        </div>
+
+        <!-- VOLLEYBALL INFORMATION -->
+        <h3 class="form-section-title">03 / VOLLEYBALL INFORMATION</h3>
+
+        <div class="form-row">
+
+          <div class="form-group">
+            <label for="jersey">Jersey Number *</label>
+            <input type="number" id="jersey"
+              name="Jersey Number" min="0" max="99"
+              placeholder="e.g. 10" required>
+          </div>
+
+          <div class="form-group">
+            <label for="position">Playing Position *</label>
+
+            <select id="position" name="Playing Position" required>
+              <option value="">Select position</option>
+              <option value="Setter">Setter</option>
+              <option value="Libero">Libero</option>
+              <option value="Outside Hitter">Outside Hitter</option>
+              <option value="Middle Blocker">Middle Blocker</option>
+              <option value="Opposite">Opposite</option>
+              <option value="Utility">Utility / Other</option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="form-group">
+          <label for="notes">Additional Information</label>
+          <textarea id="notes" name="Additional Information"
+            placeholder="Optional information for PSL..."></textarea>
+        </div>
+
+        <!-- AGREEMENT -->
+        <div class="notice">
+          By submitting this registration, you confirm that
+          the information provided is accurate and that you
+          intend to register with the selected team.
+          Submission does not guarantee a confirmed roster spot.
+          PSL will review registrations and eligibility.
+        </div>
+
+        <label class="terms">
+          <input type="checkbox" name="Registration Agreement"
+            value="I confirm my information is accurate."
+            required>
+          <span>
+            I confirm that the information I provided is accurate
+            and agree to follow the official PSL tournament rules
+            and regulations.
+          </span>
+        </label>
+
+        <button type="submit" class="submit-btn" id="submitBtn">
+          SUBMIT PLAYER REGISTRATION →
+        </button>
+
+      </form>
+
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <p>
+      © 2026 <span>PINOY SUPER LIGA</span>.
+      ALL RIGHTS RESERVED.
+    </p>
+  </div>
+</footer>
+
+<script>
+
+// MOBILE NAVIGATION
+const menuToggle = document.getElementById("menuToggle");
+const navLinks = document.getElementById("navLinks");
+
+menuToggle.addEventListener("click", function() {
+  const isOpen = navLinks.classList.toggle("show");
+  menuToggle.setAttribute("aria-expanded", isOpen);
+  menuToggle.textContent = isOpen ? "✕" : "☰";
+});
+
+// REGISTERED TEAM LIST
+// Replace these sample entries with actual registered teams.
+// Keep the division attached to each team.
+
+const registeredTeams = [
+  { name: "ADD MEN'S TEAM 1", division: "Men's" },
+  { name: "ADD MEN'S TEAM 2", division: "Men's" },
+  { name: "ADD WOMEN'S TEAM 1", division: "Women's" },
+  { name: "ADD WOMEN'S TEAM 2", division: "Women's" }
+];
+
+const divisionInputs = document.querySelectorAll(
+  'input[name="Division"]'
+);
+
+const teamSelect = document.getElementById("team");
+
+function updateTeamList() {
+
+  const selectedDivision = document.querySelector(
+    'input[name="Division"]:checked'
+  );
+
+  teamSelect.innerHTML =
+    '<option value="">Choose your registered team</option>';
+
+  if (!selectedDivision) return;
+
+  const matchingTeams = registeredTeams.filter(team =>
+    team.division === selectedDivision.value
+  );
+
+  matchingTeams.forEach(team => {
+    const option = document.createElement("option");
+    option.value = team.name;
+    option.textContent = team.name;
+    teamSelect.appendChild(option);
+  });
+
+  if (matchingTeams.length === 0) {
+    teamSelect.innerHTML =
+      '<option value="">No teams currently listed - contact PSL</option>';
+  }
+}
+
+divisionInputs.forEach(input => {
+  input.addEventListener("change", updateTeamList);
+});
+
+// FORM VALIDATION AND SUBMISSION
+document.getElementById("playerForm").addEventListener(
+  "submit",
+  function(event) {
+
+    if (!this.reportValidity()) {
+      event.preventDefault();
+      return;
+    }
+
+    if (!teamSelect.value) {
+      event.preventDefault();
+      alert("Please select a registered team.");
+      return;
+    }
+
+    const button = document.getElementById("submitBtn");
+    button.disabled = true;
+    button.textContent = "SUBMITTING...";
+  }
+);
+
+// SUBMISSION SUCCESS MESSAGE
+const params = new URLSearchParams(window.location.search);
+
+if (params.get("submitted") === "true") {
+  alert("Thank you! Your player registration has been submitted to PSL.");
+}
+
+</script>
+
+<script id="psl-shared-nav">
+document.addEventListener("DOMContentLoaded", function () {
+  const menu = document.getElementById("menuButton") || document.getElementById("menuToggle");
+  const links = document.getElementById("navLinks");
+  if (!menu || !links) return;
+  menu.addEventListener("click", function () {
+    const opened = links.classList.contains("psl-open");
+    links.classList.remove("open", "show");
+    if (!opened) links.classList.add("psl-open");
+    menu.setAttribute("aria-expanded", String(!opened));
+    menu.textContent = opened ? "☰" : "✕";
+  });
+  links.querySelectorAll("a").forEach(function (link) {
+    link.addEventListener("click", function () {
+      links.classList.remove("psl-open", "open", "show");
+      menu.setAttribute("aria-expanded", "false");
+      menu.textContent = "☰";
+    });
+  });
+});
+</script>
+</body>
+</html>
