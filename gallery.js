@@ -13,7 +13,8 @@ document.addEventListener("DOMContentLoaded", function () {
   const closeButton = document.getElementById("lightboxClose");
   const previousButton = document.getElementById("lightboxPrev");
   const nextButton = document.getElementById("lightboxNext");
-// PERMANENT PSL EVENT PHOTOS
+
+  // PERMANENT PSL EVENT PHOTOS
 const permanentPhotos = [
   {
     src: "images/photo1.jpg",
