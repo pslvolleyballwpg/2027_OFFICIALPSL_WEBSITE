@@ -639,44 +639,52 @@
   </header>
 
   <main>
-    <section class="gallery-hero">
-      <div class="gallery-container">
-        <p class="eyebrow">The memories. The moments. The community.</p>
-        <h1>PSL EVENT <span>GALLERY</span></h1>
-        <p class="hero-copy">Take a look back at the tournaments, teams, players and unforgettable moments that bring our volleyball community together.</p>
-        <a class="gallery-button" href="#past-events">EXPLORE THE GALLERY</a>
+   
+<section class="gallery-section" id="past-events">
+  <div class="gallery-container">
+
+    <div class="gallery-heading">
+      <div>
+        <p class="eyebrow">A look back</p>
+        <h2>PAST <span>EVENTS</span></h2>
+        <p class="gallery-intro">
+          Every match has a story. Browse highlights from past PSL events.
+        </p>
       </div>
-      <div class="hero-watermark" aria-hidden="true">PSL</div>
-    </section>
 
-    <section class="gallery-section" id="past-events">
-      <div class="gallery-container">
-        <div class="gallery-heading">
-          <div>
-            <p class="eyebrow">A look back</p>
-            <h2>PAST <span>EVENTS</span></h2>
-            <p class="gallery-intro">Every match has a story. Browse highlights from past PSL events.</p>
-          </div>
-          <div class="gallery-count"><strong id="photoCount">0</strong><span>PHOTOS SHOWN</span></div>
-        </div>
-
-        <div class="gallery-toolbar">
-          <div class="filter-list" role="group" aria-label="Filter gallery">
-            <button class="filter-button active" type="button" data-filter="all">All Photos</button>
-            <button class="filter-button" type="button" data-filter="Tournaments">Tournaments</button>
-            <button class="filter-button" type="button" data-filter="community">Other</button>
-            <button class="filter-button" type="button" data-filter="training">Training</button>
-          </div>
-          <input id="photoUpload" type="file" accept="image/*" multiple hidden>
-        </div>
-
-        <div class="gallery-grid" id="galleryGrid" aria-live="polite">
-          <div class="empty-gallery" id="emptyGallery">
-            <h3>YOUR PSL MEMORIES ARE HERE</h3>
-          </div>
-        </div>
+      <div class="gallery-count">
+        <strong id="photoCount">0</strong>
+        <span>PHOTOS SHOWN</span>
       </div>
-    </section>
+    </div>
+
+    <div class="gallery-toolbar">
+      <div class="filter-list" role="group" aria-label="Filter gallery">
+        <button class="filter-button active" type="button" data-filter="all">
+          All Photos
+        </button>
+        <button class="filter-button" type="button" data-filter="tournaments">
+          Tournaments
+        </button>
+        <button class="filter-button" type="button" data-filter="community">
+          Other
+        </button>
+        <button class="filter-button" type="button" data-filter="training">
+          Training
+        </button>
+      </div>
+    </div>
+
+    <!-- ALL PHOTOS ARE LOADED THROUGH gallery.js -->
+    <div class="gallery-grid" id="galleryGrid" aria-live="polite">
+      <div class="empty-gallery" id="emptyGallery">
+        <h3>NO PHOTOS AVAILABLE YET</h3>
+        <p>Check back soon for PSL event highlights.</p>
+      </div>
+    </div>
+
+  </div>
+</section>
 
     <section class="gallery-cta">
       <div class="gallery-container cta-inner">
