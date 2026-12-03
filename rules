@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSL Open Tournament Rules</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+/* page-specific additions, built on the shared PSL variables */
+@media (min-width: 801px) { .hero h1, .hero p { max-width: min(640px, 60%); } }
+.countdown { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.countdown div { background: rgba(255,255,255,.04); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 16px; min-width: 84px; text-align: center; }
+.countdown strong { display: block; font-size: 32px; font-weight: 900; color: var(--yellow); line-height: 1; font-variant-numeric: tabular-nums; }
+.countdown span { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: 2px; }
+.countdown-label { color: var(--muted); font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+.tab:focus-visible, .faq-question:focus-visible, .btn:focus-visible, .step:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.stage-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 26px; }
+.stage-strip .detail-box strong { font-size: 26px; color: var(--yellow); display: block; line-height: 1.1; }
+.stage-strip .detail-box span { color: var(--muted); font-size: 12px; }
+
+/* set checker */
+.checker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 28px; align-items: start; }
+.teams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.team-score { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; text-align: center; transition: border-color .2s; }
+.team-score.winner { border-color: var(--yellow); box-shadow: 0 0 0 1px var(--yellow); }
+.team-score input[type=text] { width: 100%; background: transparent; border: 0; border-bottom: 1px solid var(--border); color: var(--white); font: inherit; font-size: 14px; font-weight: 800; text-align: center; padding: 6px; text-transform: uppercase; }
+.team-score input[type=text]:focus { outline: none; border-color: var(--yellow); }
+.pts { display: block; font-size: clamp(54px, 9vw, 84px); font-weight: 900; line-height: 1; margin: 14px 0; font-variant-numeric: tabular-nums; }
+.steps { display: flex; gap: 8px; justify-content: center; }
+.step { min-width: 52px; min-height: 46px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--white); font: inherit; font-size: 22px; font-weight: 900; cursor: pointer; }
+.step.plus { background: var(--yellow); color: var(--bg); border-color: var(--yellow); }
+.step:active { transform: scale(.96); }
+.step:disabled { opacity: .35; cursor: not-allowed; }
+.verdict { margin-top: 16px; padding: 16px 18px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+.verdict strong { display: block; font-size: 18px; text-transform: uppercase; }
+.verdict p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+.verdict.done { border-color: var(--yellow); background: rgba(245,196,0,.08); }
+.verdict.done strong { color: var(--yellow); }
+.verdict.point strong { color: #7fb2ff; }
+.checker-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.rule-chip { display: inline-block; margin-top: 10px; color: var(--yellow); font-size: 12px; font-weight: 800; letter-spacing: 1px; }
+.form-group select { cursor: pointer; }
+.faq-question span { transition: transform .2s; }
+.faq-item.open .faq-question span { transform: rotate(45deg); }
+.faq-answer ul { margin: 0 0 0 18px; }
+.faq-answer li { margin: 6px 0; }
+.page-foot { padding: 30px 0 50px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--border); }
+.page-foot strong { color: var(--yellow); }
+@media (max-width: 800px) { .checker { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .countdown div { min-width: 68px; padding: 10px; } .countdown strong { font-size: 26px; } .tabs { grid-template-columns: 1fr 1fr; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<section class="hero compact">
+  <div class="container">
+    <p class="eyebrow">Pinoy Super Liga · Winnipeg, Manitoba</p>
+    <h1>PSL Open <span>Tournament</span> Rules</h1>
+    <p>December 19 &amp; 20, 2026. Pick a stage to see its format, scoring and substitution rules, or use the set checker to settle a score.</p>
+    <div class="countdown-label" id="cd-label">First serve in</div>
+    <div class="countdown" id="countdown" aria-live="polite">
+      <div><strong id="cd-d">–</strong><span>DAYS</span></div>
+      <div><strong id="cd-h">–</strong><span>HOURS</span></div>
+      <div><strong id="cd-m">–</strong><span>MIN</span></div>
+    </div>
+  </div>
+  <img class="hero-logo" src="PSL LOGO.WEBP"/>
+</section>
+
+<div class="stats">
+  <div class="stat"><strong>18 Teams</strong><span>Men's Division</span></div>
+  <div class="stat"><strong>16 Teams</strong><span>Women's Division</span></div>
+  <div class="stat"><strong>8:00 AM</strong><span>Doors open both days</span></div>
+</div>
+
+<!-- RULES BY STAGE -->
+<section class="section">
+  <div class="container">
+    <div class="section-heading">
+      <p class="eyebrow">Rules by stage</p>
+      <h2>Format &amp; <span>scoring</span></h2>
+    </div>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panels"></div>
+  </div>
+</section>
+
+<!-- SET CHECKER -->
+<section class="section section-alt" id="checker">
+  <div class="container">
+    <div class="section-heading">
+      <p class="eyebrow">Set checker</p>
+      <h2>SCORE <span>KEEP?</span></h2>
+      <p>Pick the stage and set, then tap in the points. The checker applies that set's target, cap or win-by-2 rule.</p>
+    </div>
+    <div class="checker">
+      <div class="form-card">
+        <div class="form-group">
+          <label for="ck-stage">Stage</label>
+          <select id="ck-stage"></select>
+        </div>
+        <div class="form-group">
+          <label for="ck-set">Set</label>
+          <select id="ck-set"></select>
+        </div>
+        <span class="rule-chip" id="ck-rule"></span>
+        <div class="checker-actions">
+          <button class="btn btn-outline small" type="button" id="ck-undo">Undo</button>
+          <button class="btn btn-outline small" type="button" id="ck-reset">Reset scores</button>
+        </div>
+      </div>
+      <div>
+        <div class="teams">
+          <div class="team-score" id="ts-0">
+            <input type="text" id="name-0" value="Team A" aria-label="Team A name" maxlength="24">
+            <span class="pts" id="pts-0">0</span>
+            <div class="steps"><button class="step" type="button" data-t="0" data-d="-1" aria-label="Minus one point">−</button><button class="step plus" type="button" data-t="0" data-d="1" aria-label="Plus one point">+</button></div>
+          </div>
+          <div class="team-score" id="ts-1">
+            <input type="text" id="name-1" value="Team B" aria-label="Team B name" maxlength="24">
+            <span class="pts" id="pts-1">0</span>
+            <div class="steps"><button class="step" type="button" data-t="1" data-d="-1" aria-label="Minus one point">−</button><button class="step plus" type="button" data-t="1" data-d="1" aria-label="Plus one point">+</button></div>
+          </div>
+        </div>
+        <div class="verdict" id="verdict" aria-live="polite"><strong>Ready</strong><p>Tap + to add points.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- POLICIES -->
+<section class="section">
+  <div class="container">
+    <div class="section-heading">
+      <p class="eyebrow">Before you play</p>
+      <h2>Tournament <span>policies</span></h2>
+      <p>Tap a policy to open it.</p>
+    </div>
+    <div class="button-row" style="margin-bottom:10px">
+      <button class="btn btn-outline small" type="button" id="faq-all">Open all</button>
+    </div>
+    <div id="faq"></div>
+  </div>
+</section>
+
+<!-- FACILITY & HOURS -->
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-heading">
+      <p class="eyebrow">At the gym</p>
+      <h2>Facility &amp; <span>gym hours</span></h2>
+    </div>
+    <div class="grid-2">
+      <div class="card accent-left">
+        <h3>Gym hours</h3>
+        <div class="timeline" style="margin-top:20px">
+          <div class="timeline-item"><small>8:00 AM · BOTH DAYS</small><h3>Doors open</h3><p>Teams may warm up on their designated courts from 8:00 AM until game start time.</p></div>
+          <div class="timeline-item"><small>8:00 AM · SAT, DEC 19</small><h3>Day 1 games begin</h3></div>
+          <div class="timeline-item" style="padding-bottom:0"><small>8:30 AM · SUN, DEC 20</small><h3>Day 2 games begin</h3></div>
+        </div>
+      </div>
+      <div class="card accent-left">
+        <h3>Facility rules</h3>
+        <p>PSL is renting the facility. All participants, coaches and spectators are expected to:</p>
+        <ul class="check-list">
+          <li>Always respect the gymnasium and facility staff.</li>
+          <li>Follow all posted facility rules and instructions from staff or organizers.</li>
+          <li>Keep food, drinks and outdoor shoes off the courts.</li>
+          <li>Clean up after use and leave areas tidy.</li>
+          <li>Treat all equipment and property with care.</li>
+        </ul>
+        <p>Failure to follow these expectations may result in removal from the facility and/or tournament disqualification.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container page-foot">
+  <p>Volleyball Canada rules apply unless otherwise stated. The organizing committee reserves the right to make final decisions when necessary to uphold the integrity of the tournament. Questions or concerns: <strong>431-337-8972</strong>.</p>
+</div>
+
+<script>
+{
+  /* ---------- data ---------- */
+  const SUBS_SET = ['<strong>Unlimited substitutions</strong> are allowed during the set.'];
+  const MAN = 'Man-to-man rotation system: a player can only substitute back in for the same player they replaced.';
+  const stages = [
+    { id: 'day1', tab: 'Day 1', eyebrow: 'Saturday, December 19 · Pool play',
+      strip: [['30', 'Points · cap at 30'], ['1 set', 'Per match'], ['5 games', 'Per team']],
+      sets: [{ name: 'Set (only)', to: 30, cap: true }],
+      cards: [
+        ['Format', ['All matches are played in a <strong>single-set format</strong>.', 'Each team competes in <strong>1 set only per match</strong>.', 'Each team plays a total of <strong>5 games</strong>.']],
+        ['Scoring', ['Sets are played up to 30 points.', 'The first team to reach 30 points wins the set.', '<strong>Cap at 30</strong>: there is no "win by 2" rule. Once a team hits 30 points, the set is complete.']],
+        ['Substitutions', [...SUBS_SET, 'Substitutions must follow a man-to-man rotation system:<ul><li>A player who is subbed out can only re-enter for the same player they replaced.</li><li>This ensures consistent rotation and avoids cross-position switching.</li></ul>', 'Teams are expected to follow proper rotation order when serving and receiving.']]
+      ],
+      after: `<div class="notice"><strong>Officiating assignment:</strong> all teams are assigned to officiate games during Day 1. Review your schedule carefully to know when your team is assigned to officiate.<br><br><strong>Missed officiating penalty:</strong> any team that does not complete its assigned Day 1 officiating duty will have <strong>5 points awarded to its opponent</strong> in its first playoff game on Day 2.</div>
+        <div class="grid-2" style="margin-top:22px">
+          <div class="card"><div class="division-heading"><h2>Men's Division</h2><span class="pill">18 TEAMS</span></div>
+            <div class="grid-2"><div class="detail-box"><small>DAY 2 COMPETITIVE</small><strong>9 teams</strong></div><div class="detail-box"><small>DAY 2 INTERMEDIATE</small><strong>9 teams</strong></div></div></div>
+          <div class="card"><div class="division-heading"><h2>Women's Division</h2><span class="pill">16 TEAMS</span></div>
+            <div class="grid-2"><div class="detail-box"><small>DAY 2 COMPETITIVE</small><strong>8 teams</strong></div><div class="detail-box"><small>DAY 2 INTERMEDIATE</small><strong>8 teams</strong></div></div></div>
+        </div>` },
+    { id: 'day2', tab: 'Day 2 Playoffs', eyebrow: 'Sunday, December 20 · Men\'s and Women\'s, Competitive and Intermediate',
+      strip: [['25', 'Set 1 · win by 2'], ['25', 'Set 2 · win by 2'], ['15', 'Set 3 · win by 2'], ['Bo3', 'Best of 3 sets']],
+      sets: [{ name: 'Set 1', to: 25 }, { name: 'Set 2', to: 25 }, { name: 'Set 3 (decider)', to: 15, noSwitch: true }],
+      cards: [
+        ['Format', ['Matches are played in a <strong>best-of-3 sets</strong> format.', 'Teams that missed their Day 1 officiating duty start their first playoff game with <strong>5 points awarded to their opponent</strong>.', 'Men\'s: Competitive 9 teams, Intermediate 9 teams.', 'Women\'s: Competitive 8 teams, Intermediate 8 teams.']],
+        ['Scoring', ['<strong>1st set:</strong> up to 25 points, no cap (must win by 2).', '<strong>2nd set:</strong> up to 25 points, no cap (must win by 2).', '<strong>3rd set (decider):</strong> up to 15 points. <strong>No switching sides</strong>, no cap (must win by 2).']],
+        ['Substitutions', ['Unlimited substitutions are allowed throughout the match.', MAN, 'Proper serving and rotational order must always be maintained.']]
+      ], after: '' },
+    { id: 'losers', tab: 'Losers Bracket', eyebrow: 'Day 2 · One set until elimination',
+      strip: [['30', 'Points · win by 2'], ['1 set', 'Per match'], ['No cap', 'e.g. 30–28, 32–30']],
+      sets: [{ name: 'Set (only)', to: 30 }],
+      cards: [
+        ['Format', ['Matches are played in a <strong>single-set format</strong>.', 'Each team plays only one set per match until elimination.']],
+        ['Scoring', ['Sets are played up to 30 points.', '<strong>No cap</strong>: teams must win by 2 points (e.g., 30–28, 32–30).']],
+        ['Substitutions', [...SUBS_SET, 'Man-to-man rotation system: a player can only return for the same player they replaced.', 'Teams must always maintain proper serving and rotational order.']]
+      ], after: '' },
+    { id: 'finals', tab: 'Finals', eyebrow: 'All divisions',
+      strip: [['25', 'Set 1 · win by 2'], ['25', 'Set 2 · win by 2'], ['15', 'Set 3 · win by 2'], ['30', 'Final set if needed']],
+      sets: [{ name: 'Set 1', to: 25 }, { name: 'Set 2', to: 25 }, { name: 'Set 3 (if necessary)', to: 15, noSwitch: true }, { name: 'Final set (if Winners Bracket team loses)', to: 30 }],
+      cards: [
+        ['Format', ['Finals are played in a <strong>best-of-3 sets</strong> format.', 'If the <strong>Winners Bracket team loses</strong> the best-of-3 series, an additional final set is played to determine the champion.']],
+        ['Scoring', ['<strong>1st set:</strong> up to 25 points, no cap (must win by 2).', '<strong>2nd set:</strong> up to 25 points, no cap (must win by 2).', '<strong>3rd set (if necessary):</strong> up to 15 points. No switching sides, no cap (must win by 2).', '<strong>Final set to determine champion</strong> (if the Winners Bracket team loses): up to 30 points, no cap (must win by 2).']],
+        ['Substitutions', ['Unlimited substitutions are allowed during the finals.', MAN, 'Rotation order must always be properly maintained.']]
+      ],
+      after: '<div class="notice"><strong>General rule:</strong> Volleyball Canada rules apply, unless otherwise stated in these tournament guidelines.</div>' }
+  ];
+
+  const policies = [
+    ['First pay, first serve', '<ul><li>Registration is processed on a first pay, first serve basis.</li><li>Teams are officially confirmed only after payment has been received.</li><li>To secure a spot, submit payment as early as possible.</li><li>Once the registration cap is reached, no further entries are accepted.</li></ul>'],
+    ['Refund policy', '<ul><li><strong>Aug 29 – Sep 29, 2026:</strong> a refund is available within 48 hours of registration for registrations made in this window.</li><li><strong>Oct 1 – Oct 31, 2026:</strong> 50% refund for cancellations.</li><li><strong>After Oct 31, 2026:</strong> no refunds. All registration fees are strictly non-refundable.</li></ul>'],
+    ['Waiver form', '<ul><li>All players (or guardians, if a player is under 18) must sign the waiver form to be eligible to compete.</li><li>Failure to sign the waiver may result in the team\'s disqualification.</li></ul>'],
+    ['Zero tolerance for misconduct', '<ul><li>No bad behaviour will be tolerated toward organizers, referees, volunteers, gym staff, teammates, opponents or spectators.</li><li>Disrespectful or unsportsmanlike conduct may result in penalties, ejection or removal from the tournament.</li></ul>'],
+    ['Clean as you go', '<ul><li>All participants and spectators are responsible for keeping the venue clean.</li><li>Dispose of trash properly and collect personal items before leaving.</li></ul>'],
+    ['Transgender policy', '<p>PSL is committed to an inclusive and respectful environment for all participants.</p><ul><li><strong>Eligibility:</strong> transgender players who have completed full transition (medical and legal standards) may participate according to their affirmed gender identity.</li><li><strong>Documentation:</strong> legal identification confirming transition status is required.</li><li><strong>Privacy &amp; respect:</strong> transition status is confidential. Inquiries or discussions about a player\'s gender identity are strictly prohibited.</li><li><strong>Uniforms &amp; attire:</strong> players may wear uniforms consistent with their gender identity.</li><li><strong>Safety &amp; fair play:</strong> discrimination, harassment or unsportsmanlike conduct will not be tolerated.</li><li><strong>Feedback:</strong> inclusivity-related concerns may be directed to the tournament organizers.</li></ul>']
+  ];
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const $ = id => document.getElementById(id);
+
+  /* ---------- tabs ---------- */
+  $('tabs').innerHTML = stages.map((s, i) =>
+    `<button class="tab" role="tab" type="button" id="tab-${s.id}" aria-controls="panel-${s.id}" data-i="${i}">${s.tab}</button>`).join('');
+  $('panels').innerHTML = stages.map(s => `
+    <div class="panel" role="tabpanel" id="panel-${s.id}" aria-labelledby="tab-${s.id}">
+      <p class="eyebrow">${s.eyebrow}</p>
+      <div class="stage-strip">${s.strip.map(([a, b]) => `<div class="detail-box"><strong>${a}</strong><span>${b}</span></div>`).join('')}</div>
+      <div class="grid-3">${s.cards.map(([h, items]) => `<div class="card accent-top"><h3>${h}</h3><ul class="check-list">${items.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>
+      ${s.after}
+      <div class="button-row" style="margin-top:22px"><a class="btn" href="#checker" data-check="${s.id}">Check a ${s.tab} score</a></div>
+    </div>`).join('');
+
+  const tabBtns = [...document.querySelectorAll('.tab')];
+  function showTab(i, focus) {
+    tabBtns.forEach((b, j) => {
+      const on = i === j;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on);
+      b.tabIndex = on ? 0 : -1;
+      $('panel-' + stages[j].id).classList.toggle('active', on);
+    });
+    if (focus) tabBtns[i].focus();
+    store.set('psl-tab', stages[i].id);
+  }
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) showTab(+b.dataset.i); });
+  $('tabs').addEventListener('keydown', e => {
+    const cur = tabBtns.findIndex(b => b.classList.contains('active'));
+    if (e.key === 'ArrowRight') showTab((cur + 1) % tabBtns.length, true);
+    if (e.key === 'ArrowLeft') showTab((cur - 1 + tabBtns.length) % tabBtns.length, true);
+  });
+  const savedTab = stages.findIndex(s => s.id === store.get('psl-tab'));
+  showTab(savedTab >= 0 ? savedTab : 0);
+
+  /* ---------- set checker ---------- */
+  const score = [0, 0];
+  const history = [];
+  $('ck-stage').innerHTML = stages.map((s, i) => `<option value="${i}">${s.tab}</option>`).join('');
+
+  function fillSets() {
+    const st = stages[+$('ck-stage').value];
+    $('ck-set').innerHTML = st.sets.map((s, i) => `<option value="${i}">${s.name} · to ${s.to}</option>`).join('');
+  }
+  function currentSet() { return stages[+$('ck-stage').value].sets[+$('ck-set').value]; }
+  function names() { return [0, 1].map(i => $('name-' + i).value.trim() || (i ? 'Team B' : 'Team A')); }
+
+  function render() {
+    const set = currentSet();
+    const [a, b] = score;
+    const n = names();
+    $('pts-0').textContent = a;
+    $('pts-1').textContent = b;
+    $('ck-rule').textContent = set.cap
+      ? `FIRST TO ${set.to} · CAP AT ${set.to}, NO WIN BY 2`
+      : `FIRST TO ${set.to} · NO CAP, MUST WIN BY 2${set.noSwitch ? ' · NO SWITCHING SIDES' : ''}`;
+
+    const hi = Math.max(a, b), lead = Math.abs(a - b), leader = a > b ? 0 : 1;
+    let over = false, title, note, cls = '';
+    if (set.cap) over = hi >= set.to;
+    else over = hi >= set.to && lead >= 2;
+
+    if (over) {
+      title = `${n[leader]} wins ${Math.max(a, b)}–${Math.min(a, b)}`;
+      note = set.cap ? `Cap at ${set.to}: the set ends as soon as a team reaches ${set.to}.` : `Reached ${set.to} with a 2-point lead.`;
+      cls = 'done';
+    } else if (a === 0 && b === 0) {
+      title = 'Ready'; note = 'Tap + to add points.';
+    } else {
+      const needs = [0, 1].map(i => {
+        const me = score[i], them = score[1 - i];
+        return set.cap ? set.to - me : Math.max(set.to, them + 2) - me;
+      });
+      const pt = needs.findIndex(x => x === 1);
+      if (pt >= 0 && needs[1 - pt] !== 1) {
+        title = `Set point – ${n[pt]}`; cls = 'point';
+        note = `One more point wins it for ${n[pt]}.`;
+      } else if (!set.cap && a === b && a >= set.to - 1) {
+        title = `Deuce at ${a}–${b}`; cls = 'point';
+        note = 'No cap: play continues until one team leads by 2.';
+      } else {
+        title = 'Keep playing';
+        note = `${n[0]} needs ${needs[0]} more · ${n[1]} needs ${needs[1]} more.`;
+      }
+    }
+    $('verdict').className = 'verdict ' + cls;
+    $('verdict').innerHTML = '<strong></strong><p></p>';
+    $('verdict').querySelector('strong').textContent = title;
+    $('verdict').querySelector('p').textContent = note;
+    [0, 1].forEach(i => $('ts-' + i).classList.toggle('winner', over && i === leader));
+    document.querySelectorAll('.step.plus').forEach(btn => btn.disabled = over);
+  }
+
+  document.querySelectorAll('.step').forEach(btn => btn.addEventListener('click', () => {
+    const t = +btn.dataset.t, d = +btn.dataset.d;
+    if (score[t] + d < 0) return;
+    history.push([...score]);
+    score[t] += d;
+    render();
+  }));
+  $('ck-undo').addEventListener('click', () => { if (history.length) { const p = history.pop(); score[0] = p[0]; score[1] = p[1]; render(); } });
+  $('ck-reset').addEventListener('click', () => { if (score[0] || score[1]) history.push([...score]); score[0] = score[1] = 0; render(); });
+  $('ck-stage').addEventListener('change', () => { fillSets(); render(); });
+  $('ck-set').addEventListener('change', render);
+  ['name-0', 'name-1'].forEach(id => $(id).addEventListener('input', render));
+  document.querySelectorAll('[data-check]').forEach(a => a.addEventListener('click', () => {
+    $('ck-stage').value = stages.findIndex(s => s.id === a.dataset.check);
+    fillSets(); render();
+  }));
+  fillSets(); render();
+
+  /* ---------- policies accordion ---------- */
+  $('faq').innerHTML = policies.map(([q, a], i) => `
+    <div class="faq-item">
+      <button class="faq-question" type="button" aria-expanded="false" aria-controls="faq-${i}">${String(i + 1).padStart(2, '0')}. ${q}<span>+</span></button>
+      <div class="faq-answer" id="faq-${i}">${a}</div>
+    </div>`).join('');
+  const items = [...document.querySelectorAll('.faq-item')];
+  function setItem(it, open) { it.classList.toggle('open', open); it.querySelector('.faq-question').setAttribute('aria-expanded', open); }
+  items.forEach(it => it.querySelector('.faq-question').addEventListener('click', () => { setItem(it, !it.classList.contains('open')); syncAll(); }));
+  function syncAll() { $('faq-all').textContent = items.every(it => it.classList.contains('open')) ? 'Close all' : 'Open all'; }
+  $('faq-all').addEventListener('click', () => { const open = !items.every(it => it.classList.contains('open')); items.forEach(it => setItem(it, open)); syncAll(); });
+
+  /* ---------- countdown (Winnipeg is UTC-6 in December) ---------- */
+  const start = Date.parse('2026-12-19T08:00:00-06:00');
+  const day2 = Date.parse('2026-12-20T08:30:00-06:00');
+  const end = Date.parse('2026-12-21T00:00:00-06:00');
+  function tick() {
+    const now = Date.now();
+    let target = start, label = 'First serve in';
+    if (now >= start && now < day2) { target = day2; label = 'Day 1 underway · Day 2 starts in'; }
+    else if (now >= day2 && now < end) { $('cd-label').textContent = 'Day 2 playoffs underway'; $('countdown').hidden = true; return; }
+    else if (now >= end) { $('cd-label').textContent = 'Tournament complete · thanks for playing'; $('countdown').hidden = true; return; }
+    const ms = Math.max(0, target - now);
+    $('cd-label').textContent = label;
+    $('cd-d').textContent = Math.floor(ms / 864e5);
+    $('cd-h').textContent = Math.floor(ms / 36e5) % 24;
+    $('cd-m').textContent = Math.floor(ms / 6e4) % 60;
+  }
+  tick();
+  const cdTimer = setInterval(tick, 30000);
+}
+</script>
+</body>
+</html>
