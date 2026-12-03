@@ -1,0 +1,273 @@
+/* =====================================================
+   PSL ADMIN  -  password login + score entry + team names.
+   The password is checked by server.js; nothing secret lives here.
+   ===================================================== */
+(function () {
+  const Core = window.PSLCore, Live = window.PSLLive, esc = Live.esc;
+  const loginBox = document.getElementById("loginBox");
+  const adminBox = document.getElementById("adminBox");
+  const loginForm = document.getElementById("loginForm");
+  const loginError = document.getElementById("loginError");
+  const toast = document.getElementById("adminToast");
+  const view = document.getElementById("adminView");
+  const TOKEN_KEY = "pslAdminToken";
+  let token = null;
+  try { token = sessionStorage.getItem(TOKEN_KEY); } catch (e) { /* private mode */ }
+  let tab = "d1M";
+  const drafts = {}; // unsaved typing, kept across redraws
+
+  function say(msg) {
+    toast.textContent = msg; toast.classList.add("show");
+    clearTimeout(say.t); say.t = setTimeout(function () { toast.classList.remove("show"); }, 2600);
+  }
+
+  function api(method, url, body) {
+    return fetch(url, {
+      method: method,
+      headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (r.status === 401 && token) { logout(true); }
+        if (!r.ok) throw new Error(data.error || "Something went wrong.");
+        return data;
+      });
+    });
+  }
+
+  function showLogin(msg) {
+    adminBox.hidden = true; loginBox.hidden = false;
+    loginError.textContent = msg || "";
+  }
+  function showAdmin() { loginBox.hidden = true; adminBox.hidden = false; draw(); }
+  function logout(expired) {
+    token = null;
+    try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
+    showLogin(expired ? "Your session ended. Please log in again." : "");
+  }
+
+  loginForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    const btn = loginForm.querySelector("button");
+    btn.disabled = true; loginError.textContent = "";
+    api("POST", "api/login", { password: loginForm.password.value }).then(function (d) {
+      token = d.token;
+      try { sessionStorage.setItem(TOKEN_KEY, token); } catch (err) { /* ignore */ }
+      loginForm.reset();
+      return Live.refresh().then(showAdmin);
+    }).catch(function (err) { loginError.textContent = err.message === "Failed to fetch" ? "Cannot reach the PSL server. Is it running?" : err.message; })
+      .then(function () { btn.disabled = false; });
+  });
+  document.getElementById("logoutBtn").addEventListener("click", function () { logout(false); });
+
+  document.querySelectorAll("#adminTabs .tab").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("#adminTabs .tab").forEach(function (x) { x.classList.toggle("active", x === b); });
+      tab = b.dataset.tab; draw();
+    });
+  });
+
+  // ---------- entry rows ----------
+  function setInputs(id, sets, disabled) {
+    const d = drafts[id] || [];
+    let html = "";
+    for (let i = 0; i < Core.MAX_SETS; i++) {
+      const s = sets[i] || [];
+      const h = d[i * 2] !== undefined ? d[i * 2] : (s[0] !== undefined ? s[0] : "");
+      const a = d[i * 2 + 1] !== undefined ? d[i * 2 + 1] : (s[1] !== undefined ? s[1] : "");
+      html += '<span class="set-group"><input class="score-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Set ' + (i + 1) + ' home points" data-i="' + (i * 2) + '" value="' + esc(h) + '"' + (disabled ? " disabled" : "") + '>' +
+        '<span class="set-sep">:</span><input class="score-input" type="number" min="0" max="99" inputmode="numeric" aria-label="Set ' + (i + 1) + ' away points" data-i="' + (i * 2 + 1) + '" value="' + esc(a) + '"' + (disabled ? " disabled" : "") + "></span>";
+    }
+    return html;
+  }
+
+  function entryRow(m, home, away, stale, locked) {
+    const stored = Live.state.results[m.id];
+    const sets = stored ? stored.sets : [];
+    const o = Core.summarize(sets);
+    const status = stale ? '<span class="badge stale">Re-enter</span>' : stored ? '<span class="badge done">Saved</span>' : "";
+    const homeCell = home ? Live.teamHtml(home) : '<span class="tbd" style="color:var(--muted);font-style:italic">' + esc(m.homeLabel || "") + "</span>";
+    const awayCell = away ? Live.teamHtml(away) : '<span class="tbd" style="color:var(--muted);font-style:italic">' + esc(m.awayLabel || "") + "</span>";
+    return '<tr data-id="' + m.id + '" class="' + (stale ? "stale" : "") + '">' +
+      '<td class="' + (m.day === 2 ? "bracket" : "time") + '">' + (m.day === 2 ? "#" + m.num : m.time) + "</td>" +
+      '<td class="' + (m.day === 2 ? "time" : "court") + '">' + (m.day === 2 ? m.time : m.court) + "</td>" +
+      (m.day === 2 ? '<td class="court">' + m.court + '</td><td class="type">' + m.bracket + "</td>" : "") +
+      '<td class="team">' + homeCell + '</td><td class="team">' + awayCell + "</td>" +
+      "<td>" + setInputs(m.id, sets, locked) + "</td>" +
+      '<td class="score" data-result>' + (o.played ? o.hs + " &ndash; " + o.as : "&ndash;") + "</td>" +
+      "<td>" + status + '<div class="row-actions" style="margin-top:' + (status ? 6 : 0) + 'px">' +
+      '<button class="btn small" type="button" data-save' + (locked ? " disabled" : "") + '>Save</button>' +
+      '<button class="btn btn-outline small" type="button" data-clear' + (stored ? "" : " disabled") + '>Clear</button></div>' +
+      '<span class="row-msg" data-msg></span></td></tr>';
+  }
+
+  function rowSets(tr) {
+    const v = Array.prototype.map.call(tr.querySelectorAll(".score-input"), function (i) { return i.value; });
+    const sets = [];
+    for (let i = 0; i < Core.MAX_SETS; i++) sets.push([v[i * 2], v[i * 2 + 1]]);
+    return { raw: v, sets: sets };
+  }
+
+  function wireRows(root) {
+    root.querySelectorAll("tr[data-id]").forEach(function (tr) {
+      const id = tr.dataset.id;
+      const msg = tr.querySelector("[data-msg]");
+      const res = tr.querySelector("[data-result]");
+      function preview() {
+        const r = rowSets(tr);
+        drafts[id] = r.raw;
+        const c = Core.cleanSets(r.sets);
+        msg.className = "row-msg";
+        if (!c.ok) { msg.textContent = c.error; msg.classList.add("err"); res.innerHTML = "&ndash;"; return; }
+        const o = Core.summarize(c.sets);
+        res.innerHTML = o.played ? o.hs + " &ndash; " + o.as : "&ndash;";
+        msg.textContent = o.played && !o.winner ? "Tied on sets" : "";
+        if (o.played && !o.winner) msg.classList.add("err");
+      }
+      tr.querySelectorAll(".score-input").forEach(function (inp) { inp.addEventListener("input", preview); });
+      tr.querySelector("[data-save]").addEventListener("click", function () {
+        const c = Core.cleanSets(rowSets(tr).sets);
+        if (!c.ok) { msg.textContent = c.error; msg.className = "row-msg err"; return; }
+        api("PUT", "api/result", { id: id, sets: c.sets }).then(function (data) {
+          delete drafts[id]; Live.apply(data); say("Saved."); draw(id);
+        }).catch(function (err) { msg.textContent = err.message; msg.className = "row-msg err"; });
+      });
+      tr.querySelector("[data-clear]").addEventListener("click", function () {
+        if (!confirm("Remove this result?")) return;
+        api("DELETE", "api/result?id=" + encodeURIComponent(id)).then(function (data) {
+          delete drafts[id]; Live.apply(data); say("Result cleared."); draw();
+        }).catch(function (err) { msg.textContent = err.message; msg.className = "row-msg err"; });
+      });
+    });
+  }
+
+  // ---------- tabs ----------
+  function d1View(div) {
+    const pools = {};
+    Core.DAY1.filter(function (m) { return m.div === div; }).forEach(function (m) { (pools[m.pool] = pools[m.pool] || []).push(m); });
+    const st = Core.day1Standings(Live.state, div);
+    return '<p class="progress"><strong>' + st.played + "</strong> of <strong>" + st.total + "</strong> Day 1 matches scored.</p>" +
+      Object.keys(pools).sort().map(function (p) {
+        const rows = pools[p].slice().sort(function (a, b) { return Core.timeValue(a.time) - Core.timeValue(b.time) || a.court.localeCompare(b.court); })
+          .map(function (m) { return entryRow(m, m.home, m.away, false, false); }).join("");
+        return '<article class="standings-block"><div class="table-heading"><h3>Pool ' + p + "</h3><p>ENTER POINTS FOR EACH SET &middot; HOME : AWAY</p></div>" +
+          '<div class="table-scroll"><table><thead><tr><th>Time</th><th>Court</th><th>Home</th><th>Away</th><th>Set scores</th><th>Sets</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>";
+      }).join("");
+  }
+
+  function d2View(div) {
+    return ["COMP", "INTER"].map(function (level) {
+      const b = Core.day2Bracket(Live.state, div, level);
+      const rows = b.matches.slice().sort(function (x, y) { return Core.timeValue(x.time) - Core.timeValue(y.time) || x.num - y.num; }).map(function (m) {
+        const ready = m.homeSide.code && m.awaySide.code;
+        const mm = Object.assign({}, m, { homeLabel: m.homeSide.label, awayLabel: m.awaySide.label });
+        return entryRow(mm, m.homeSide.code, m.awaySide.code, m.stale, !ready);
+      }).join("");
+      const warn = b.day1Complete ? "" : '<p class="rule-note">Games unlock once every Day 1 match in this division is scored (use a forfeit score such as 25:0 if a match is not played).</p>';
+      return '<h3 class="sub-heading">' + Core.LEVEL_LABEL[level] + "</h3>" + warn +
+        '<article class="standings-block"><div class="table-heading"><h3>' + Core.DIV_LABEL[div] + " " + Core.LEVEL_LABEL[level] + "</h3><p>A GAME UNLOCKS WHEN BOTH TEAMS ARE KNOWN</p></div>" +
+        '<div class="table-scroll"><table><thead><tr><th>Game</th><th>Time</th><th>Court</th><th>Bracket</th><th>Home</th><th>Away</th><th>Set scores</th><th>Sets</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>";
+    }).join("") + '<p class="rule-note">If you change an earlier game so that different teams advance, later games that depended on it are marked <strong>Re-enter</strong> and must be scored again.</p>';
+  }
+
+  function namesView() {
+    return ["M", "W"].map(function (div) {
+      const inputs = Core.TEAMS[div].map(function (t) {
+        const v = drafts["name-" + t.code] !== undefined ? drafts["name-" + t.code] : (Live.state.names[t.code] || "");
+        return '<div><label for="n-' + t.code + '">' + t.code + " &middot; Pool " + t.pool + '</label><input id="n-' + t.code + '" data-code="' + t.code + '" maxlength="40" placeholder="' + t.code + '" value="' + esc(v) + '"></div>';
+      }).join("");
+      return '<h3 class="sub-heading">' + Core.DIV_LABEL[div] + " Teams</h3><div class=\"name-grid\">" + inputs + "</div>";
+    }).join("") + '<button class="btn" id="saveNames" type="button">Save team names</button> <span class="row-msg" id="namesMsg" style="display:inline-block;margin-left:10px"></span>' +
+      '<h3 class="sub-heading" style="margin-top:34px">Paste many names at once</h3><p class="rule-note">One name per line, in this order: ' + Core.TEAMS.M.map(function (t) { return t.code; }).join(", ") + ", then " + Core.TEAMS.W.map(function (t) { return t.code; }).join(", ") + '. Press the button to fill the boxes above, then check and press Save.</p>' +
+      '<textarea class="bulk-names" id="bulkNames" placeholder="Peak Volleyball&#10;Trinity&#10;..."></textarea><div class="roster-tools"><button class="btn btn-outline small" id="bulkFill" type="button">Fill boxes from list</button></div>' +
+      '<p class="rule-note" style="margin-top:14px">Leave a box empty to keep the original label. Names update everywhere on the site: schedule, standings and brackets.</p>';
+  }
+
+  // ---------- rosters ----------
+  let rosterTeam = Core.TEAMS.M[0].code;
+  let rosterRows = null; // unsaved rows for rosterTeam
+  function loadRows(code) {
+    rosterRows = (Live.state.rosters[code] || []).map(function (p) { return { name: p.name, number: p.number, role: p.role }; });
+    if (!rosterRows.length) for (let i = 0; i < 8; i++) rosterRows.push({ name: "", number: "", role: "" });
+  }
+  function rostersView() {
+    if (rosterRows === null) loadRows(rosterTeam);
+    const opts = ["M", "W"].map(function (div) {
+      return '<optgroup label="' + Core.DIV_LABEL[div] + '">' + Core.TEAMS[div].map(function (t) {
+        const n = (Live.state.rosters[t.code] || []).length;
+        return '<option value="' + t.code + '"' + (t.code === rosterTeam ? " selected" : "") + ">" + esc(Live.nameOf(t.code)) + (Live.state.names[t.code] ? " (" + t.code + ")" : "") + " \u2013 " + n + " players</option>";
+      }).join("") + "</optgroup>";
+    }).join("");
+    const rows = rosterRows.map(function (p, i) {
+      return '<tr data-i="' + i + '"><td><input class="num" data-f="number" inputmode="numeric" maxlength="3" placeholder="#" value="' + esc(p.number) + '"></td>' +
+        '<td><input data-f="name" maxlength="50" placeholder="Player name" value="' + esc(p.name) + '"></td>' +
+        '<td><input data-f="role" maxlength="24" placeholder="Role (Captain, Setter...)" value="' + esc(p.role) + '"></td>' +
+        '<td><button class="btn btn-outline small" type="button" data-remove="' + i + '">Remove</button></td></tr>';
+    }).join("");
+    return '<div class="roster-pick"><div><label class="sub-heading" for="rosterTeam" style="display:block;margin-bottom:6px">Team</label><select id="rosterTeam">' + opts + "</select></div></div>" +
+      '<div class="table-scroll roster-edit"><table><thead><tr><th>#</th><th>Player</th><th>Role</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+      '<div class="roster-tools"><button class="btn btn-outline small" id="addPlayer" type="button">+ Add player</button><button class="btn" id="saveRoster" type="button">Save roster</button><span class="row-msg" id="rosterMsg" style="display:inline-block"></span></div>' +
+      '<p class="rule-note">Empty rows are ignored. Saving an empty roster removes it. The roster shows publicly when someone clicks the team on the Teams page.</p>';
+  }
+  function readRosterRows() {
+    document.querySelectorAll("#adminView .roster-edit tbody tr").forEach(function (tr) {
+      const r = rosterRows[Number(tr.dataset.i)];
+      tr.querySelectorAll("input").forEach(function (inp) { r[inp.dataset.f] = inp.value; });
+    });
+  }
+  function wireRosters() {
+    document.getElementById("rosterTeam").addEventListener("change", function (e) {
+      rosterTeam = e.target.value; loadRows(rosterTeam); draw();
+    });
+    document.getElementById("addPlayer").addEventListener("click", function () {
+      readRosterRows(); rosterRows.push({ name: "", number: "", role: "" }); draw();
+      const ins = document.querySelectorAll("#adminView .roster-edit tbody tr:last-child input"); if (ins[1]) ins[1].focus();
+    });
+    view.querySelectorAll("[data-remove]").forEach(function (b) {
+      b.addEventListener("click", function () { readRosterRows(); rosterRows.splice(Number(b.dataset.remove), 1); draw(); });
+    });
+    document.getElementById("saveRoster").addEventListener("click", function () {
+      readRosterRows();
+      const m = document.getElementById("rosterMsg");
+      api("PUT", "api/roster", { code: rosterTeam, players: rosterRows }).then(function (d) {
+        Live.apply(d); loadRows(rosterTeam); say("Roster saved."); draw();
+      }).catch(function (err) { m.textContent = err.message; m.className = "row-msg err"; });
+    });
+  }
+
+  function draw(keepId) {
+    if (adminBox.hidden) return;
+    const y = window.scrollY;
+    view.innerHTML = tab === "rosters" ? rostersView() : tab === "d1M" ? d1View("M") : tab === "d1W" ? d1View("W") : tab === "d2M" ? d2View("M") : tab === "d2W" ? d2View("W") : namesView();
+    if (tab === "rosters") {
+      wireRosters();
+    } else if (tab === "names") {
+      view.querySelectorAll(".name-grid input").forEach(function (i) { i.addEventListener("input", function () { drafts["name-" + i.dataset.code] = i.value; }); });
+      document.getElementById("bulkFill").addEventListener("click", function () {
+        const lines = document.getElementById("bulkNames").value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        const codes = Core.TEAMS.M.concat(Core.TEAMS.W).map(function (t) { return t.code; });
+        lines.slice(0, codes.length).forEach(function (n, i) { drafts["name-" + codes[i]] = n; });
+        draw(); say(Math.min(lines.length, codes.length) + " names filled in. Press Save to keep them.");
+      });
+      document.getElementById("saveNames").addEventListener("click", function () {
+        const names = {};
+        view.querySelectorAll(".name-grid input").forEach(function (i) { names[i.dataset.code] = i.value; });
+        const m = document.getElementById("namesMsg");
+        api("PUT", "api/names", { names: names }).then(function (d) {
+          Object.keys(drafts).forEach(function (k) { if (k.indexOf("name-") === 0) delete drafts[k]; });
+          Live.apply(d); say("Team names saved."); draw();
+        }).catch(function (err) { m.textContent = err.message; m.className = "row-msg err"; });
+      });
+    } else {
+      wireRows(view);
+      if (keepId) { const tr = view.querySelector('tr[data-id="' + keepId + '"]'); if (tr) tr.classList.add("saved"); }
+    }
+    window.scrollTo(0, y);
+  }
+
+  // ---------- start ----------
+  Live.refresh().then(function () {
+    if (!token) return showLogin();
+    api("GET", "api/me").then(function (d) { d.admin ? showAdmin() : logout(true); }).catch(function () { showLogin(); });
+  });
+})();

@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PSL | Tournaments</title>
+  <link rel="icon" href="PSL%20LOGO.webp">
+  <link rel="stylesheet" href="styles.css">
+
+</head>
+<body>
+
+<header>
+  <div class="container navbar">
+    <a href="/" class="logo" aria-label="Pinoy Super Liga home">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <span>PINOY SUPER LIGA</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+        <a href="/">Home</a>
+        <a href="/tournamentpage" class="active">Tournaments</a>
+        <div class="nav-dropdown">
+          <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
+          <div class="nav-menu">
+          <a href="/teams">Teams</a>
+          <a href="/schedule">Schedule</a>
+          <a href="/standings">Standings</a>
+          </div>
+        </div>
+        <a href="/gallery">Gallery</a>
+        <a href="/programs">Programs</a>
+        <a href="/about">About PSL</a>
+        <a href="/registration">Register</a>
+        <a href="/contact">Contact</a>
+    </nav>
+    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="container">
+      <div class="eyebrow">Pinoy Super Liga</div>
+      <h1>COMPETE.<br>PERFORM.<br><span>EARN IT.</span></h1>
+      <p>Welcome to the official PSL tournament information page. Find upcoming events, divisions, registration details, schedules and important announcements.</p>
+      <div class="button-row">
+        <a href="#upcoming" class="btn">View Upcoming Tournament</a>
+        <a href="/schedule" class="btn btn-outline">Schedule</a>
+        <a href="#faq" class="btn btn-outline">Tournament FAQ</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="upcoming">
+    <div class="container">
+      <div class="section-heading">
+        <div class="eyebrow">The next challenge</div>
+        <h2>UPCOMING <span>TOURNAMENT.</span></h2>
+        <p>Get ready for two days of competitive volleyball. Prepare your team and earn your place on the court.</p>
+      </div>
+      <div class="feature">
+        <div class="feature-main">
+          <span class="tag">FEATURED EVENT</span>
+          <h3>PSL 2ND OPEN<br>TOURNAMENT</h3>
+          <p>Two days. Every point matters. No shortcuts. No mercy.</p>
+          <div class="meta-row">
+            <div><small>DATE</small><strong>DECEMBER 19&ndash;20, 2026</strong></div>
+            <div><small>VENUE</small><strong>DAKOTA FIELDHOUSE</strong></div>
+          </div>
+          <div class="button-row">
+            <a class="btn" href="/schedule">View Schedule</a>
+            <a class="btn btn-outline" href="/teams">See Teams</a>
+            <a class="btn btn-outline" href="/registration">Player Registration</a>
+          </div>
+        </div>
+        <div class="feature-side">
+          <h3>NO<br>MERCY.</h3>
+          <p>Time to earn it. Bring your best game.</p>
+        </div>
+      </div>
+      <div class="grid-4" style="margin-top:20px">
+        <div class="detail-box"><small>TOURNAMENT</small><strong>PSL 2nd Open Tournament</strong></div>
+        <div class="detail-box"><small>DATES</small><strong>December 19&ndash;20, 2026</strong></div>
+        <div class="detail-box"><small>LOCATION</small><strong>Dakota Fieldhouse, 1188 Dakota St, Winnipeg, MB R2N 3H4</strong></div>
+        <div class="detail-box"><small>FORMAT</small><strong>Two-Day Event</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="divisions">
+    <div class="container">
+      <div class="section-heading">
+        <div class="eyebrow">Find your division</div>
+        <h2>TOURNAMENT <span>DIVISIONS.</span></h2>
+        <p>The PSL Open Tournament welcomes teams and athletes from all backgrounds.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>MEN'S <span class="yellow">DIVISION</span></h3>
+          <p>Competitive &amp; Intermediate Men's Volleyball.</p>
+          <ul class="check-list">
+            <li>18 team spots</li>
+            <li>Day 1 performance and ranking</li>
+            <li>Division placement based on Day 1 performance</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>WOMEN'S <span class="yellow">DIVISION</span></h3>
+          <p>Competitive &amp; Intermediate Women's Volleyball.</p>
+          <ul class="check-list">
+            <li>16 team spots</li>
+            <li>Day 1 performance and ranking</li>
+            <li>Division placement based on Day 1 performance</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="registration">
+    <div class="container">
+      <div class="section-heading">
+        <div class="eyebrow">Secure your team's spot</div>
+        <h2>REGISTRATION <span>FEES.</span></h2>
+        <p>Registration fees for the PSL 2nd Open Tournament.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card featured">
+          <span class="tag">EARLY BIRD</span>
+          <h3 style="margin-top:16px">Early Bird Registration</h3>
+          <div class="price">$650</div>
+          <p>Early bird team registration fee.</p>
+        </div>
+        <div class="card">
+          <span class="tag">REGULAR</span>
+          <h3 style="margin-top:16px">Regular Registration</h3>
+          <div class="price">$700</div>
+          <p>Regular team registration fee.</p>
+        </div>
+      </div>
+      <p style="color:var(--muted);margin-top:20px;font-size:13px">Registration is subject to available team spots and confirmation by PSL. Rostered players can complete their <a class="yellow" href="/registration">individual player registration</a> here.</p>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="format">
+    <div class="container">
+      <div class="section-heading">
+        <div class="eyebrow">How it works</div>
+        <h2>TOURNAMENT <span>FORMAT.</span></h2>
+        <p>Day 1 is pool play and ranking, followed by Day 2 for division placement and championship playoffs. See the full <a class="yellow" href="/schedule">Day 1</a> and <a class="yellow" href="/day2">Day 2</a> schedules.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-number">01 / DAY ONE</div>
+          <h3>Initial Competition</h3>
+          <ul class="check-list">
+            <li>3 pools of 6 teams &ndash; Men's Division (Pools A&ndash;C)</li>
+            <li>2 pools of 8 teams &ndash; Women's Division (Pools A&ndash;B)</li>
+            <li>Each team plays 5 round-robin matches</li>
+            <li>Teams are ranked overall (1&ndash;18 men's, 1&ndash;16 women's)</li>
+            <li>Overall rankings determine placement into Day 2 divisions</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-number">02 / RANKING</div>
+          <h3>Team Placement</h3>
+          <ul class="check-list">
+            <li>Teams are placed into divisions according to their Day 1 performance and ranking</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="card-number">03 / DAY TWO</div>
+          <h3>Play-Offs</h3>
+          <ul class="check-list">
+            <li><strong>Women's Division</strong>
+              <ul>
+                <li>Competitive: ranked 1st&ndash;8th on Day 1</li>
+                <li>Intermediate: ranked 9th&ndash;16th on Day 1</li>
+              </ul>
+            </li>
+            <li><strong>Men's Division</strong>
+              <ul>
+                <li>Competitive: ranked 1st&ndash;9th on Day 1</li>
+                <li>Intermediate: ranked 10th&ndash;18th on Day 1</li>
+              </ul>
+            </li>
+            <li>All divisions follow a <strong>double-elimination</strong> playoff format</li>
+            <li>Teams are eliminated after two losses</li>
+            <li>Each division has its own championship match</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="dates">
+    <div class="container">
+      <div class="section-heading">
+        <div class="eyebrow">Mark your calendar</div>
+        <h2>IMPORTANT <span>DATES.</span></h2>
+      </div>
+      <div class="timeline">
+        <div class="timeline-item"><small>AUGUST 29, 2026 &middot; 12:00 PM</small><h3>Registration Opens</h3><p>Team registration officially opens.</p></div>
+        <div class="timeline-item"><small>NOVEMBER 20, 2026 &middot; 12:00 PM</small><h3>Final Rosters Due</h3><p>All final team rosters must be submitted.</p></div>
+        <div class="timeline-item"><small>DECEMBER 19&ndash;20, 2026</small><h3>PSL 2nd Open Tournament</h3><p>Dakota Fieldhouse, Winnipeg, Manitoba.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="rules">
+    <div class="container">
+      <div class="section-heading">
+        <div class="eyebrow">Important information</div>
+        <h2>RULES &amp; <span>ANNOUNCEMENTS.</span></h2>
+      </div>
+      <div class="card">
+        <h3>Official Tournament Information</h3>
+        <p>More in-depth tournament rules and regulations will be sent directly to registered teams by email.</p>
+        <ul class="check-list">
+          <li>Team captains are responsible for communicating tournament information to all players.</li>
+          <li>Ensure all final rosters are submitted by the announced deadline.</li>
+          <li>Schedules are posted on the <a class="yellow" href="/schedule">Schedule page</a>.</li>
+          <li>Teams are responsible for reviewing all rules and regulations before tournament day.</li>
+          <li>Watch PSL's official communication channels for updates and announcements.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="container">
+      <div class="section-heading">
+        <div class="eyebrow">Need more information?</div>
+        <h2>TOURNAMENT <span>FAQ.</span></h2>
+      </div>
+      <div class="faq-list">
+      <div class="faq-item">
+        <button class="faq-question" type="button">When is the tournament?<span>+</span></button>
+        <div class="faq-answer">The PSL 2nd Open Tournament takes place December 19&ndash;20, 2026.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" type="button">Where will the tournament be held?<span>+</span></button>
+        <div class="faq-answer">The tournament will be held at Dakota Fieldhouse in Winnipeg, Manitoba.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" type="button">How much is registration?<span>+</span></button>
+        <div class="faq-answer">Early bird registration is $650 per team. Regular registration is $700 per team.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" type="button">Is the tournament open to everyone?<span>+</span></button>
+        <div class="faq-answer">Yes. The PSL Open Tournament is open to everyone. There is no Filipino requirement to participate.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" type="button">When are final rosters due?<span>+</span></button>
+        <div class="faq-answer">Final rosters are due November 20, 2026 at 12:00 PM.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" type="button">Where can we find the schedule?<span>+</span></button>
+        <div class="faq-answer">The Day 1 pool schedule and Day 2 playoff schedule are on the <a class="yellow" href="/schedule">Schedule page</a>.</div>
+      </div>
+      <div class="faq-item">
+        <button class="faq-question" type="button">Will teams receive tournament rules?<span>+</span></button>
+        <div class="faq-answer">Yes. More detailed rules and regulations will be sent to registered teams by email. Team captains should share the information with their players.</div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="contact">
+    <div class="container">
+      <div class="cta-box">
+        <div>
+          <div class="eyebrow">Questions about the tournament?</div>
+          <h2>LET'S <span class="yellow">TALK.</span></h2>
+          <p>For registration, tournament details or general inquiries, contact the PSL organizing team.</p>
+          <a class="email" href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a>
+        </div>
+        <a class="btn" href="/contact">Contact PSL &#8599;</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-content">
+    <div class="footer-brand-block">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <div>
+        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
+        <p>Winnipeg, Manitoba &middot; Established 2017</p>
+        <div class="footer-links">
+          <a href="/tournamentpage">Tournaments</a>
+          <a href="/schedule">Schedule</a>
+          <a href="/standings">Standings</a>
+          <a href="/registration">Register</a>
+          <a href="/contact">Contact</a>
+          <a href="/admin" class="admin-link">Admin</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-right">
+      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
+      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
+      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+
+
+</body>
+</html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PSL | Day 1 Pool Schedule</title>
+  <link rel="icon" href="PSL%20LOGO.webp">
+  <link rel="stylesheet" href="styles.css">
+
+</head>
+<body>
+
+<header>
+  <div class="container navbar">
+    <a href="/" class="logo" aria-label="Pinoy Super Liga home">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <span>PINOY SUPER LIGA</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+        <a href="/">Home</a>
+        <a href="/tournamentpage">Tournaments</a>
+        <div class="nav-dropdown">
+          <button class="nav-drop-toggle active" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
+          <div class="nav-menu">
+          <a href="/teams">Teams</a>
+          <a href="/schedule" class="active">Schedule</a>
+          <a href="/standings">Standings</a>
+          </div>
+        </div>
+        <a href="/gallery">Gallery</a>
+        <a href="/programs">Programs</a>
+        <a href="/about">About PSL</a>
+        <a href="/registration">Register</a>
+        <a href="/contact">Contact</a>
+    </nav>
+    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero compact">
+    <div class="container">
+      <div class="eyebrow">Pinoy Super Liga &middot; Open Tournament</div>
+      <h1>DAY 1 <span>SCHEDULE</span></h1>
+      <p>Official pool match schedules and live scores. Check your division and pool for game times, courts and results.</p>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container wide">
+      <div class="segmented">
+        <a href="/schedule" class="active">Day 1 &middot; Pool Play</a>
+        <a href="/day2">Day 2 &middot; Playoffs</a>
+        <a href="/standings">Standings</a>
+      </div>
+      <p class="live-status" data-live-status>Loading scores&hellip;</p>
+
+      <div class="lookup">
+        <div class="lookup-heading">
+          <div class="eyebrow">Find your matches</div>
+          <h2>TEAM <span class="yellow">SCHEDULE</span></h2>
+          <p>Select your team to see your Day 1 matches and scores. See where your team stands on the <a class="yellow" href="/standings">Standings page</a>.</p>
+        </div>
+        <div class="lookup-form">
+          <select id="teamSelect" aria-label="Select your team"></select>
+          <div id="teamResults"></div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" type="button" data-target="mens">MEN'S DIVISION</button>
+        <button class="tab" type="button" data-target="womens">WOMEN'S DIVISION</button>
+      </div>
+
+      <div class="panel active" id="mens">
+        <div class="division-heading"><h2>MEN'S <span class="yellow">DIVISION</span></h2><div class="pill">DAY 1 &bull; POOL PLAY</div></div>
+        <div class="pool-grid fit" id="day1M"></div>
+      </div>
+      <div class="panel" id="womens">
+        <div class="division-heading"><h2>WOMEN'S <span class="yellow">DIVISION</span></h2><div class="pill">DAY 1 &bull; POOL PLAY</div></div>
+        <div class="pool-grid fit" id="day1W"></div>
+      </div>
+
+      <div class="notice">
+        <strong>PSL SCHEDULE NOTICE</strong><br>
+        Teams must be ready 15 minutes before their first match. Schedules may change; please check this page regularly. Winners of each pool advance to Day 2 based on the combined rankings.
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-content">
+    <div class="footer-brand-block">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <div>
+        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
+        <p>Winnipeg, Manitoba &middot; Established 2017</p>
+        <div class="footer-links">
+          <a href="/tournamentpage">Tournaments</a>
+          <a href="/schedule">Schedule</a>
+          <a href="/standings">Standings</a>
+          <a href="/registration">Register</a>
+          <a href="/contact">Contact</a>
+          <a href="/admin" class="admin-link">Admin</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-right">
+      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
+      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
+      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="psl-core.js"></script><script src="psl-live.js"></script>
+<script>
+(function () {
+  var Live = PSLLive, Core = PSLCore, select = document.getElementById("teamSelect"), out = document.getElementById("teamResults");
+  function fillSelect() {
+    var keep = select.value;
+    var html = '<option value="">-- SELECT YOUR TEAM --</option>';
+    ["M", "W"].forEach(function (d) {
+      html += '<optgroup label="' + Core.DIV_LABEL[d] + ' Division">' + Core.TEAMS[d].map(function (t) {
+        var n = Live.state.names[t.code];
+        return '<option value="' + t.code + '">' + Live.esc(n ? n + " (" + t.code + ")" : t.code) + "</option>";
+      }).join("") + "</optgroup>";
+    });
+    select.innerHTML = html; select.value = keep;
+  }
+  function fillTeam() {
+    var code = select.value;
+    if (!code) { out.innerHTML = ""; return; }
+    var games = Live.day1ForTeam(code);
+    out.innerHTML = '<h3 class="schedule-day-title">' + Live.esc(Live.nameOf(code)) + " &middot; Day 1</h3>" + games.map(function (m) {
+      var o = Core.summarize((Live.state.results[m.id] || {}).sets);
+      var ref = m.official === code;
+      var home = m.home === code;
+      var opp = ref ? "Officiating: " + Live.nameOf(m.home) + " vs " + Live.nameOf(m.away) : "vs " + Live.nameOf(home ? m.away : m.home);
+      var res = "";
+      if (!ref && o.played) {
+        var mine = home ? o.hs : o.as, theirs = home ? o.as : o.hs;
+        res = '<small>' + (mine > theirs ? "WIN " : "LOSS ") + mine + "&ndash;" + theirs + " (" + Live.esc(Core.resultText(o)) + ")</small>";
+      }
+      return '<div class="team-game"><strong>' + m.time + "</strong><span>" + m.court + "</span><div>" + Live.esc(opp) + res + "</div></div>";
+    }).join("") + '<p class="form-note">Day 2 matchups are set after all Day 1 matches. See the <a class="yellow" href="/day2">Day 2 schedule</a>.</p>';
+  }
+  select.addEventListener("change", fillTeam);
+  Live.onUpdate(function () {
+    fillSelect(); fillTeam();
+    Live.renderDay1(document.getElementById("day1M"), "M");
+    Live.renderDay1(document.getElementById("day1W"), "W");
+  });
+  Live.start();
+})();
+</script>
+</body>
+</html>
