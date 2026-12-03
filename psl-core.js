@@ -99,10 +99,10 @@
       [14,"COURT 2","FINALS","4:30 PM","W11","W13"]
     ],
     "W-INTER": [
-      [1,"COURT 6","WINNER","9:30 AM","4","5"],
-      [2,"COURT 6","WINNER","8:30 AM","3","6"],
-      [3,"COURT 4","WINNER","8:30 AM","2","7"],
-      [4,"COURT 6","WINNER","10:30 AM","1","8"],
+      [1,"COURT 6","WINNER","9:30 AM","12","13"],
+      [2,"COURT 6","WINNER","8:30 AM","11","14"],
+      [3,"COURT 4","WINNER","8:30 AM","10","15"],
+      [4,"COURT 6","WINNER","10:30 AM","9","16"],
       [5,"COURT 4","WINNER","10:30 AM","W3","W4"],
       [6,"COURT 6","LOSER","11:30 AM","L3","L4"],
       [7,"COURT 6","LOSER","12:15 PM","L1","L2"],
