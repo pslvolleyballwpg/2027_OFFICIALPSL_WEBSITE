@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PSL | Event Gallery</title>
+  <link rel="icon" href="PSL%20LOGO.webp">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="container navbar">
+    <a href="index.html" class="logo" aria-label="Pinoy Super Liga home">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <span>PINOY SUPER LIGA</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="tournamentpage.html">Tournaments</a>
+        <a href="teams.html">Teams</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="gallery.html" class="active">Gallery</a>
+        <a href="programs.html">Programs</a>
+        <a href="about.html">About PSL</a>
+        <a href="registration.html">Register</a>
+        <a href="contact.html">Contact</a>
+    </nav>
+    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero compact">
+    <div class="container">
+      <div class="eyebrow">The memories. The moments. The community.</div>
+      <h1>PSL EVENT <span>GALLERY</span></h1>
+      <p>Take a look back at the tournaments, teams, players and unforgettable moments that bring our volleyball community together.</p>
+      <a class="btn" href="#past-events">Explore the Gallery</a>
+    </div>
+    <div class="hero-watermark" aria-hidden="true">PSL</div>
+  </section>
+
+  <section class="section" id="past-events">
+    <div class="container">
+      <div class="section-heading" style="display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap">
+        <div>
+          <div class="eyebrow">A look back</div>
+          <h2>PAST <span>EVENTS</span></h2>
+          <p>Every match has a story. Browse highlights from past PSL events.</p>
+        </div>
+        <div class="gallery-count"><strong id="photoCount">0</strong><span>PHOTOS SHOWN</span></div>
+      </div>
+
+      <div class="gallery-toolbar">
+        <div class="filter-list" role="group" aria-label="Filter gallery">
+          <button class="filter-button active" type="button" data-filter="all">All Photos</button>
+          <button class="filter-button" type="button" data-filter="tournaments">Tournaments</button>
+          <button class="filter-button" type="button" data-filter="community">Community</button>
+          <button class="filter-button" type="button" data-filter="training">Training</button>
+        </div>
+        <input id="photoUpload" type="file" accept="image/*" multiple hidden>
+      </div>
+
+      <div class="gallery-grid" id="galleryGrid" aria-live="polite">
+        <div class="empty-gallery" id="emptyGallery" hidden>
+          <h3>YOUR PSL MEMORIES ARE HERE</h3>
+          <p>No photos in this category yet.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt">
+    <div class="container">
+      <div class="cta-box">
+        <div>
+          <div class="eyebrow">Be part of the next memory</div>
+          <h2>YOUR NEXT MOMENT<br><span class="yellow">STARTS HERE.</span></h2>
+          <p>Join the PSL community and make your mark on the court.</p>
+        </div>
+        <div class="button-row">
+          <a class="btn" href="registration.html">Register Now</a>
+          <a class="btn btn-outline" href="tournamentpage.html">Tournament Info</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-content">
+    <div class="footer-brand-block">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <div>
+        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
+        <p>Winnipeg, Manitoba &middot; Established 2017</p>
+        <div class="footer-links">
+          <a href="tournamentpage.html">Tournaments</a>
+          <a href="schedule.html">Schedule</a>
+          <a href="registration.html">Register</a>
+          <a href="contact.html">Contact</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-right">
+      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
+      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
+      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
+    </div>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-label="Photo viewer">
+  <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Close photo">&times;</button>
+  <button class="lightbox-arrow prev" id="lightboxPrev" type="button" aria-label="Previous photo">&lsaquo;</button>
+  <figure>
+    <img id="lightboxImage" src="" alt="">
+    <figcaption id="lightboxCaption"></figcaption>
+  </figure>
+  <button class="lightbox-arrow next" id="lightboxNext" type="button" aria-label="Next photo">&rsaquo;</button>
+</div>
+<script src="site.js"></script>
+<script src="gallery.js"></script>
+</body>
+</html>

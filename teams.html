@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PSL | Open Tournament Teams</title>
+  <link rel="icon" href="PSL%20LOGO.webp">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="container navbar">
+    <a href="index.html" class="logo" aria-label="Pinoy Super Liga home">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <span>PINOY SUPER LIGA</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+        <a href="index.html">Home</a>
+        <a href="tournamentpage.html">Tournaments</a>
+        <a href="teams.html" class="active">Teams</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="gallery.html">Gallery</a>
+        <a href="programs.html">Programs</a>
+        <a href="about.html">About PSL</a>
+        <a href="registration.html">Register</a>
+        <a href="contact.html">Contact</a>
+    </nav>
+    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero compact">
+    <div class="container">
+      <div class="eyebrow">Pinoy Super Liga &middot; Open Tournament</div>
+      <h1>OPEN <span>TOURNAMENT</span><br>TEAMS</h1>
+      <p>Meet the competing teams in the PSL 2nd Open Tournament. Two divisions. One passion for volleyball.</p>
+      <div class="button-row">
+        <a href="schedule.html" class="btn">View Schedule</a>
+        <a href="registration.html" class="btn btn-outline">Player Registration</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="division-heading">
+        <h2>MEN'S <span class="yellow">DIVISION</span></h2>
+        <div class="pill" id="menCount">0 TEAMS</div>
+      </div>
+      <div class="grid-3" id="menGrid"></div>
+
+      <div class="division-heading" style="margin-top:60px">
+        <h2>WOMEN'S <span class="yellow">DIVISION</span></h2>
+        <div class="pill" id="womenCount">0 TEAMS</div>
+      </div>
+      <div class="grid-3" id="womenGrid"></div>
+
+      <div class="notice">Official team names are updated here. Check the <a class="yellow" href="schedule.html">Schedule page</a> for pool assignments, game times and courts, and <a class="yellow" href="contact.html">contact PSL</a> if your team is missing.</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-content">
+    <div class="footer-brand-block">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <div>
+        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
+        <p>Winnipeg, Manitoba &middot; Established 2017</p>
+        <div class="footer-links">
+          <a href="tournamentpage.html">Tournaments</a>
+          <a href="schedule.html">Schedule</a>
+          <a href="registration.html">Register</a>
+          <a href="contact.html">Contact</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-right">
+      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
+      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
+      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script>
+const menTeams = [
+  "Peak Volleyball","Trinity","Bulalakaw 8.0","Out of Sync","Goldin Gang","WPG AllStars",
+  "Prairie Boys","Les Gagos","Chimis Chongos","Fusion XYZ","Deuces","Sloppys Swingers",
+  "AceHoles","BangBros","Pamasko Spikers","Epic Volleyball","Judy Hops","MWE"
+];
+const womenTeams = [
+  "Bad Bunnies","Tala","Ryoko","Cubs","Half-Bloods","Sleigh What?!","Winter Burr","Jingle Balls",
+  "Eyekonics","Pretty Digs","DIVA","Silky Mittens","Oh Snap","Bruha Bumpers","Jingle Ballers","Mixed Signals"
+];
+
+function displayTeams(teams, gridId, countId, label) {
+  const grid = document.getElementById(gridId);
+  document.getElementById(countId).textContent = teams.length + " TEAMS";
+  teams.forEach(function (name, index) {
+    const card = document.createElement("article");
+    card.className = "team-card";
+    const number = String(index + 1).padStart(2, "0");
+    const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join("").toUpperCase();
+    card.innerHTML = '<div class="team-number"></div><div class="team-mark"></div><h3></h3><p>PSL Open Tournament</p>';
+    card.querySelector(".team-number").textContent = label + " \u2022 TEAM " + number;
+    card.querySelector(".team-mark").textContent = initials || number;
+    card.querySelector("h3").textContent = name;
+    grid.appendChild(card);
+  });
+}
+displayTeams(menTeams, "menGrid", "menCount", "MEN'S");
+displayTeams(womenTeams, "womenGrid", "womenCount", "WOMEN'S");
+</script>
+</body>
+</html>
