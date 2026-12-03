@@ -51,8 +51,36 @@
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 </style>
 </head>
+  
 <body>
-
+<header>
+  <div class="container navbar">
+    <a href="/" class="logo" aria-label="Pinoy Super Liga home">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <span>PINOY SUPER LIGA</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+        <a href="/">Home</a>
+        <a href="/tournamentpage">Tournaments</a>
+        <div class="nav-dropdown">
+          <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
+          <div class="nav-menu">
+          <a href="/rules">Rules</a>
+          <a href="/teams">Teams</a>
+          <a href="/schedule">Schedule</a>
+          <a href="/standings">Standings</a>
+          </div>
+        </div>
+        <a href="/gallery">Gallery</a>
+        <a href="/programs">Programs</a>
+        <a href="/about">About PSL</a>
+        <a href="/registration">Register</a>
+        <a href="/contact">Contact</a>
+    </nav>
+    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  </div>
+</header>
+  
 <section class="hero compact">
   <div class="container">
     <p class="eyebrow">Pinoy Super Liga · Winnipeg, Manitoba</p>
