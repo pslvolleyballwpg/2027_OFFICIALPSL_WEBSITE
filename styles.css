@@ -646,3 +646,35 @@ a.team-card { display: block; color: inherit; }
         width: 270px;
     }
 }
+/* ---------- PRE-REGISTRATION (Hilaga Series) ---------- */
+.form-group.invalid input, .form-group.invalid select { border-color: #e5484d; }
+.form-group.valid input, .form-group.valid select { border-color: #3ecf6e; }
+.form-group .field-msg { color: #ffb4b6; }
+.form-group .field-msg:empty { display: none; }
+.hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.contact-info h2 span { color: var(--yellow); }
+.contact-info .timeline { margin-bottom: 10px; }
+
+#prereg-card { scroll-margin-top: calc(var(--nav-height) + 20px); }
+@media (max-width: 800px) { #prereg-card { order: -1; } } /* form first on phones */
+
+.prereg-success { text-align: center; }
+.prereg-success .form-intro { max-width: 480px; margin-left: auto; margin-right: auto; }
+.prereg-success .form-intro strong { color: var(--white); }
+.prereg-check {
+  width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 34px; font-weight: 900;
+  color: var(--bg); background: var(--yellow);
+}
+.ref-code {
+  display: inline-block; margin: 4px 0 24px; padding: 12px 24px;
+  border: 2px dashed var(--yellow); border-radius: var(--radius);
+  color: var(--yellow); font-size: 26px; font-weight: 900; letter-spacing: 3px;
+}
+.prereg-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; text-align: left; margin-bottom: 24px; }
+.prereg-summary strong { overflow-wrap: anywhere; }
+.prereg-success .button-row { justify-content: center; }
+@media (max-width: 560px) {
+  .prereg-summary { grid-template-columns: 1fr; }
+  .prereg-success .button-row .btn { width: 100%; }
+}
