@@ -6,6 +6,35 @@
 // Leave it empty to test the page: the form works but nothing gets saved.
 const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyIZSE_ZGEY6YWy2UhBbiXiqgZ1jWuUh3mVlKgX-8deKVpXAWTX9rCNfN0V70g1RFUL/exec";
 
+// Shows the exact reason in the error message while you set things up.
+// Change to false once the form is working.
+const SHOW_SETUP_ERRORS = true;
+
+// Sends the registration to the Google Script by loading it as a <script>.
+// This avoids the browser's cross-site (CORS) blocking that breaks fetch() with Apps Script.
+function sendToSheet(url, data) {
+  return new Promise((resolve, reject) => {
+    const cbName = "pslCb_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+    const params = new URLSearchParams(Object.assign({}, data, { callback: cbName }));
+    const tag = document.createElement("script");
+    const timer = setTimeout(() => done(new Error(
+      "No reply from the Google Script after 20 seconds. Open your /exec link in a private tab to test it.")), 20000);
+
+    function done(err, result) {
+      clearTimeout(timer);
+      delete window[cbName];
+      tag.remove();
+      err ? reject(err) : resolve(result);
+    }
+    window[cbName] = result => done(null, result);
+    tag.onerror = () => done(new Error(
+      "Could not load the Google Script. Usually: 'Who has access' is not set to 'Anyone', " +
+      "the script wasn't redeployed as a New version, or the URL is wrong."));
+    tag.src = url + "?" + params.toString();
+    document.body.appendChild(tag);
+  });
+}
+
 (function () {
   const form = document.getElementById("prereg-form");
   if (!form) return;
@@ -105,23 +134,15 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyIZSE_ZGEY6YWy2UhBb
 
     try {
       if (SUBMIT_URL) {
-        // text/plain avoids the CORS preflight that Google Apps Script can't answer
-        const res = await fetch(SUBMIT_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify(data)
-        });
-        const raw = await res.text();
-        let out;
-        try { out = JSON.parse(raw); }
-        catch (x) {
-          console.error("PSL form: the script did not send back JSON. Check deployment access is 'Anyone'. Response was:", raw.slice(0, 300));
-          throw new Error("not-json");
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(SUBMIT_URL.trim())) {
+          throw new Error("SUBMIT_URL doesn't look like a Web app link. It must start with https://script.google.com/macros/s/ and end with /exec");
         }
+        const out = await sendToSheet(SUBMIT_URL.trim(), data);
         if (!out.ok) {
           formError.textContent = out.error === "duplicate"
             ? "A team with this name is already pre-registered in this division. Contact us if this is a mistake."
-            : "We couldn't save your registration. Please try again.";
+            : "We couldn't save your registration. Please try again." +
+              (SHOW_SETUP_ERRORS && out.detail ? " [Setup info: " + out.detail + "]" : "");
           return;
         }
       } else {
@@ -131,7 +152,8 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyIZSE_ZGEY6YWy2UhBb
       showSuccess(data);
     } catch (err) {
       console.error("PSL form submit failed:", err, "SUBMIT_URL =", SUBMIT_URL);
-      formError.textContent = "We couldn't submit your registration right now. Please try again in a moment.";
+      formError.textContent = "We couldn't submit your registration right now. Please try again in a moment." +
+        (SHOW_SETUP_ERRORS ? " [Setup info: " + err.message + "]" : "");
     } finally {
       btn.disabled = false;
       btn.textContent = "Pre-Register My Team";
