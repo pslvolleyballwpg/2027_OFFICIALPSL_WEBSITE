@@ -111,7 +111,13 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyIZSE_ZGEY6YWy2UhBb
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(data)
         });
-        const out = await res.json();
+        const raw = await res.text();
+        let out;
+        try { out = JSON.parse(raw); }
+        catch (x) {
+          console.error("PSL form: the script did not send back JSON. Check deployment access is 'Anyone'. Response was:", raw.slice(0, 300));
+          throw new Error("not-json");
+        }
         if (!out.ok) {
           formError.textContent = out.error === "duplicate"
             ? "A team with this name is already pre-registered in this division. Contact us if this is a mistake."
@@ -124,7 +130,8 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyIZSE_ZGEY6YWy2UhBb
       try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
       showSuccess(data);
     } catch (err) {
-      formError.textContent = "We couldn't submit your registration. Check your connection and try again.";
+      console.error("PSL form submit failed:", err, "SUBMIT_URL =", SUBMIT_URL);
+      formError.textContent = "We couldn't submit your registration right now. Please try again in a moment.";
     } finally {
       btn.disabled = false;
       btn.textContent = "Pre-Register My Team";
