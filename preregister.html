@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2027 Hilaga Series Pre-Registration | Pinoy Super Liga</title>
+  <meta name="description" content="Pre-register your team for the Pinoy Super Liga 2027 Hilaga Series.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ============ HEADER ============
+       Replace this whole <header> with the header from your other pages
+       so the logo and nav links match exactly. -->
+  <header>
+    <nav class="navbar container wide">
+      <a href="index.html" class="logo"><img src="logo.png" alt="PSL logo"> PINOY SUPER LIGA</a>
+      <button class="menu-button" aria-label="Open menu" onclick="document.querySelector('.nav-links').classList.toggle('open')">☰</button>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="preregister.html" class="active">Pre-Register</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ============ HERO ============ -->
+  <section class="hero compact">
+    <div class="container">
+      <p class="eyebrow">2027 Season</p>
+      <h1>Hilaga Series <span>Pre-Registration</span></h1>
+      <p>Secure your team's spot early. Pre-register in about a minute, and your captain will be the first to get the full registration packet, requirements and schedule once official registration opens.</p>
+      <span class="tag">PRE-REGISTRATION NOW OPEN</span>
+    </div>
+    <div class="hero-watermark">2027</div>
+  </section>
+
+  <!-- ============ FORM ============ -->
+  <section class="section">
+    <div class="container">
+      <div class="contact-grid">
+
+        <!-- Left: info -->
+        <div class="contact-info">
+          <h2>What happens <span class="yellow">next</span></h2>
+          <p>Pre-registration is free and doesn't commit your team. It puts you on the list so you don't miss anything.</p>
+
+          <div class="timeline">
+            <div class="timeline-item">
+              <small>STEP 1</small>
+              <h3>Pre-register</h3>
+              <p>Send us your team name, division and captain's details.</p>
+            </div>
+            <div class="timeline-item">
+              <small>STEP 2</small>
+              <h3>Get your reference number</h3>
+              <p>You'll see it as soon as you submit. Keep it for your records.</p>
+            </div>
+            <div class="timeline-item">
+              <small>STEP 3</small>
+              <h3>Official registration</h3>
+              <p>When registration opens, your captain gets the full packet and deadlines by email.</p>
+            </div>
+          </div>
+
+          <ul class="check-list">
+            <li>First to hear when registration opens</li>
+            <li>Claim your team name early</li>
+            <li>Updates straight to your captain</li>
+          </ul>
+        </div>
+
+        <!-- Right: form -->
+        <div class="form-card" id="prereg-card">
+          <form id="prereg-form" novalidate>
+            <h2>Register your team</h2>
+            <p class="form-intro">All fields are required.</p>
+
+            <div class="form-section-title">TEAM DETAILS</div>
+
+            <div class="form-group">
+              <label for="teamName">Team Name *</label>
+              <input type="text" id="teamName" name="teamName" maxlength="40" autocomplete="organization" placeholder="e.g. Ilocos Northern Hawks">
+              <small class="field-msg"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="division">Team Division *</label>
+              <select id="division" name="division">
+                <option value="">Select a division</option>
+                <!-- EDIT these to match your real divisions -->
+                <option>Men's Open</option>
+                <option>Women's Open</option>
+                <option>Mixed</option>
+                <option>Under-18</option>
+              </select>
+              <small class="field-msg"></small>
+            </div>
+
+            <div class="form-section-title">TEAM CAPTAIN</div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="firstName">Captain First Name *</label>
+                <input type="text" id="firstName" name="firstName" maxlength="50" autocomplete="given-name">
+                <small class="field-msg"></small>
+              </div>
+              <div class="form-group">
+                <label for="lastName">Captain Last Name *</label>
+                <input type="text" id="lastName" name="lastName" maxlength="50" autocomplete="family-name">
+                <small class="field-msg"></small>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="email">Email *</label>
+                <input type="email" id="email" name="email" inputmode="email" autocomplete="email" placeholder="captain@email.com">
+                <small class="field-msg"></small>
+              </div>
+              <div class="form-group">
+                <label for="email2">Confirm Email *</label>
+                <input type="email" id="email2" name="email2" inputmode="email" autocomplete="off">
+                <small class="field-msg"></small>
+              </div>
+            </div>
+
+            <!-- Spam trap: real people never see or fill this -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="website">Website</label>
+              <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <label class="terms">
+              <input type="checkbox" id="agree" name="agree">
+              <span>I confirm I'm authorized to register this team and agree to be contacted by Pinoy Super Liga about the 2027 Hilaga Series.</span>
+            </label>
+
+            <p class="form-error" id="form-error" role="alert"></p>
+
+            <button type="submit" class="btn btn-block" id="submit-btn">Pre-Register My Team</button>
+            <p class="form-note">Your details are only used for PSL league communication.</p>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============
+       Replace with the footer from your other pages. -->
+  <footer>
+    <div class="container footer-content">
+      <div class="footer-brand-block">
+        <div>
+          <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
+          <p>2027 Hilaga Series</p>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="preregister.js"></script>
+</body>
+</html>
