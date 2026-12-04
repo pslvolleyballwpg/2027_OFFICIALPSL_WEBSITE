@@ -677,4 +677,10 @@ a.team-card { display: block; color: inherit; }
 @media (max-width: 560px) {
   .prereg-summary { grid-template-columns: 1fr; }
   .prereg-success .button-row .btn { width: 100%; }
+
+   /* ---------- CONTACT FORM ---------- */
+.form-group.invalid textarea { border-color: #e5484d; }
+.form-group.valid textarea { border-color: #3ecf6e; }
+.form-group .char-count { text-align: right; }
+#contact-card { scroll-margin-top: calc(var(--nav-height) + 20px); }
 }
