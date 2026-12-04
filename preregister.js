@@ -4,7 +4,7 @@
 
 // Paste your Google Apps Script Web App URL here (see google-apps-script.gs).
 // Leave it empty to test the page: the form works but nothing gets saved.
-const SUBMIT_URL = "";
+const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyIZSE_ZGEY6YWy2UhBbiXiqgZ1jWuUh3mVlKgX-8deKVpXAWTX9rCNfN0V70g1RFUL/exec";
 
 (function () {
   const form = document.getElementById("prereg-form");
