@@ -4,7 +4,7 @@
 
 // Paste your Google Apps Script Web App URL here (see google-apps-script.gs).
 // Leave it empty to test the page: the form works but nothing gets saved.
-const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbydST0eNDByfsyBJwXFfsbt1TScI2OM4hPN1AELcsxe6HhrlS7HMr_n_1-BQcdZkB_5/exec";
+const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyRrEHXg-X1zAGmIIgAZoLveWwschBuxIoGb_YQYvKD0-jQpgx-WUfbgSvWJd9DM38zEw/exec";
 
 // Shows the exact reason in the error message while you set things up.
 // Change to false once the form is working.
