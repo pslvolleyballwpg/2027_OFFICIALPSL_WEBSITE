@@ -8,7 +8,7 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyRrEHXg-X1zAGmIIgAZ
 
 // Shows the exact reason in the error message while you set things up.
 // Change to false once the form is working.
-const SHOW_SETUP_ERRORS = true;
+const SHOW_SETUP_ERRORS = false;
 
 // Sends the registration to the Google Script by loading it as a <script>.
 // This avoids the browser's cross-site (CORS) blocking that breaks fetch() with Apps Script.
