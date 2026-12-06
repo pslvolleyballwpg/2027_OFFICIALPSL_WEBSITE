@@ -6,6 +6,21 @@
   <title>Pinoy Super Liga | PSL</title>
   <link rel="icon" href="PSL%20LOGO.webp">
   <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Random team photo under the hero logo */
+    .photo-showcase { padding: 30px 0 10px; }
+    .photo-showcase img {
+      display: block;
+      width: 100%;
+      max-width: 1000px;
+      aspect-ratio: 3 / 2;
+      object-fit: cover;
+      object-position: center 35%;
+      margin: 0 auto;
+      border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+    }
+  </style>
 
 </head>
 <body>
@@ -45,6 +60,7 @@
             <a href="/registration">Roster Registration</a>
             <a href="preregister.html">Pre-Register</a>
           </div>
+        </div>
         <a href="/contact">Contact</a>
     </nav>
     <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
@@ -65,6 +81,31 @@
     <img class="hero-logo" src="PSL%20LOGO.webp" alt="">
     <div class="hero-watermark" aria-hidden="true">PSL</div>
   </section>
+
+  <!-- RANDOM TEAM PHOTO (changes on every refresh) -->
+  <section class="photo-showcase">
+    <div class="container">
+      <img id="randomPhoto" src="images/team1.jpg" alt="PSL team photo">
+    </div>
+  </section>
+  <script>
+    (function () {
+      var photos = [
+        "images/team1.jpg", "images/team2.jpg", "images/team3.jpg",
+        "images/team4.jpg", "images/team5.jpg", "images/team6.jpg",
+        "images/team7.jpg", "images/team8.jpg", "images/team9.jpg",
+        "images/team10.jpg", "images/team11.jpg", "images/team12.jpg"
+      ];
+      var last = null;
+      try { last = sessionStorage.getItem("lastPhoto"); } catch (e) {}
+      var pick;
+      do {
+        pick = photos[Math.floor(Math.random() * photos.length)];
+      } while (photos.length > 1 && pick === last);
+      try { sessionStorage.setItem("lastPhoto", pick); } catch (e) {}
+      document.getElementById("randomPhoto").src = pick;
+    })();
+  </script>
 
   <div class="stats">
     <div class="stat"><strong>2017</strong><span>Established</span></div>
