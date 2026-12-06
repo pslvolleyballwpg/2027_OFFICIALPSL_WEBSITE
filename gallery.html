@@ -17,7 +17,7 @@
       <span>PINOY SUPER LIGA</span>
     </a>
     <nav class="nav-links" id="navLinks">
-        <a href="/" class="active">Home</a>
+        <a href="/">Home</a>
         <a href="/tournamentpage">Tournaments</a>
         <div class="nav-dropdown">
           <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
@@ -28,7 +28,7 @@
           <a href="/standings">Standings</a>
           </div>
         </div>
-        <a href="/gallery">Gallery</a>
+        <a href="/gallery" class="active">Gallery</a>
         <a href="/programs">Programs</a>
         <a href="/about">About PSL</a>
          <div class="nav-dropdown">  
@@ -37,6 +37,7 @@
             <a href="/registration">Roster Registration</a>
             <a href="preregister.html">Pre-Register</a>
           </div>
+        </div>
         <a href="/contact">Contact</a>
     </nav>
     <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
@@ -66,11 +67,9 @@
       </div>
 
       <div class="gallery-toolbar">
-        <div class="filter-list" role="group" aria-label="Filter gallery">
-          <button class="filter-button active" type="button" data-filter="all">All Photos</button>
-          <button class="filter-button" type="button" data-filter="tournaments">Tournaments</button>
-          <button class="filter-button" type="button" data-filter="community">Community</button>
-          <button class="filter-button" type="button" data-filter="training">Training</button>
+        <!-- Album buttons are created automatically from the folders in images/gallery/ -->
+        <div class="filter-list" id="albumFilters" role="group" aria-label="Choose an album">
+          <button class="filter-button active" type="button" data-album="all">All Photos</button>
         </div>
         <input id="photoUpload" type="file" accept="image/*" multiple hidden>
       </div>
@@ -78,7 +77,7 @@
       <div class="gallery-grid" id="galleryGrid" aria-live="polite">
         <div class="empty-gallery" id="emptyGallery" hidden>
           <h3>YOUR PSL MEMORIES ARE HERE</h3>
-          <p>No photos in this category yet.</p>
+          <p>No photos in this album yet.</p>
         </div>
       </div>
     </div>
