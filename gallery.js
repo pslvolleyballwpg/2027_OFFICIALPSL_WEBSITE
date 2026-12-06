@@ -1,4 +1,3 @@
-
 /* PSL Event Gallery
  *
  * HOW TO ADD PHOTOS (no code needed):
@@ -25,14 +24,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // OLDER PHOTOS (kept so nothing disappears).
   // You can move these into folders in images/gallery/ later and delete them from here.
-  const permanentPhotos = [
-    { src: "images/past-events/PHOTO2.jpg",   album: "PSL Open Tournament 2025" },
-    { src: "images/past-events/PHOTO 1.jpg",  album: "PSL Open Tournament 2025" },
-    { src: "images/past-events/PHOTO 3.jpg",  album: "PSL Open Tournament 2025" },
-    { src: "images/past-events/PHOTO 4.jpg",  album: "PSL Open Tournament 2025" },
-    { src: "images/past-events/PHOTO5.jpg",   album: "PSL Open Tournament 2025" },
-    { src: "images/past-events/GRASS P1.jpg", album: "PSL Grass Tournament 2025" }
-  ];
+  const permanentPhotos = [];
 
   let albums = [];        // [{ name, photos: [src, ...] }]
   let photos = [];        // flat list: { src, album, number, total }
