@@ -116,6 +116,34 @@
           </div>
           <div class="form-group"><label for="notes">Additional Information</label><textarea id="notes" name="Additional Information" placeholder="Optional information for PSL..." style="min-height:110px"></textarea></div>
 
+          <h3 class="form-section-title">04 / WAIVER &amp; MEDIA PERMISSION</h3>
+          <div class="waiver-box" tabindex="0" aria-label="Waiver and Media Permission Form" style="max-height:280px;overflow-y:auto;padding:18px 20px;margin-bottom:16px;border:1px solid rgba(255,255,255,0.18);border-radius:10px;background:rgba(255,255,255,0.04);font-size:0.92rem;line-height:1.55">
+            <h4 style="margin:0 0 10px;text-align:center">Waiver and Media Permission Form</h4>
+            <p>I, hereby acknowledge and agree to the terms and conditions set forth in this waiver form and media permission document for my participation in the PSL- 2026 OPEN TOURNAMENT on December 19th &amp; 20th 2026.</p>
+            <p><strong>Acknowledgment of Risks:</strong> I understand that participation in the volleyball tournament involves certain inherent risks, including but not limited to physical injury, property damage, and other losses that may arise due to the nature of the sport.</p>
+            <p><strong>Assumption of Responsibility:</strong> I voluntarily assume all risks associated with my participation in the tournament, and I agree to hold harmless the organizers, sponsors, and affiliates of the PSL- 2026 OPEN TOURNAMENT from any liability arising from my participation.</p>
+            <p><strong>Medical Attention:</strong> In the event of any injury or medical emergency during the tournament, I authorize the tournament officials to seek medical attention and treatment as deemed necessary.</p>
+            <p><strong>Media Release:</strong> I grant permission to the organizers of the PSL- 2026 OPEN TOURNAMENT and their affiliates to use my name, likeness, voice, and any photographs, videos, or other media recordings of me captured during the tournament for promotional and marketing purposes, without any compensation to me.</p>
+            <p><strong>Compliance with Rules:</strong> I agree to abide by all rules, regulations, and instructions provided by the league officials and organizers throughout the duration of the event.</p>
+            <p><strong>REFUND POLICY:</strong> FULL REFUND: Available within 48 hours of registration for registrations made between August 29, 2026, to September 29, 2026.<br>50% REFUND: Available for cancellations made between October 1, 2026 to October 31,2026.<br>NO REFUND: No refunds will be issued after October 31, 2026.</p>
+            <p><strong><u>I confirm that I have read, understood, and agree to all terms and conditions contained in this registration form. My signature on Page 1 applies to and confirms my agreement to both pages of this document.</u></strong></p>
+            <p><strong><u>Participants under 18 years old, the parent or legal guardian&rsquo;s signature on Page 1 confirms their acknowledgment and agreement to the terms and conditions on both Page 1 and Page 2 on behalf of the minor participant.</u></strong></p>
+            <p style="margin-bottom:0">-Pinoy Super Liga</p>
+          </div>
+          <label class="terms" style="margin-bottom:14px">
+            <input type="checkbox" id="minor" name="Under 18">
+            <span>The player is <strong>under 18 years old</strong>.</span>
+          </label>
+          <div class="form-group" id="guardianGroup" hidden>
+            <label for="guardian">Parent / Legal Guardian Full Name *</label>
+            <input type="text" id="guardian" name="Parent or Guardian" placeholder="Parent or guardian's full name" maxlength="60">
+            <small>By entering their name, the parent or legal guardian agrees to the waiver on behalf of the player.</small>
+          </div>
+          <label class="terms" style="margin-bottom:22px">
+            <input type="checkbox" id="waiver" name="Waiver Agreement" required>
+            <span>I have read and agree to the <strong>Waiver and Media Permission Form</strong> above. <span id="waiverMinorNote" hidden>(Checked by the parent or legal guardian named above.)</span></span>
+          </label>
+
           <div class="notice" style="margin-top:0;margin-bottom:22px">By submitting this registration, you confirm that the information provided is accurate and that you intend to register with the selected team. Your name will appear on your team's roster on the Teams page right away. PSL reviews registrations and may remove any that are incorrect or ineligible.</div>
           <label class="terms">
             <input type="checkbox" name="Registration Agreement" value="I confirm my information is accurate." required>
@@ -188,6 +216,16 @@
   Live.onUpdate(updateTeamList);
   Live.refresh().then(updateTeamList, updateTeamList);
 
+  const minor = document.getElementById("minor");
+  const guardianGroup = document.getElementById("guardianGroup");
+  const guardian = document.getElementById("guardian");
+  minor.addEventListener("change", function () {
+    guardianGroup.hidden = !minor.checked;
+    guardian.required = minor.checked;
+    document.getElementById("waiverMinorNote").hidden = !minor.checked;
+    if (!minor.checked) guardian.value = "";
+  });
+
   function showError(msg) {
     errorBox.textContent = msg;
     button.disabled = false;
@@ -200,6 +238,7 @@
     errorBox.textContent = "";
     if (!form.reportValidity()) return;
     if (!teamSelect.value) { showError("Please select your team."); return; }
+    if (!form.waiver.checked) { showError("Please read and agree to the Waiver and Media Permission Form."); return; }
 
     button.disabled = true;
     button.textContent = "SUBMITTING...";
@@ -218,6 +257,9 @@
         number: form.jersey.value,
         position: form.position.value,
         notes: form.notes.value,
+        waiver: form.waiver.checked,
+        minor: minor.checked,
+        guardian: guardian.value,
         website: form.website.value
       })
     }).then(function (r) {
