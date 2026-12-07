@@ -59,13 +59,11 @@
         <h2>Individual Player Registration</h2>
         <p class="form-intro">Complete all required information to register for your selected PSL tournament. Need team info first? See the <a class="yellow" href="/teams">Teams page</a> or the <a class="yellow" href="/tournamentpage">tournament details</a>.</p>
 
-        <form id="playerForm" action="https://formsubmit.co/psl.volleyball.wpg@gmail.com" method="POST">
-          <input type="hidden" name="_subject" value="New Individual Player Registration - Pinoy Super Liga">
-          <input type="hidden" name="_template" value="table">
-          <input type="hidden" name="_captcha" value="true">
-          <input type="hidden" name="_next" value="registration.html?submitted=true">
-          <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
-          <input type="hidden" name="Team Code" id="teamCode" value="">
+        <div class="notice" id="successBox" hidden style="margin-top:0"></div>
+
+        <form id="playerForm" novalidate>
+          <!-- spam trap: real people never see or fill this -->
+          <input type="text" name="website" id="website" style="display:none" tabindex="-1" autocomplete="off">
 
           <h3 class="form-section-title">01 / TOURNAMENT INFORMATION</h3>
           <div class="form-group">
@@ -103,7 +101,7 @@
 
           <h3 class="form-section-title">03 / VOLLEYBALL INFORMATION</h3>
           <div class="form-row">
-            <div class="form-group"><label for="jersey">Jersey Number *</label><input type="number" id="jersey" name="Jersey Number" min="0" max="99" placeholder="e.g. 10" required></div>
+            <div class="form-group"><label for="jersey">Jersey Number *</label><input type="number" id="jersey" name="Jersey Number" min="0" max="999" placeholder="e.g. 10" required></div>
             <div class="form-group"><label for="position">Playing Position *</label>
               <select id="position" name="Playing Position" required>
                 <option value="">Select position</option>
@@ -160,18 +158,14 @@
 <script src="psl-core.js"></script><script src="psl-live.js"></script>
 <script>
 (function () {
-  // Teams come from the same list as the Teams page (psl-core.js + names set in Admin),
-  // so the dropdown always matches the Teams page.
+  // Teams come from the same list as the Teams page, so the dropdown always matches it.
   const Live = window.PSLLive, Core = Live.Core;
   const form = document.getElementById("playerForm");
   const teamSelect = document.getElementById("team");
-  const teamCode = document.getElementById("teamCode");
   const button = document.getElementById("submitBtn");
   const errorBox = document.getElementById("formError");
+  const successBox = document.getElementById("successBox");
   const BUTTON_TEXT = button.innerHTML;
-
-  // After FormSubmit sends the email, come back to this page with a thank-you message.
-  form.querySelector('input[name="_next"]').value = location.origin + "/registration?submitted=true";
 
   function updateTeamList() {
     const selected = document.querySelector('input[name="Division"]:checked');
@@ -183,19 +177,14 @@
       .sort(function (a, b) { return a.name.localeCompare(b.name); });
     teams.forEach(function (t) {
       const option = document.createElement("option");
-      option.value = t.name;          // team name goes in the email
-      option.dataset.code = t.code;   // team code goes to the roster
+      option.value = t.code;
       option.textContent = t.name;
       teamSelect.appendChild(option);
     });
-    if (!teams.length) {
-      teamSelect.innerHTML = '<option value="">No teams currently listed - contact PSL</option>';
-    }
+    if (!teams.length) teamSelect.innerHTML = '<option value="">No teams currently listed - contact PSL</option>';
     teamSelect.value = keep;
   }
-  document.querySelectorAll('input[name="Division"]').forEach(function (i) {
-    i.addEventListener("change", updateTeamList);
-  });
+  document.querySelectorAll('input[name="Division"]').forEach(function (i) { i.addEventListener("change", updateTeamList); });
   Live.onUpdate(updateTeamList);
   Live.refresh().then(updateTeamList, updateTeamList);
 
@@ -210,52 +199,47 @@
     event.preventDefault();
     errorBox.textContent = "";
     if (!form.reportValidity()) return;
-    const option = teamSelect.options[teamSelect.selectedIndex];
-    if (!teamSelect.value || !option || !option.dataset.code) { showError("Please select a registered team."); return; }
+    if (!teamSelect.value) { showError("Please select your team."); return; }
 
-    teamCode.value = option.dataset.code;
     button.disabled = true;
     button.textContent = "SUBMITTING...";
+    const teamName = teamSelect.options[teamSelect.selectedIndex].textContent;
 
-    const player = {
-      code: option.dataset.code,
-      name: form.firstName.value.trim() + " " + form.lastName.value.trim(),
-      number: form.jersey.value.trim(),
-      role: form.position.value === "Utility" ? "Utility" : form.position.value,
-      website: form._honey.value
-    };
-
-    // 1) Add the player to the team roster on the PSL server
     fetch("/api/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(player)
+      body: JSON.stringify({
+        code: teamSelect.value,
+        tournament: form.tournament.value,
+        firstName: form.firstName.value,
+        lastName: form.lastName.value,
+        email: form.email.value,
+        phone: form.phone.value,
+        number: form.jersey.value,
+        position: form.position.value,
+        notes: form.notes.value,
+        website: form.website.value
+      })
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (data) {
-        if (!r.ok) throw { fromServer: true, message: data.error || "Something went wrong. Please try again." };
+        if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+        return data;
       });
-    }).then(function () {
-      try { sessionStorage.setItem("pslRegisteredTeam", option.textContent); } catch (e) {}
-      form.submit(); // 2) send the email to PSL like before
+    }).then(function (data) {
+      const team = data.team || teamName;
+      form.hidden = true;
+      successBox.hidden = false;
+      successBox.innerHTML = "<strong>You're registered!</strong> " +
+        form.firstName.value.replace(/[<>&"]/g, "") + ", you've been added to the <strong>" +
+        team.replace(/[<>&"]/g, "") + "</strong> roster. " +
+        '<a class="yellow" href="/teams">See it on the Teams page</a> or <a class="yellow" href="/registration">register another player</a>.';
+      successBox.scrollIntoView({ behavior: "smooth", block: "center" });
     }).catch(function (err) {
-      if (err && err.fromServer) {
-        showError(err.message); // e.g. jersey number taken: let them fix it
-      } else {
-        // Server unreachable: still email PSL so the registration is not lost
-        try { sessionStorage.setItem("pslRegisteredTeam", ""); } catch (e) {}
-        form.submit();
-      }
+      showError(err.message === "Failed to fetch"
+        ? "Can't reach the PSL server right now. Please try again in a minute."
+        : err.message);
     });
   });
-
-  if (new URLSearchParams(location.search).get("submitted") === "true") {
-    let team = "";
-    try { team = sessionStorage.getItem("pslRegisteredTeam") || ""; sessionStorage.removeItem("pslRegisteredTeam"); } catch (e) {}
-    alert(team
-      ? "Thank you! You've been added to the " + team + " roster. You can see it on the Teams page."
-      : "Thank you! Your player registration has been submitted to PSL.");
-    history.replaceState(null, "", location.pathname);
-  }
 })();
 </script>
 </body>
