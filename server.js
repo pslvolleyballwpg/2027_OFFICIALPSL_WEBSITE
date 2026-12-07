@@ -85,13 +85,35 @@ function regLimited(ip) {
   return r.count > MAX_REGS;
 }
 
+// ---------- Google Sheet copy of each registration ----------
+// Set these two environment variables on Render (see the PSL Apps Script, savePlayer):
+//   GOOGLE_SHEET_URL    = the Apps Script "Web app" URL
+//   GOOGLE_SHEET_SECRET = the same secret word you put in the script
+const SHEET_URL = process.env.GOOGLE_SHEET_URL || "";
+const SHEET_SECRET = process.env.GOOGLE_SHEET_SECRET || "";
+function sendToSheet(record) {
+  if (!SHEET_URL) return;
+  fetch(SHEET_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.assign({ form: "player", secret: SHEET_SECRET }, record))
+  }).then(function (r) { return r.text(); }).then(function (t) {
+    let ok = t.trim() === "ok";
+    try { ok = ok || JSON.parse(t).ok === true; } catch (e) { /* not JSON */ }
+    if (!ok) console.log("Google Sheet did not accept registration " + record.id + ": " + t.slice(0, 200));
+  }).catch(function (e) {
+    console.log("Could not reach Google Sheet for registration " + record.id + ": " + e.message);
+  });
+}
+
 // ---------- storage ----------
-let state = { results: {}, names: {}, rosters: {}, updated: Date.now() };
+let state = { results: {}, names: {}, rosters: {}, registrations: [], updated: Date.now() };
 try {
   const saved = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
   state.results = saved.results || {};
   state.names = saved.names || {};
   state.rosters = saved.rosters || {};
+  state.registrations = Array.isArray(saved.registrations) ? saved.registrations : []; // PRIVATE: admin only
   state.updated = saved.updated || Date.now();
 } catch (e) { /* first run */ }
 
@@ -159,17 +181,25 @@ async function api(req, res, url) {
   }
 
   // PUBLIC: a player registers themselves onto a team's roster.
-  // body = { code, name, number, role, website }  ("website" is a hidden spam trap and must be empty)
+  // Name, number and position go on the public roster.
+  // Email, phone and notes are saved privately (only admins can see them in Admin > Registrations).
   if (route === "POST /api/register") {
     const body = await readJson(req);
-    if (body.website) return send(res, 200, publicState()); // bot filled the hidden field: pretend success, save nothing
+    if (body.website) return send(res, 200, { ok: true }); // bot filled the hidden spam trap: pretend success, save nothing
     if (regLimited(clientIp(req))) return send(res, 429, { error: "Too many registrations from this device. Please try again later." });
     if (!Core.ALL_TEAM_CODES[body.code]) return send(res, 400, { error: "Please choose your team." });
     const clean = (v, max) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, max);
-    const name = clean(body.name, 50);
+    const firstName = clean(body.firstName, 30);
+    const lastName = clean(body.lastName, 30);
+    const name = (firstName + " " + lastName).trim();
     const number = clean(body.number, 3);
-    const role = clean(body.role, 24);
-    if (name.length < 2) return send(res, 400, { error: "Please enter your full name." });
+    const role = clean(body.position, 24);
+    const email = clean(body.email, 100);
+    const phone = clean(body.phone, 30);
+    const notes = String(body.notes == null ? "" : body.notes).trim().slice(0, 1000);
+    if (!firstName || !lastName) return send(res, 400, { error: "Please enter your first and last name." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: "Please enter a valid email address." });
+    if (phone.replace(/\D/g, "").length < 7) return send(res, 400, { error: "Please enter a valid phone number." });
     if (number && !/^\d{1,3}$/.test(number)) return send(res, 400, { error: "Jersey number must be 0-999." });
     const roster = state.rosters[body.code] || [];
     if (roster.length >= 40) return send(res, 400, { error: "This team's roster is full (40 players). Contact PSL for help." });
@@ -177,12 +207,26 @@ async function api(req, res, url) {
       return send(res, 409, { error: name + " is already on this team's roster." });
     }
     if (number && roster.some(p => p.number === number)) {
-      return send(res, 409, { error: "Jersey #" + number + " is already taken on this team. Choose another number or leave it blank." });
+      return send(res, 409, { error: "Jersey #" + number + " is already taken on this team. Choose another number." });
     }
     roster.push({ name: name, number: number, role: role });
     state.rosters[body.code] = roster;
+    const record = {
+      id: crypto.randomBytes(6).toString("hex"),
+      time: Date.now(),
+      tournament: clean(body.tournament, 100),
+      division: ((Core.TEAMS && Core.TEAMS.W) || []).some(t => t.code === body.code) ? "Women's" : "Men's",
+      code: body.code,
+      team: state.names[body.code] || body.code,
+      firstName: firstName, lastName: lastName,
+      email: email, phone: phone,
+      number: number, position: role, notes: notes
+    };
+    state.registrations.unshift(record);
+    if (state.registrations.length > 5000) state.registrations.length = 5000;
     save();
-    return send(res, 200, publicState());
+    sendToSheet(record);
+    return send(res, 200, { ok: true, team: state.names[body.code] || body.code });
   }
 
   // everything below needs the admin token
@@ -229,6 +273,18 @@ async function api(req, res, url) {
     state.names = next;
     save();
     return send(res, 200, publicState());
+  }
+
+  // PRIVATE: full registration details for the Admin > Registrations tab
+  if (route === "GET /api/registrations") return send(res, 200, { registrations: state.registrations });
+
+  if (route === "DELETE /api/registration") {
+    const id = url.searchParams.get("id");
+    const before = state.registrations.length;
+    state.registrations = state.registrations.filter(r => r.id !== id);
+    if (state.registrations.length === before) return send(res, 404, { error: "Registration not found." });
+    save();
+    return send(res, 200, { registrations: state.registrations });
   }
 
   // Roster for one team: players = [{name, number, role}]
