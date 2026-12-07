@@ -201,6 +201,10 @@ async function api(req, res, url) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return send(res, 400, { error: "Please enter a valid email address." });
     if (phone.replace(/\D/g, "").length < 7) return send(res, 400, { error: "Please enter a valid phone number." });
     if (number && !/^\d{1,3}$/.test(number)) return send(res, 400, { error: "Jersey number must be 0-999." });
+    if (body.waiver !== true) return send(res, 400, { error: "Please read and agree to the Waiver and Media Permission Form." });
+    const minor = body.minor === true;
+    const guardian = minor ? clean(body.guardian, 60) : "";
+    if (minor && guardian.length < 2) return send(res, 400, { error: "Players under 18 need a parent or legal guardian's full name." });
     const roster = state.rosters[body.code] || [];
     if (roster.length >= 40) return send(res, 400, { error: "This team's roster is full (40 players). Contact PSL for help." });
     if (roster.some(p => p.name.toLowerCase() === name.toLowerCase())) {
@@ -220,7 +224,10 @@ async function api(req, res, url) {
       team: state.names[body.code] || body.code,
       firstName: firstName, lastName: lastName,
       email: email, phone: phone,
-      number: number, position: role, notes: notes
+      number: number, position: role, notes: notes,
+      waiver: "Agreed " + new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC",
+      minor: minor ? "Yes" : "No",
+      guardian: guardian
     };
     state.registrations.unshift(record);
     if (state.registrations.length > 5000) state.registrations.length = 5000;
