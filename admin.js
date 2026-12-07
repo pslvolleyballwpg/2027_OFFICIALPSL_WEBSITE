@@ -265,6 +265,8 @@
         "<td>" + esc(r.team) + '<br><small style="color:var(--muted)">' + esc(r.division) + "</small></td>" +
         "<td>" + esc(r.number ? "#" + r.number : "") + "</td><td>" + esc(r.position) + "</td>" +
         '<td><a class="yellow" href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a><br>" + esc(r.phone) + "</td>" +
+        '<td style="white-space:normal">' + (r.waiver ? "&#10003; Agreed" : "&ndash;") +
+          (r.minor === "Yes" ? '<br><small style="color:var(--muted)">Under 18 &middot; Guardian: ' + esc(r.guardian) + "</small>" : "") + "</td>" +
         '<td style="max-width:220px;white-space:normal">' + esc(r.notes) + "</td>" +
         '<td><button class="btn btn-outline small" type="button" data-del-reg="' + esc(r.id) + '">Delete</button></td></tr>';
     }).join("");
@@ -273,7 +275,7 @@
       '<button class="btn small" id="regCsv" type="button">Download spreadsheet (CSV)</button>' +
       '<button class="btn btn-outline small" id="regReload" type="button">Refresh</button></div>' +
       '<p class="progress"><strong>' + list.length + "</strong> of <strong>" + regs.length + "</strong> registrations shown, newest first.</p>" +
-      (rows ? '<div class="table-scroll"><table><thead><tr><th>Registered</th><th>Player</th><th>Team</th><th>#</th><th>Position</th><th>Contact</th><th>Notes</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
+      (rows ? '<div class="table-scroll"><table><thead><tr><th>Registered</th><th>Player</th><th>Team</th><th>#</th><th>Position</th><th>Contact</th><th>Waiver</th><th>Notes</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
         : '<p class="rule-note">No registrations yet.</p>') +
       '<p class="rule-note">Only admins can see this page. Deleting a registration here does <strong>not</strong> remove the player from the team roster; use the Rosters tab for that.</p>';
   }
@@ -281,7 +283,7 @@
     const cols = [["Registered", function (r) { return new Date(r.time).toLocaleString("en-CA"); }],
       ["First Name", "firstName"], ["Last Name", "lastName"], ["Division", "division"], ["Team", "team"],
       ["Jersey", "number"], ["Position", "position"], ["Email", "email"], ["Phone", "phone"],
-      ["Tournament", "tournament"], ["Notes", "notes"]];
+      ["Tournament", "tournament"], ["Waiver", "waiver"], ["Under 18", "minor"], ["Parent/Guardian", "guardian"], ["Notes", "notes"]];
     const cell = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     const lines = [cols.map(function (c) { return cell(c[0]); }).join(",")].concat(shownRegs().map(function (r) {
       return cols.map(function (c) { return cell(typeof c[1] === "function" ? c[1](r) : r[c[1]]); }).join(",");
