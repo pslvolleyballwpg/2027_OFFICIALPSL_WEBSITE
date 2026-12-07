@@ -63,7 +63,10 @@
   document.querySelectorAll("#adminTabs .tab").forEach(function (b) {
     b.addEventListener("click", function () {
       document.querySelectorAll("#adminTabs .tab").forEach(function (x) { x.classList.toggle("active", x === b); });
-      tab = b.dataset.tab; draw();
+      tab = b.dataset.tab;
+      if (tab === "rosters") { rosterRows = null; Live.refresh().then(draw, draw); return; }
+      if (tab === "registrations") regs = null;
+      draw();
     });
   });
 
@@ -235,11 +238,87 @@
     });
   }
 
+  // ---------- registrations (private player details) ----------
+  let regs = null, regsLoading = false, regFilter = "";
+  function loadRegs() {
+    if (regsLoading) return;
+    regsLoading = true;
+    api("GET", "api/registrations").then(function (d) { regs = d.registrations || []; })
+      .catch(function (err) { say(err.message); regs = regs || []; })
+      .then(function () { regsLoading = false; if (tab === "registrations") draw(); });
+  }
+  function regDate(t) {
+    return new Date(t).toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  function shownRegs() {
+    const q = regFilter.toLowerCase();
+    return (regs || []).filter(function (r) {
+      return !q || [r.firstName, r.lastName, r.team, r.email, r.phone, r.position].join(" ").toLowerCase().indexOf(q) !== -1;
+    });
+  }
+  function registrationsView() {
+    if (regs === null) { loadRegs(); return '<p class="progress">Loading registrations...</p>'; }
+    const list = shownRegs();
+    const rows = list.map(function (r) {
+      return '<tr><td class="time">' + esc(regDate(r.time)) + "</td>" +
+        "<td><strong>" + esc(r.firstName + " " + r.lastName) + "</strong></td>" +
+        "<td>" + esc(r.team) + '<br><small style="color:var(--muted)">' + esc(r.division) + "</small></td>" +
+        "<td>" + esc(r.number ? "#" + r.number : "") + "</td><td>" + esc(r.position) + "</td>" +
+        '<td><a class="yellow" href="mailto:' + esc(r.email) + '">' + esc(r.email) + "</a><br>" + esc(r.phone) + "</td>" +
+        '<td style="max-width:220px;white-space:normal">' + esc(r.notes) + "</td>" +
+        '<td><button class="btn btn-outline small" type="button" data-del-reg="' + esc(r.id) + '">Delete</button></td></tr>';
+    }).join("");
+    return '<div class="roster-tools" style="margin-bottom:16px">' +
+      '<input id="regSearch" placeholder="Search name, team, email..." value="' + esc(regFilter) + '" style="max-width:320px">' +
+      '<button class="btn small" id="regCsv" type="button">Download spreadsheet (CSV)</button>' +
+      '<button class="btn btn-outline small" id="regReload" type="button">Refresh</button></div>' +
+      '<p class="progress"><strong>' + list.length + "</strong> of <strong>" + regs.length + "</strong> registrations shown, newest first.</p>" +
+      (rows ? '<div class="table-scroll"><table><thead><tr><th>Registered</th><th>Player</th><th>Team</th><th>#</th><th>Position</th><th>Contact</th><th>Notes</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
+        : '<p class="rule-note">No registrations yet.</p>') +
+      '<p class="rule-note">Only admins can see this page. Deleting a registration here does <strong>not</strong> remove the player from the team roster; use the Rosters tab for that.</p>';
+  }
+  function downloadCsv() {
+    const cols = [["Registered", function (r) { return new Date(r.time).toLocaleString("en-CA"); }],
+      ["First Name", "firstName"], ["Last Name", "lastName"], ["Division", "division"], ["Team", "team"],
+      ["Jersey", "number"], ["Position", "position"], ["Email", "email"], ["Phone", "phone"],
+      ["Tournament", "tournament"], ["Notes", "notes"]];
+    const cell = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const lines = [cols.map(function (c) { return cell(c[0]); }).join(",")].concat(shownRegs().map(function (r) {
+      return cols.map(function (c) { return cell(typeof c[1] === "function" ? c[1](r) : r[c[1]]); }).join(",");
+    }));
+    const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "PSL-registrations-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function wireRegistrations() {
+    const search = document.getElementById("regSearch");
+    if (!search) return;
+    search.addEventListener("input", function () {
+      regFilter = search.value; draw();
+      const s2 = document.getElementById("regSearch"); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length);
+    });
+    document.getElementById("regCsv").addEventListener("click", downloadCsv);
+    document.getElementById("regReload").addEventListener("click", function () { regs = null; draw(); });
+    view.querySelectorAll("[data-del-reg]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (!confirm("Delete this registration record? (The player stays on the roster.)")) return;
+        api("DELETE", "api/registration?id=" + encodeURIComponent(b.dataset.delReg)).then(function (d) {
+          regs = d.registrations || []; say("Registration deleted."); draw();
+        }).catch(function (err) { say(err.message); });
+      });
+    });
+  }
+
   function draw(keepId) {
     if (adminBox.hidden) return;
     const y = window.scrollY;
-    view.innerHTML = tab === "rosters" ? rostersView() : tab === "d1M" ? d1View("M") : tab === "d1W" ? d1View("W") : tab === "d2M" ? d2View("M") : tab === "d2W" ? d2View("W") : namesView();
-    if (tab === "rosters") {
+    view.innerHTML = tab === "registrations" ? registrationsView() : tab === "rosters" ? rostersView() : tab === "d1M" ? d1View("M") : tab === "d1W" ? d1View("W") : tab === "d2M" ? d2View("M") : tab === "d2W" ? d2View("W") : namesView();
+    if (tab === "registrations") {
+      wireRegistrations();
+    } else if (tab === "rosters") {
       wireRosters();
     } else if (tab === "names") {
       view.querySelectorAll(".name-grid input").forEach(function (i) { i.addEventListener("input", function () { drafts["name-" + i.dataset.code] = i.value; }); });
