@@ -17,7 +17,7 @@
       <span>PINOY SUPER LIGA</span>
     </a>
     <nav class="nav-links" id="navLinks">
-        <a href="/" class="active">Home</a>
+        <a href="/">Home</a>
         <a href="/tournamentpage">Tournaments</a>
         <div class="nav-dropdown">
           <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
@@ -37,6 +37,7 @@
             <a href="/registration">Roster Registration</a>
             <a href="preregister.html">Pre-Register</a>
           </div>
+        </div>
         <a href="/contact">Contact</a>
     </nav>
     <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
@@ -64,6 +65,7 @@
           <input type="hidden" name="_captcha" value="true">
           <input type="hidden" name="_next" value="registration.html?submitted=true">
           <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off">
+          <input type="hidden" name="Team Code" id="teamCode" value="">
 
           <h3 class="form-section-title">01 / TOURNAMENT INFORMATION</h3>
           <div class="form-group">
@@ -116,11 +118,12 @@
           </div>
           <div class="form-group"><label for="notes">Additional Information</label><textarea id="notes" name="Additional Information" placeholder="Optional information for PSL..." style="min-height:110px"></textarea></div>
 
-          <div class="notice" style="margin-top:0;margin-bottom:22px">By submitting this registration, you confirm that the information provided is accurate and that you intend to register with the selected team. Submission does not guarantee a confirmed roster spot. PSL will review registrations and eligibility.</div>
+          <div class="notice" style="margin-top:0;margin-bottom:22px">By submitting this registration, you confirm that the information provided is accurate and that you intend to register with the selected team. Your name will appear on your team's roster on the Teams page right away. PSL reviews registrations and may remove any that are incorrect or ineligible.</div>
           <label class="terms">
             <input type="checkbox" name="Registration Agreement" value="I confirm my information is accurate." required>
             <span>I confirm that the information I provided is accurate and agree to follow the official PSL tournament rules and regulations.</span>
           </label>
+          <p class="form-error" id="formError" role="alert" style="margin-bottom:14px"></p>
           <button type="submit" class="btn btn-block" id="submitBtn">SUBMIT PLAYER REGISTRATION &rarr;</button>
         </form>
       </div>
@@ -154,50 +157,106 @@
 </footer>
 
 <script src="site.js"></script>
-
+<script src="psl-core.js"></script><script src="psl-live.js"></script>
 <script>
-// Keep these names in sync with teams.html
-const registeredTeams = [
-  "Peak Volleyball","Trinity","Bulalakaw 8.0","Out of Sync","Goldin Gang","WPG AllStars",
-  "Prairie Boys","Les Gagos","Chimis Chongos","Fusion XYZ","Deuces","Sloppys Swingers",
-  "AceHoles","BangBros","Pamasko Spikers","Epic Volleyball","Judy Hops","MWE"
-].map(function (n) { return { name: n, division: "Men's" }; }).concat([
-  "Bad Bunnies","Tala","Ryoko","Cubs","Half-Bloods","Sleigh What?!","Winter Burr","Jingle Balls",
-  "Eyekonics","Pretty Digs","DIVA","Silky Mittens","Oh Snap","Bruha Bumpers","Jingle Ballers","Mixed Signals"
-].map(function (n) { return { name: n, division: "Women's" }; }));
-
-const teamSelect = document.getElementById("team");
-
-function updateTeamList() {
-  const selected = document.querySelector('input[name="Division"]:checked');
-  teamSelect.innerHTML = '<option value="">Choose your registered team</option>';
-  if (!selected) return;
-  const matching = registeredTeams.filter(function (t) { return t.division === selected.value; });
-  matching.forEach(function (t) {
-    const option = document.createElement("option");
-    option.value = t.name;
-    option.textContent = t.name;
-    teamSelect.appendChild(option);
-  });
-  if (!matching.length) {
-    teamSelect.innerHTML = '<option value="">No teams currently listed - contact PSL</option>';
-  }
-}
-document.querySelectorAll('input[name="Division"]').forEach(function (i) {
-  i.addEventListener("change", updateTeamList);
-});
-
-document.getElementById("playerForm").addEventListener("submit", function (event) {
-  if (!this.reportValidity()) { event.preventDefault(); return; }
-  if (!teamSelect.value) { event.preventDefault(); alert("Please select a registered team."); return; }
+(function () {
+  // Teams come from the same list as the Teams page (psl-core.js + names set in Admin),
+  // so the dropdown always matches the Teams page.
+  const Live = window.PSLLive, Core = Live.Core;
+  const form = document.getElementById("playerForm");
+  const teamSelect = document.getElementById("team");
+  const teamCode = document.getElementById("teamCode");
   const button = document.getElementById("submitBtn");
-  button.disabled = true;
-  button.textContent = "SUBMITTING...";
-});
+  const errorBox = document.getElementById("formError");
+  const BUTTON_TEXT = button.innerHTML;
 
-if (new URLSearchParams(window.location.search).get("submitted") === "true") {
-  alert("Thank you! Your player registration has been submitted to PSL.");
-}
+  // After FormSubmit sends the email, come back to this page with a thank-you message.
+  form.querySelector('input[name="_next"]').value = location.origin + "/registration?submitted=true";
+
+  function updateTeamList() {
+    const selected = document.querySelector('input[name="Division"]:checked');
+    const keep = teamSelect.value;
+    teamSelect.innerHTML = '<option value="">Choose your registered team</option>';
+    if (!selected) return;
+    const div = selected.value === "Women's" ? "W" : "M";
+    const teams = (Core.TEAMS[div] || []).map(function (t) { return { code: t.code, name: Live.nameOf(t.code) }; })
+      .sort(function (a, b) { return a.name.localeCompare(b.name); });
+    teams.forEach(function (t) {
+      const option = document.createElement("option");
+      option.value = t.name;          // team name goes in the email
+      option.dataset.code = t.code;   // team code goes to the roster
+      option.textContent = t.name;
+      teamSelect.appendChild(option);
+    });
+    if (!teams.length) {
+      teamSelect.innerHTML = '<option value="">No teams currently listed - contact PSL</option>';
+    }
+    teamSelect.value = keep;
+  }
+  document.querySelectorAll('input[name="Division"]').forEach(function (i) {
+    i.addEventListener("change", updateTeamList);
+  });
+  Live.onUpdate(updateTeamList);
+  Live.refresh().then(updateTeamList, updateTeamList);
+
+  function showError(msg) {
+    errorBox.textContent = msg;
+    button.disabled = false;
+    button.innerHTML = BUTTON_TEXT;
+    errorBox.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    errorBox.textContent = "";
+    if (!form.reportValidity()) return;
+    const option = teamSelect.options[teamSelect.selectedIndex];
+    if (!teamSelect.value || !option || !option.dataset.code) { showError("Please select a registered team."); return; }
+
+    teamCode.value = option.dataset.code;
+    button.disabled = true;
+    button.textContent = "SUBMITTING...";
+
+    const player = {
+      code: option.dataset.code,
+      name: form.firstName.value.trim() + " " + form.lastName.value.trim(),
+      number: form.jersey.value.trim(),
+      role: form.position.value === "Utility" ? "Utility" : form.position.value,
+      website: form._honey.value
+    };
+
+    // 1) Add the player to the team roster on the PSL server
+    fetch("/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(player)
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) throw { fromServer: true, message: data.error || "Something went wrong. Please try again." };
+      });
+    }).then(function () {
+      try { sessionStorage.setItem("pslRegisteredTeam", option.textContent); } catch (e) {}
+      form.submit(); // 2) send the email to PSL like before
+    }).catch(function (err) {
+      if (err && err.fromServer) {
+        showError(err.message); // e.g. jersey number taken: let them fix it
+      } else {
+        // Server unreachable: still email PSL so the registration is not lost
+        try { sessionStorage.setItem("pslRegisteredTeam", ""); } catch (e) {}
+        form.submit();
+      }
+    });
+  });
+
+  if (new URLSearchParams(location.search).get("submitted") === "true") {
+    let team = "";
+    try { team = sessionStorage.getItem("pslRegisteredTeam") || ""; sessionStorage.removeItem("pslRegisteredTeam"); } catch (e) {}
+    alert(team
+      ? "Thank you! You've been added to the " + team + " roster. You can see it on the Teams page."
+      : "Thank you! Your player registration has been submitted to PSL.");
+    history.replaceState(null, "", location.pathname);
+  }
+})();
 </script>
 </body>
 </html>
