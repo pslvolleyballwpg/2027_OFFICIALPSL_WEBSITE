@@ -75,6 +75,16 @@ function noteFail(ip) {
   else f.count++;
 }
 
+// ---------- player registration throttling (per IP) ----------
+const regs = new Map();
+const MAX_REGS = 15, REG_WINDOW_MS = 60 * 60 * 1000;
+function regLimited(ip) {
+  const r = regs.get(ip);
+  if (!r || Date.now() - r.first > REG_WINDOW_MS) { regs.set(ip, { first: Date.now(), count: 1 }); return false; }
+  r.count++;
+  return r.count > MAX_REGS;
+}
+
 // ---------- storage ----------
 let state = { results: {}, names: {}, rosters: {}, updated: Date.now() };
 try {
@@ -146,6 +156,33 @@ async function api(req, res, url) {
     }
     fails.delete(ip);
     return send(res, 200, { token: makeToken(), hours: TOKEN_HOURS });
+  }
+
+  // PUBLIC: a player registers themselves onto a team's roster.
+  // body = { code, name, number, role, website }  ("website" is a hidden spam trap and must be empty)
+  if (route === "POST /api/register") {
+    const body = await readJson(req);
+    if (body.website) return send(res, 200, publicState()); // bot filled the hidden field: pretend success, save nothing
+    if (regLimited(clientIp(req))) return send(res, 429, { error: "Too many registrations from this device. Please try again later." });
+    if (!Core.ALL_TEAM_CODES[body.code]) return send(res, 400, { error: "Please choose your team." });
+    const clean = (v, max) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, max);
+    const name = clean(body.name, 50);
+    const number = clean(body.number, 3);
+    const role = clean(body.role, 24);
+    if (name.length < 2) return send(res, 400, { error: "Please enter your full name." });
+    if (number && !/^\d{1,3}$/.test(number)) return send(res, 400, { error: "Jersey number must be 0-999." });
+    const roster = state.rosters[body.code] || [];
+    if (roster.length >= 40) return send(res, 400, { error: "This team's roster is full (40 players). Contact PSL for help." });
+    if (roster.some(p => p.name.toLowerCase() === name.toLowerCase())) {
+      return send(res, 409, { error: name + " is already on this team's roster." });
+    }
+    if (number && roster.some(p => p.number === number)) {
+      return send(res, 409, { error: "Jersey #" + number + " is already taken on this team. Choose another number or leave it blank." });
+    }
+    roster.push({ name: name, number: number, role: role });
+    state.rosters[body.code] = roster;
+    save();
+    return send(res, 200, publicState());
   }
 
   // everything below needs the admin token
