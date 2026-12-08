@@ -352,3 +352,198 @@
     api("GET", "api/me").then(function (d) { d.admin ? showAdmin() : logout(true); }).catch(function () { showLogin(); });
   });
 })();
+
+
+/* =====================================================
+   FREE AGENTS TAB (added)  -  list free agents and control the public board.
+   Uses your normal admin login through the PSL server (same as the Registrations tab). No extra password.
+   This block is self-contained and does not change anything above.
+   ===================================================== */
+(function () {
+  const tabBtn = document.querySelector('#adminTabs .tab[data-tab="freeagents"]');
+  const view = document.getElementById("adminView");
+  const toastEl = document.getElementById("adminToast");
+  if (!tabBtn || !view) return;
+
+  // The login token saved by the admin code above when you log in
+  function adminToken() {
+    try { return sessionStorage.getItem("pslAdminToken") || ""; } catch (e) { return ""; }
+  }
+  let players = null, loading = false, loadError = "";
+  let q = "", fStatus = "", fDiv = "";
+
+  const esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  function say(msg) {
+    toastEl.textContent = msg; toastEl.classList.add("show");
+    clearTimeout(say.t); say.t = setTimeout(function () { toastEl.classList.remove("show"); }, 2600);
+  }
+  function isOpen() { return tabBtn.classList.contains("active"); }
+
+  // Talks to the PSL server with your admin login, the same way the tabs above do
+  function call(method, url, body) {
+    const token = adminToken();
+    return fetch(url, {
+      method: method,
+      headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (r.status === 401) throw new Error("Your session ended. Log out and log in again.");
+        if (!r.ok) throw new Error(data.error || "Something went wrong.");
+        return data;
+      });
+    }, function () {
+      throw new Error("Cannot reach the PSL server. Try again.");
+    });
+  }
+
+  function load() {
+    if (loading) return;
+    loading = true; loadError = "";
+    call("GET", "api/freeagents").then(function (out) {
+      players = out.players || [];
+    }).catch(function (err) {
+      loadError = err.message;
+    }).then(function () {
+      loading = false;
+      if (isOpen()) render();
+    });
+  }
+
+  const onBoard = function (p) {
+    return p.status === "Available" && String(p.public).toLowerCase() === "yes" && !/under/i.test(p.division);
+  };
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    return iso && !isNaN(d) ? d.toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) : "-";
+  }
+  function shown() {
+    const s = q.toLowerCase();
+    return (players || []).filter(function (p) {
+      return (!fStatus || p.status === fStatus) && (!fDiv || p.division === fDiv) &&
+        (!s || [p.first, p.last, p.email, p.phone, p.instagram].join(" ").toLowerCase().indexOf(s) !== -1);
+    });
+  }
+
+  function listView() {
+    const all = players || [];
+    const list = shown();
+    const divs = all.map(function (p) { return p.division; }).filter(function (d, i, a) { return d && a.indexOf(d) === i; }).sort();
+    const rows = list.map(function (p) {
+      const live = onBoard(p);
+      const reason = live ? "" : p.status !== "Available" ? p.status : /under/i.test(p.division) ? "Under 18" : "No consent";
+      return '<tr data-fa-row="' + esc(p.row) + '">' +
+        '<td class="time">' + esc(fmtDate(p.joined)) + "</td>" +
+        '<td style="text-align:left;white-space:normal"><strong>' + esc(p.first + " " + p.last) + "</strong>" +
+          (p.notes ? '<br><small style="color:var(--muted)">' + esc(p.notes.length > 70 ? p.notes.slice(0, 70) + "…" : p.notes) + "</small>" : "") + "</td>" +
+        "<td>" + esc(p.division) + '<br><small style="color:var(--muted)">' + esc(p.skill) + "</small></td>" +
+        '<td style="white-space:normal;min-width:130px">' + esc(p.positions) + "</td>" +
+        '<td style="text-align:left"><a class="yellow" href="mailto:' + esc(p.email) + '">' + esc(p.email) + "</a>" +
+          (p.phone ? "<br>" + esc(p.phone) : "") + (p.instagram ? '<br><small style="color:var(--muted)">@' + esc(p.instagram) + "</small>" : "") + "</td>" +
+        "<td>" + (live ? '<span class="badge done">On board</span>' : '<span class="badge">' + esc(reason) + "</span>") + "</td>" +
+        '<td><span class="badge ' + (p.status === "Available" ? "done" : p.status === "Hidden" ? "stale" : "") + '">' + esc(p.status) + "</span></td>" +
+        '<td><div class="row-actions">' +
+          (p.status === "Available"
+            ? '<button class="btn small" type="button" data-fa-set="Hidden">Remove</button><button class="btn btn-outline small" type="button" data-fa-set="Placed">Placed</button>'
+            : '<button class="btn btn-outline small" type="button" data-fa-set="Available">Put back</button>') +
+        '</div><span class="row-msg" data-fa-msg></span></td></tr>';
+    }).join("");
+
+    return '<div class="fa-filters fa-admin-filters">' +
+        '<div class="form-group"><label for="faSearch">Search</label><input id="faSearch" class="search-select" placeholder="Name, email, phone..." value="' + esc(q) + '"></div>' +
+        '<div class="form-group"><label for="faStatus">Status</label><select id="faStatus" class="search-select">' +
+          ["", "Available", "Placed", "Hidden"].map(function (s) { return '<option value="' + s + '"' + (s === fStatus ? " selected" : "") + ">" + (s || "All statuses") + "</option>"; }).join("") + "</select></div>" +
+        '<div class="form-group"><label for="faDiv">Division</label><select id="faDiv" class="search-select"><option value="">All divisions</option>' +
+          divs.map(function (d) { return '<option' + (d === fDiv ? " selected" : "") + ">" + esc(d) + "</option>"; }).join("") + "</select></div>" +
+      "</div>" +
+      '<div class="button-row" style="margin-bottom:16px">' +
+        '<button class="btn small" id="faCsv" type="button">Download spreadsheet (CSV)</button>' +
+        '<button class="btn btn-outline small" id="faReload" type="button">Refresh</button>' +
+        '<a class="btn btn-outline small" href="/freeagents" target="_blank" rel="noopener">View public board</a>' +
+        "</div>" +
+      '<p class="progress"><strong>' + all.length + "</strong> registered &middot; <strong>" + all.filter(onBoard).length + "</strong> on the public board &middot; <strong>" +
+        all.filter(function (p) { return p.status === "Placed"; }).length + "</strong> placed &middot; <strong>" +
+        all.filter(function (p) { return p.status === "Hidden"; }).length + "</strong> removed. Showing " + list.length + ", newest first.</p>" +
+      (rows ? '<div class="table-scroll"><table><thead><tr><th>Joined</th><th>Player</th><th>Division</th><th>Positions</th><th>Contact</th><th>On board?</th><th>Status</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
+        : '<p class="rule-note">' + (all.length ? "No players match your search." : "No free agents have registered yet.") + "</p>") +
+      '<p class="rule-note">Players appear on the public Free Agents page only when their status is Available, they agreed to be listed, and they are not in an under-18 division. Remove takes them off the board; Put back restores them. Nothing is deleted from the Google Sheet.</p>';
+  }
+
+  function render() {
+    if (!isOpen()) return;
+    const y = window.scrollY;
+    if (!adminToken()) { view.innerHTML = '<p class="progress">Please log in to the admin page first.</p>'; return; }
+    if (players === null) {
+      view.innerHTML = loadError
+        ? '<p class="progress">' + esc(loadError) + '</p><button class="btn btn-outline small" id="faReload" type="button">Try again</button>'
+        : '<p class="progress">Loading free agents...</p>';
+      const r = document.getElementById("faReload");
+      if (r) r.addEventListener("click", function () { loadError = ""; render(); load(); });
+      if (!loadError) load();
+      return;
+    }
+    view.innerHTML = listView();
+    wireList();
+    window.scrollTo(0, y);
+  }
+
+  function wireList() {
+    const search = document.getElementById("faSearch");
+    search.addEventListener("input", function () {
+      q = search.value; render();
+      const s2 = document.getElementById("faSearch"); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length);
+    });
+    document.getElementById("faStatus").addEventListener("change", function (e) { fStatus = e.target.value; render(); });
+    document.getElementById("faDiv").addEventListener("change", function (e) { fDiv = e.target.value; render(); });
+    document.getElementById("faReload").addEventListener("click", function () { players = null; render(); });
+    document.getElementById("faCsv").addEventListener("click", function () {
+      const cols = [["Joined", function (p) { return fmtDate(p.joined); }], ["First Name", "first"], ["Last Name", "last"],
+        ["Email", "email"], ["Phone", "phone"], ["Instagram", "instagram"], ["Division", "division"], ["Skill", "skill"],
+        ["Positions", "positions"], ["Years Playing", "experience"], ["Height", "height"], ["Status", "status"],
+        ["Show Publicly", "public"], ["Notes", "notes"]];
+      const cell = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+      const lines = [cols.map(function (c) { return cell(c[0]); }).join(",")].concat(shown().map(function (p) {
+        return cols.map(function (c) { return cell(typeof c[1] === "function" ? c[1](p) : p[c[1]]); }).join(",");
+      }));
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+      a.download = "PSL-free-agents-" + new Date().toISOString().slice(0, 10) + ".csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    });
+    view.querySelectorAll("[data-fa-set]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const tr = b.closest("tr");
+        const p = (players || []).filter(function (x) { return String(x.row) === tr.dataset.faRow; })[0];
+        if (!p) return;
+        const status = b.dataset.faSet;
+        const msg = tr.querySelector("[data-fa-msg]");
+        tr.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+        msg.className = "row-msg"; msg.textContent = "Saving...";
+        call("PUT", "api/freeagent-status", { row: p.row, email: p.email, status: status }).then(function () {
+          p.status = status;
+          say(status === "Hidden" ? p.first + " removed from the board." : status === "Placed" ? p.first + " marked as placed." : p.first + " is back on the board.");
+          render();
+        }).catch(function (err) {
+          msg.className = "row-msg err"; msg.textContent = err.message;
+          tr.querySelectorAll("button").forEach(function (x) { x.disabled = false; });
+        });
+      });
+    });
+  }
+
+  // Open this tab ourselves so the existing tab code above is left untouched.
+  // (Capture phase runs before the original tab listener; we stop it only for this one tab.)
+  document.addEventListener("click", function (e) {
+    const b = e.target.closest && e.target.closest('#adminTabs .tab[data-tab="freeagents"]');
+    if (!b) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    document.querySelectorAll("#adminTabs .tab").forEach(function (x) { x.classList.toggle("active", x === b); });
+    render();
+  }, true);
+})();
