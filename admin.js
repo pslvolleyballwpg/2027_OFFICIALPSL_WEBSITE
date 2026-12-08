@@ -66,6 +66,7 @@
       tab = b.dataset.tab;
       if (tab === "rosters") { rosterRows = null; Live.refresh().then(draw, draw); return; }
       if (tab === "registrations") regs = null;
+      if (tab === "freeagents") { fa = null; faPicked = {}; }
       draw();
     });
   });
@@ -314,11 +315,152 @@
     });
   }
 
+  // ---------- free agents (kept in the Google Sheet, via Apps Script) ----------
+  // Paste your PSL Apps Script web app URL here (the same /exec URL as free-agents.html).
+  const FA_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+  const FA_KEY = "pslFreeAgentKey";
+  let faKey = null;
+  try { faKey = sessionStorage.getItem(FA_KEY); } catch (e) { /* private mode */ }
+  let fa = null, faLoading = false, faFilter = "", faShow = "Active", faPicked = {}, faError = "";
+
+  function faCall(body) {
+    return fetch(FA_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids a CORS preflight Apps Script can't answer
+      body: JSON.stringify(Object.assign({ form: "freeagent-admin", key: faKey }, body))
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d.error === "wrong key") {
+        faKey = null; try { sessionStorage.removeItem(FA_KEY); } catch (e) { /* ignore */ }
+        throw new Error("wrong key");
+      }
+      if (!d.ok) throw new Error(d.error || "Something went wrong.");
+      return d;
+    });
+  }
+  function loadFa() {
+    if (faLoading) return;
+    faLoading = true; faError = "";
+    faCall({ action: "list" }).then(function (d) { fa = d.players || []; })
+      .catch(function (err) {
+        fa = null;
+        faError = err.message === "wrong key" ? "That key didn't work. Check it and try again."
+          : err.message === "Failed to fetch" ? "Cannot reach the Google Sheet script. Check FA_URL in admin.js." : err.message;
+      })
+      .then(function () { faLoading = false; if (tab === "freeagents") draw(); });
+  }
+  function shownFa() {
+    const q = faFilter.toLowerCase();
+    return (fa || []).filter(function (p) {
+      if (faShow !== "All" && (faShow === "Active" ? p.status !== "Active" : p.status === "Active")) return false;
+      return !q || [p.firstName, p.lastName, p.positions, p.email, p.phone].join(" ").toLowerCase().indexOf(q) !== -1;
+    });
+  }
+  function freeAgentsView() {
+    if (FA_URL.indexOf("http") !== 0) return '<p class="rule-note">Add your Apps Script web app URL to <strong>FA_URL</strong> in admin.js to use this tab.</p>';
+    if (!faKey) {
+      return '<form class="form-card" id="faKeyForm" style="max-width:460px">' +
+        '<h2>FREE AGENT <span class="yellow">KEY</span></h2>' +
+        '<p class="form-intro">Enter the free agent admin key (FREEAGENT_ADMIN_KEY in the Google Apps Script). It is remembered until you close this tab.</p>' +
+        '<div class="form-group"><label for="faKeyInput">Key</label><input type="password" id="faKeyInput" autocomplete="off" required></div>' +
+        '<p class="form-error" role="alert">' + esc(faError) + '</p>' +
+        '<button class="btn btn-block" type="submit">OPEN FREE AGENTS</button></form>';
+    }
+    if (fa === null) {
+      if (!faError) { loadFa(); return '<p class="progress">Loading free agents...</p>'; }
+      return '<p class="form-error">' + esc(faError) + '</p><div class="roster-tools"><button class="btn btn-outline small" id="faReload" type="button">Try again</button></div>';
+    }
+    const list = shownFa();
+    const picked = list.filter(function (p) { return faPicked[p.email]; });
+    const active = fa.filter(function (p) { return p.status === "Active"; }).length;
+    const rows = list.map(function (p) {
+      const isActive = p.status === "Active";
+      return '<tr><td><input type="checkbox" data-pick="' + esc(p.email) + '"' + (faPicked[p.email] ? " checked" : "") + ' aria-label="Select ' + esc(p.firstName + " " + p.lastName) + '" style="width:20px;height:20px"></td>' +
+        '<td class="time">' + esc(p.timestamp ? regDate(p.timestamp) : "") + "</td>" +
+        "<td><strong>" + esc(p.firstName + " " + p.lastName) + "</strong></td>" +
+        '<td style="white-space:normal">' + esc(p.positions) + "</td>" +
+        '<td><a class="yellow" href="mailto:' + esc(p.email) + '">' + esc(p.email) + "</a><br>" + esc(p.phone) + "</td>" +
+        '<td style="max-width:260px;white-space:normal">' + esc(p.experience) + "</td>" +
+        "<td>" + (isActive ? '<span class="badge done">On board</span>' : '<span class="badge stale">' + esc(p.status) + "</span>") + "</td>" +
+        "<td>" + (isActive
+          ? '<button class="btn btn-outline small" type="button" data-fa-remove="' + esc(p.email) + '">Remove</button>'
+          : '<button class="btn btn-outline small" type="button" data-fa-restore="' + esc(p.email) + '">Restore</button>') + "</td></tr>";
+    }).join("");
+    const showOpts = [["Active", "On board"], ["Removed", "Removed / found team"], ["All", "All"]].map(function (o) {
+      return '<option value="' + o[0] + '"' + (faShow === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+    }).join("");
+    return '<div class="roster-tools" style="margin-bottom:16px">' +
+      '<input id="faSearch" placeholder="Search name, position, email..." value="' + esc(faFilter) + '" style="max-width:300px">' +
+      '<select id="faShow" style="max-width:220px">' + showOpts + "</select>" +
+      '<button class="btn btn-outline small" id="faReload" type="button">Refresh</button></div>' +
+      '<p class="progress"><strong>' + active + "</strong> on the public board &middot; <strong>" + fa.length + "</strong> total in the sheet &middot; showing <strong>" + list.length + "</strong>.</p>" +
+      (rows ? '<div class="roster-tools" style="margin-bottom:12px">' +
+          '<button class="btn small" id="faRemoveSel" type="button"' + (picked.length ? "" : " disabled") + ">Remove selected (" + picked.length + ")</button>" +
+          '<button class="btn btn-outline small" id="faRestoreSel" type="button"' + (picked.length ? "" : " disabled") + ">Restore selected</button></div>" +
+          '<div class="table-scroll"><table><thead><tr><th><input type="checkbox" id="faAll" aria-label="Select all shown" style="width:20px;height:20px"' + (picked.length && picked.length === list.length ? " checked" : "") + "></th>" +
+          "<th>Listed</th><th>Player</th><th>Positions</th><th>Contact</th><th>Experience</th><th>Status</th><th></th></tr></thead><tbody>" + rows + "</tbody></table></div>"
+        : '<p class="rule-note">No free agents here.</p>') +
+      '<p class="rule-note">Removing takes a player off the public Free Agents page. Their row stays in the Google Sheet with Status "Removed", so you can restore them any time.</p>';
+  }
+  function faSetStatus(emails, status) {
+    if (!emails.length) return;
+    const n = emails.length;
+    if (status === "Removed" && !confirm("Remove " + (n === 1 ? "this player" : n + " players") + " from the public Free Agents page?")) return;
+    faCall({ action: "status", status: status, emails: emails }).then(function (d) {
+      fa = d.players || []; faPicked = {};
+      say((status === "Removed" ? "Removed " : "Restored ") + d.changed + (d.changed === 1 ? " player." : " players."));
+      draw();
+    }).catch(function (err) { say(err.message === "wrong key" ? "Key no longer valid. Please enter it again." : err.message); draw(); });
+  }
+  function wireFreeAgents() {
+    const keyForm = document.getElementById("faKeyForm");
+    if (keyForm) {
+      keyForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        faKey = document.getElementById("faKeyInput").value.trim();
+        if (!faKey) return;
+        try { sessionStorage.setItem(FA_KEY, faKey); } catch (err) { /* ignore */ }
+        fa = null; faError = ""; draw();
+      });
+      return;
+    }
+    const reload = document.getElementById("faReload");
+    if (reload) reload.addEventListener("click", function () { fa = null; faError = ""; draw(); });
+    const search = document.getElementById("faSearch");
+    if (!search) return;
+    search.addEventListener("input", function () {
+      faFilter = search.value; draw();
+      const s2 = document.getElementById("faSearch"); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length);
+    });
+    document.getElementById("faShow").addEventListener("change", function (e) { faShow = e.target.value; faPicked = {}; draw(); });
+    view.querySelectorAll("[data-pick]").forEach(function (c) {
+      c.addEventListener("change", function () { if (c.checked) faPicked[c.dataset.pick] = true; else delete faPicked[c.dataset.pick]; draw(); });
+    });
+    const all = document.getElementById("faAll");
+    if (all) all.addEventListener("change", function () {
+      faPicked = {};
+      if (all.checked) shownFa().forEach(function (p) { faPicked[p.email] = true; });
+      draw();
+    });
+    const pickedEmails = function () { return shownFa().filter(function (p) { return faPicked[p.email]; }).map(function (p) { return p.email; }); };
+    const rs = document.getElementById("faRemoveSel");
+    if (rs) rs.addEventListener("click", function () { faSetStatus(pickedEmails(), "Removed"); });
+    const rr = document.getElementById("faRestoreSel");
+    if (rr) rr.addEventListener("click", function () { faSetStatus(pickedEmails(), "Active"); });
+    view.querySelectorAll("[data-fa-remove]").forEach(function (b) {
+      b.addEventListener("click", function () { faSetStatus([b.dataset.faRemove], "Removed"); });
+    });
+    view.querySelectorAll("[data-fa-restore]").forEach(function (b) {
+      b.addEventListener("click", function () { faSetStatus([b.dataset.faRestore], "Active"); });
+    });
+  }
+
   function draw(keepId) {
     if (adminBox.hidden) return;
     const y = window.scrollY;
-    view.innerHTML = tab === "registrations" ? registrationsView() : tab === "rosters" ? rostersView() : tab === "d1M" ? d1View("M") : tab === "d1W" ? d1View("W") : tab === "d2M" ? d2View("M") : tab === "d2W" ? d2View("W") : namesView();
-    if (tab === "registrations") {
+    view.innerHTML = tab === "freeagents" ? freeAgentsView() : tab === "registrations" ? registrationsView() : tab === "rosters" ? rostersView() : tab === "d1M" ? d1View("M") : tab === "d1W" ? d1View("W") : tab === "d2M" ? d2View("M") : tab === "d2W" ? d2View("W") : namesView();
+    if (tab === "freeagents") {
+      wireFreeAgents();
+    } else if (tab === "registrations") {
       wireRegistrations();
     } else if (tab === "rosters") {
       wireRosters();
