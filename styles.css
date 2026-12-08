@@ -684,3 +684,13 @@ a.team-card { display: block; color: inherit; }
 .form-group .char-count { text-align: right; }
 #contact-card { scroll-margin-top: calc(var(--nav-height) + 20px); }
 }
+
+/* ---------- FREE AGENTS FORM ---------- */
+#fa-card { scroll-margin-top: calc(var(--nav-height) + 20px); }
+.fa-hint { color: var(--muted); font-weight: 400; }
+.fa-positions label { font-size: 13px; font-weight: 700; transition: border-color .15s, color .15s; }
+.fa-positions label:has(input:checked) { border-color: var(--yellow); color: var(--yellow); }
+.form-group.invalid .fa-positions label { border-color: #e5484d; }
+.notice a { overflow-wrap: anywhere; }
+@media (max-width: 800px) { #fa-card { order: -1; } }
+@media (max-width: 560px) { .fa-positions label { flex: 1 1 calc(50% - 6px); } }
