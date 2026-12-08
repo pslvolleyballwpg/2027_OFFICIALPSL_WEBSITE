@@ -153,7 +153,8 @@ const FA_SHOW_SETUP_ERRORS = true;
       positions: selectedPositions().join(", "),
       experience: form.experience.value,
       height: form.height.value.trim(),
-      notes: form.notes.value.trim()
+      notes: form.notes.value.trim(),
+      share: "yes"
     };
 
     btn.disabled = true;
@@ -173,6 +174,7 @@ const FA_SHOW_SETUP_ERRORS = true;
       }
       try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
       showSuccess(data);
+      addToBoard(data);
     } catch (err) {
       formError.textContent = "We couldn't submit your registration right now. Please try again in a moment." +
         (FA_SHOW_SETUP_ERRORS ? " [Setup info: " + err.message + "]" : "");
@@ -188,8 +190,9 @@ const FA_SHOW_SETUP_ERRORS = true;
         <div class="prereg-check">✓</div>
         <p class="eyebrow">You're on the list</p>
         <h2>Welcome, ${esc(d.firstName)}!</h2>
-        <p class="form-intro">You're registered as a free agent. When a captain needs a player like you,
-          they'll reach out at <strong>${esc(d.email)}</strong>.</p>
+        <p class="form-intro">${/under/i.test(d.division)
+          ? "You're registered as a free agent. Under-18 players aren't shown publicly, so PSL will connect you with captains directly."
+          : "Your profile is now on the Free Agent Board. Captains can reach you at <strong>" + esc(d.email) + "</strong>."}</p>
         <div class="prereg-summary">
           <div class="detail-box"><small>NAME</small><strong>${esc(d.firstName)} ${esc(d.lastName)}</strong></div>
           <div class="detail-box"><small>DIVISION</small><strong>${esc(d.division)}</strong></div>
@@ -198,9 +201,112 @@ const FA_SHOW_SETUP_ERRORS = true;
         </div>
         <div class="button-row">
           <a href="/" class="btn">Back to Home</a>
-          <a href="/schedule" class="btn btn-outline">View Schedule</a>
+          <a href="#board" class="btn btn-outline">See the Board</a>
         </div>
       </div>`;
     card.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  /* ---------- FREE AGENT BOARD ---------- */
+  const boardEl = document.getElementById("fa-board");
+  const countEl = document.getElementById("fa-count");
+  const divFilter = document.getElementById("filter-division");
+  const posFilter = document.getElementById("filter-position");
+  let players = [];
+
+  // Fill the division filter from the form's division list
+  Array.from(form.division.options).forEach(o => {
+    if (o.value && o.value !== "Any division" && !/under/i.test(o.value)) {
+      divFilter.insertAdjacentHTML("beforeend", `<option>${esc(o.value)}</option>`);
+    }
+  });
+
+  function timeAgo(iso) {
+    if (!iso) return "";
+    const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+    if (isNaN(days)) return "";
+    if (days < 1) return "Joined today";
+    if (days === 1) return "Joined yesterday";
+    if (days < 30) return "Joined " + days + " days ago";
+    const m = Math.floor(days / 30);
+    return "Joined " + m + (m === 1 ? " month ago" : " months ago");
+  }
+
+  function playerCard(p) {
+    const ig = String(p.instagram || "").replace(/^@/, "");
+    const igOk = /^[A-Za-z0-9._]{1,30}$/.test(ig);
+    const emailOk = emailRx.test(p.email || "");
+    const initials = (String(p.first).charAt(0) + String(p.last).charAt(0)).toUpperCase();
+    const chips = String(p.positions || "").split(",").map(x => x.trim()).filter(Boolean)
+      .map(x => `<span class="fa-chip">${esc(x)}</span>`).join("");
+    const facts = [p.skill, p.experience, p.height].filter(Boolean).map(esc).join(" · ");
+    return `
+      <article class="team-card fa-card${p.isNew ? " fa-new" : ""}">
+        <div class="fa-card-top">
+          <div class="team-mark">${esc(initials)}</div>
+          <div>
+            <h3>${esc(p.first)} ${esc(p.last)}.</h3>
+            <p class="fa-division">${esc(p.division)}</p>
+          </div>
+        </div>
+        <div class="fa-chips">${chips}</div>
+        ${facts ? `<p class="fa-facts">${facts}</p>` : ""}
+        ${p.notes ? `<p class="fa-notes">“${esc(p.notes)}”</p>` : ""}
+        <div class="fa-actions">
+          ${emailOk ? `<a class="btn small" href="mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent("PSL team invite")}">Email</a>` : ""}
+          ${igOk ? `<a class="btn small btn-outline" href="https://instagram.com/${ig}" target="_blank" rel="noopener">@${esc(ig)}</a>` : ""}
+          ${emailOk ? `<button type="button" class="fa-copy" data-email="${esc(p.email)}">Copy email</button>` : ""}
+        </div>
+        <small class="fa-joined">${p.isNew ? "Just joined" : esc(timeAgo(p.joined))}</small>
+      </article>`;
+  }
+
+  function renderBoard() {
+    const div = divFilter.value, pos = posFilter.value;
+    const list = players.filter(p =>
+      (!div || p.division === div || p.division === "Any division") &&
+      (!pos || String(p.positions).includes(pos) || String(p.positions).includes("Any position")));
+    countEl.textContent = list.length + (list.length === 1 ? " player available" : " players available");
+    boardEl.innerHTML = list.length ? list.map(playerCard).join("") : `
+      <div class="empty-gallery fa-empty">
+        <h3>${players.length ? "No players match these filters" : "No free agents yet"}</h3>
+        <p>${players.length ? "Try another division or position." : "Be the first: add yourself with the form below."}</p>
+      </div>`;
+  }
+
+  boardEl.addEventListener("click", async e => {
+    const b = e.target.closest(".fa-copy");
+    if (!b) return;
+    try { await navigator.clipboard.writeText(b.dataset.email); b.textContent = "Copied ✓"; }
+    catch (x) { b.textContent = b.dataset.email; }
+  });
+  divFilter.addEventListener("change", renderBoard);
+  posFilter.addEventListener("change", renderBoard);
+
+  function addToBoard(d) {
+    if (/under/i.test(d.division)) return;
+    players.unshift({ first: d.firstName, last: d.lastName.charAt(0), email: d.email,
+      instagram: d.instagram, division: d.division, skill: d.skill, positions: d.positions,
+      experience: d.experience, height: d.height, notes: d.notes.slice(0, 300), isNew: true });
+    renderBoard();
+  }
+
+  async function loadBoard() {
+    if (!FA_SUBMIT_URL) {
+      players = [];
+      renderBoard();
+      countEl.textContent = "Board preview: add your Google Script link in freeagents.js to load players.";
+      return;
+    }
+    try {
+      const out = await sendToSheet(FA_SUBMIT_URL.trim(), { action: "freeagents" });
+      players = out && out.ok && Array.isArray(out.players) ? out.players : [];
+      renderBoard();
+    } catch (err) {
+      countEl.textContent = "";
+      boardEl.innerHTML = `<div class="empty-gallery fa-empty"><h3>Couldn't load players</h3>
+        <p>Please refresh the page in a moment.${FA_SHOW_SETUP_ERRORS ? " [Setup info: " + esc(err.message) + "]" : ""}</p></div>`;
+    }
+  }
+  loadBoard();
 })();
