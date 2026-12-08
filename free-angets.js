@@ -96,7 +96,8 @@ async function loadPlayers() {
 }
 
 /* ---------- Position dropdown ---------- */
-$('posList').innerHTML = POS.map((p, i) => `<label><input type="checkbox" value="${p}" id="pos-${i}">${p}</label>`).join('');
+// The position boxes are written in free-agents.html; only add them here if they're missing
+if (!$('pos-0')) $('posList').innerHTML = POS.map((p, i) => `<label><input type="checkbox" name="positions" value="${p}" id="pos-${i}">${p}</label>`).join('');
 const selectedPos = () => POS.filter((_, i) => $('pos-' + i).checked);
 function syncPos() {
   const sel = selectedPos();
