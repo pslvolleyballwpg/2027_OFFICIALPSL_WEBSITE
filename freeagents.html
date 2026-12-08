@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Free Agents | Pinoy Super Liga</title>
+  <meta name="description" content="No team? Register as a free agent with Pinoy Super Liga and get matched with teams looking for players.">
+  <link rel="icon" href="PSL%20LOGO.webp">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header>
+  <div class="container navbar">
+    <a href="/" class="logo" aria-label="Pinoy Super Liga home">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <span>PINOY SUPER LIGA</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="/">Home</a>
+      <a href="/tournamentpage">Tournaments</a>
+      <div class="nav-dropdown">
+        <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
+        <div class="nav-menu">
+          <a href="/rules">Rules</a>
+          <a href="/teams">Teams</a>
+          <a href="/schedule">Schedule</a>
+          <a href="/standings">Standings</a>
+        </div>
+      </div>
+      <a href="/gallery">Gallery</a>
+      <a href="/programs">Programs</a>
+      <a href="/about">About PSL</a>
+      <div class="nav-dropdown">
+        <button class="nav-drop-toggle active" type="button" aria-haspopup="true" aria-expanded="false">Registration</button>
+        <div class="nav-menu">
+          <a href="/registration">Roster Registration</a>
+          <a href="/preregister">Pre-Register</a>
+          <a href="/freeagents" class="active">Free Agents</a>
+        </div>
+      </div>
+      <a href="/contact">Contact</a>
+    </nav>
+    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero compact">
+    <div class="container">
+      <div class="eyebrow">Pinoy Super Liga</div>
+      <h1>No team? <span>No problem.</span></h1>
+      <p>Register as a free agent and we'll share your player profile with team captains who are looking to fill their roster. It's free and takes about two minutes.</p>
+      <span class="tag">FREE AGENT SIGN-UP OPEN</span>
+    </div>
+    <div class="hero-watermark">FA</div>
+  </section>
+
+  <section class="section">
+    <div class="container contact-grid">
+
+      <!-- Left: how it works -->
+      <div class="contact-info">
+        <h2>How it <span class="yellow">works</span></h2>
+        <p>Free agents are players without a team. PSL keeps a list of free agents and connects you with captains who need players in your division and position.</p>
+
+        <div class="timeline">
+          <div class="timeline-item">
+            <small>STEP 1</small>
+            <h3>Create your profile</h3>
+            <p>Tell us your positions, division and skill level.</p>
+          </div>
+          <div class="timeline-item">
+            <small>STEP 2</small>
+            <h3>We share it with captains</h3>
+            <p>Captains looking for players get your name, positions and level.</p>
+          </div>
+          <div class="timeline-item">
+            <small>STEP 3</small>
+            <h3>Get picked up</h3>
+            <p>A captain contacts you directly to join their team.</p>
+          </div>
+        </div>
+
+        <div class="notice">
+          Signing up doesn't guarantee a spot on a team. It depends on which teams need players. Questions? Email <a href="mailto:psl.volleyball.wpg@gmail.com" class="yellow">psl.volleyball.wpg@gmail.com</a>
+        </div>
+      </div>
+
+      <!-- Right: form -->
+      <div class="form-card" id="fa-card">
+        <form id="fa-form" novalidate>
+          <h2>Free Agent Registration</h2>
+          <p class="form-intro">Fields marked * are required.</p>
+
+          <div class="form-section-title">ABOUT YOU</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="firstName">First Name *</label>
+              <input type="text" id="firstName" name="firstName" maxlength="50" autocomplete="given-name">
+              <small class="field-msg"></small>
+            </div>
+            <div class="form-group">
+              <label for="lastName">Last Name *</label>
+              <input type="text" id="lastName" name="lastName" maxlength="50" autocomplete="family-name">
+              <small class="field-msg"></small>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="email">Email *</label>
+              <input type="email" id="email" name="email" inputmode="email" autocomplete="email" placeholder="you@email.com">
+              <small class="field-msg"></small>
+            </div>
+            <div class="form-group">
+              <label for="phone">Phone Number</label>
+              <input type="tel" id="phone" name="phone" maxlength="25" autocomplete="tel" placeholder="Optional">
+              <small class="field-msg"></small>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="instagram">Instagram</label>
+            <input type="text" id="instagram" name="instagram" maxlength="40" placeholder="Optional, e.g. @yourhandle">
+            <small class="field-msg"></small>
+          </div>
+
+          <div class="form-section-title">PLAYER PROFILE</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="division">Division *</label>
+              <select id="division" name="division">
+                <option value="">Select a division</option>
+                <!-- EDIT these to match your real divisions -->
+                <option>Men's Open</option>
+                <option>Women's Open</option>
+                <option>Mixed</option>
+                <option>Under-18</option>
+                <option>Any division</option>
+              </select>
+              <small class="field-msg"></small>
+            </div>
+            <div class="form-group">
+              <label for="skill">Skill Level *</label>
+              <select id="skill" name="skill">
+                <option value="">Select your level</option>
+                <option>Beginner</option>
+                <option>Recreational</option>
+                <option>Intermediate</option>
+                <option>Competitive</option>
+                <option>Advanced / Former varsity</option>
+              </select>
+              <small class="field-msg"></small>
+            </div>
+          </div>
+
+          <div class="form-group" data-group="positions">
+            <label>Positions you play * <span class="fa-hint">(pick all that apply)</span></label>
+            <div class="choice-row fa-positions">
+              <label><input type="checkbox" name="positions" value="Setter"> Setter</label>
+              <label><input type="checkbox" name="positions" value="Outside Hitter"> Outside Hitter</label>
+              <label><input type="checkbox" name="positions" value="Opposite"> Opposite</label>
+              <label><input type="checkbox" name="positions" value="Middle Blocker"> Middle Blocker</label>
+              <label><input type="checkbox" name="positions" value="Libero / DS"> Libero / DS</label>
+              <label><input type="checkbox" name="positions" value="Any position"> Any position</label>
+            </div>
+            <small class="field-msg"></small>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="experience">Years Playing</label>
+              <select id="experience" name="experience">
+                <option value="">Optional</option>
+                <option>Less than 1 year</option>
+                <option>1–2 years</option>
+                <option>3–5 years</option>
+                <option>6–10 years</option>
+                <option>10+ years</option>
+              </select>
+              <small class="field-msg"></small>
+            </div>
+            <div class="form-group">
+              <label for="height">Height</label>
+              <input type="text" id="height" name="height" maxlength="15" placeholder="Optional, e.g. 5'10&quot;">
+              <small class="field-msg"></small>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="notes">Anything captains should know?</label>
+            <textarea id="notes" name="notes" maxlength="600" placeholder="Optional: past teams, availability, what kind of team you're looking for..."></textarea>
+            <small class="field-msg"></small>
+            <small class="char-count"><span id="notes-count">0</span> / 600</small>
+          </div>
+
+          <!-- Spam trap: real people never see or fill this -->
+          <div class="hp-field" aria-hidden="true">
+            <label for="website">Website</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+
+          <label class="terms">
+            <input type="checkbox" id="share" name="share">
+            <span>I agree that PSL may share my name, contact details and player profile with team captains looking for players. *</span>
+          </label>
+
+          <p class="form-error" id="fa-error" role="alert"></p>
+          <button type="submit" class="btn btn-block" id="fa-btn">Register as a Free Agent</button>
+          <p class="form-note">Your details are only shared with PSL team captains.</p>
+        </form>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-content">
+    <div class="footer-brand-block">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <div>
+        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
+        <p>Winnipeg, Manitoba &middot; Established 2017</p>
+        <div class="footer-links">
+          <a href="/tournamentpage">Tournaments</a>
+          <a href="/schedule">Schedule</a>
+          <a href="/standings">Standings</a>
+          <a href="/registration">Register</a>
+          <a href="/contact">Contact</a>
+          <a href="/admin" class="admin-link">Admin</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-right">
+      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
+      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
+      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="freeagents.js?v=1"></script>
+</body>
+</html>
