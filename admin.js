@@ -317,11 +317,14 @@
 
   // ---------- free agents (kept in the Google Sheet, via Apps Script) ----------
   // Paste your PSL Apps Script web app URL here (the same /exec URL as free-agents.html).
-  const FA_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+  const FA_URL = "https://script.google.com/macros/s/AKfycbyRrEHXg-X1zAGmIIgAZoLveWwschBuxIoGb_YQYvKD0-jQpgx-WUfbgSvWJd9DM38zEw/exec";
   const FA_KEY = "pslFreeAgentKey";
   let faKey = null;
   try { faKey = sessionStorage.getItem(FA_KEY); } catch (e) { /* private mode */ }
   let fa = null, faLoading = false, faFilter = "", faShow = "Active", faPicked = {}, faError = "";
+  let faAdding = false, faAddMsg = "", faSaving = false;
+  const FA_POS = ["Setter", "Outside Hitter", "Opposite Hitter", "Middle Blocker", "Libero", "Defensive Specialist"];
+  let faDraft = { firstName: "", lastName: "", positions: [], experience: "", email: "", phone: "" };
 
   // Same callback method as the public forms, so the browser doesn't block the reply.
   function faCall(body) {
@@ -397,7 +400,31 @@
     const showOpts = [["Active", "On board"], ["Removed", "Removed / found team"], ["All", "All"]].map(function (o) {
       return '<option value="' + o[0] + '"' + (faShow === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
     }).join("");
-    return '<div class="roster-tools" style="margin-bottom:16px">' +
+    const addForm = !faAdding ? "" :
+      '<form class="form-card" id="faAddForm" style="max-width:720px;margin-bottom:24px" novalidate>' +
+        '<h2>ADD <span class="yellow">PLAYER</span></h2>' +
+        '<p class="form-intro">Adds a player to the public Free Agents page. If the email is already in the list, that listing is updated and put back on the board.</p>' +
+        '<div class="form-row">' +
+          '<div class="form-group"><label for="faA-first">First Name *</label><input id="faA-first" data-fa="firstName" maxlength="40" value="' + esc(faDraft.firstName) + '"></div>' +
+          '<div class="form-group"><label for="faA-last">Last Name *</label><input id="faA-last" data-fa="lastName" maxlength="40" value="' + esc(faDraft.lastName) + '"></div>' +
+        '</div>' +
+        '<div class="form-group"><label>Position(s) *</label><div class="choice-row">' +
+          FA_POS.map(function (p, i) {
+            return '<label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:600;cursor:pointer">' +
+              '<input type="checkbox" data-fa-pos="' + esc(p) + '"' + (faDraft.positions.indexOf(p) > -1 ? " checked" : "") + ' style="width:18px;height:18px;min-height:0;accent-color:var(--yellow)">' + esc(p) + '</label>';
+          }).join("") +
+        '</div></div>' +
+        '<div class="form-group"><label for="faA-exp">Experience *</label><textarea id="faA-exp" data-fa="experience" maxlength="500">' + esc(faDraft.experience) + '</textarea></div>' +
+        '<div class="form-row">' +
+          '<div class="form-group"><label for="faA-email">Email Address *</label><input id="faA-email" data-fa="email" type="email" maxlength="120" value="' + esc(faDraft.email) + '"></div>' +
+          '<div class="form-group"><label for="faA-phone">Phone Number *</label><input id="faA-phone" data-fa="phone" type="tel" maxlength="30" value="' + esc(faDraft.phone) + '"></div>' +
+        '</div>' +
+        '<p class="form-error" role="alert">' + esc(faAddMsg) + '</p>' +
+        '<div class="roster-tools"><button class="btn" type="submit"' + (faSaving ? " disabled" : "") + '>' + (faSaving ? "Saving..." : "Add to list") + '</button>' +
+        '<button class="btn btn-outline small" type="button" id="faAddCancel">Cancel</button></div>' +
+      '</form>';
+    return addForm + '<div class="roster-tools" style="margin-bottom:16px">' +
+      (faAdding ? "" : '<button class="btn small" id="faAddOpen" type="button">+ Add player</button>') +
       '<input id="faSearch" placeholder="Search name, position, email..." value="' + esc(faFilter) + '" style="max-width:300px">' +
       '<select id="faShow" style="max-width:220px">' + showOpts + "</select>" +
       '<button class="btn btn-outline small" id="faReload" type="button">Refresh</button></div>' +
@@ -408,7 +435,7 @@
           '<div class="table-scroll"><table><thead><tr><th><input type="checkbox" id="faAll" aria-label="Select all shown" style="width:20px;height:20px"' + (picked.length && picked.length === list.length ? " checked" : "") + "></th>" +
           "<th>Listed</th><th>Player</th><th>Positions</th><th>Contact</th><th>Experience</th><th>Status</th><th></th></tr></thead><tbody>" + rows + "</tbody></table></div>"
         : '<p class="rule-note">No free agents here.</p>') +
-      '<p class="rule-note">Removing takes a player off the public Free Agents page. Their row stays in the Google Sheet with Status "Removed", so you can restore them any time.</p>';
+      '<p class="rule-note">Players who sign up on the Free Agents page appear here right away. Removing takes a player off the public page; their row stays in the Google Sheet with Status "Removed", so you can restore them any time.</p>';
   }
   function faSetStatus(emails, status) {
     if (!emails.length) return;
@@ -434,6 +461,38 @@
     }
     const reload = document.getElementById("faReload");
     if (reload) reload.addEventListener("click", function () { fa = null; faError = ""; draw(); });
+    const addOpen = document.getElementById("faAddOpen");
+    if (addOpen) addOpen.addEventListener("click", function () { faAdding = true; faAddMsg = ""; draw(); const f = document.getElementById("faA-first"); if (f) f.focus(); });
+    const addForm = document.getElementById("faAddForm");
+    if (addForm) {
+      // keep typing when the tab redraws
+      addForm.querySelectorAll("[data-fa]").forEach(function (inp) { inp.addEventListener("input", function () { faDraft[inp.dataset.fa] = inp.value; }); });
+      addForm.querySelectorAll("[data-fa-pos]").forEach(function (c) {
+        c.addEventListener("change", function () {
+          faDraft.positions = FA_POS.filter(function (p) { const b = addForm.querySelector('[data-fa-pos="' + p + '"]'); return b && b.checked; });
+        });
+      });
+      document.getElementById("faAddCancel").addEventListener("click", function () { faAdding = false; faAddMsg = ""; draw(); });
+      addForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (faSaving) return;
+        const d = faDraft, t = function (v) { return String(v || "").trim(); };
+        const err = !t(d.firstName) ? "Enter a first name." : !t(d.lastName) ? "Enter a last name." : !d.positions.length ? "Pick at least one position."
+          : !t(d.experience) ? "Enter their experience." : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t(d.email)) ? "Enter a valid email address."
+          : (t(d.phone).match(/\d/g) || []).length < 7 ? "Enter a full phone number." : "";
+        if (err) { faAddMsg = err; draw(); return; }
+        faSaving = true; faAddMsg = ""; draw();
+        faCall({ action: "add", firstName: t(d.firstName), lastName: t(d.lastName), positions: d.positions.join(", "),
+                 experience: t(d.experience), email: t(d.email), phone: t(d.phone) })
+          .then(function (res) {
+            fa = res.players || []; faAdding = false; faShow = "Active";
+            faDraft = { firstName: "", lastName: "", positions: [], experience: "", email: "", phone: "" };
+            say(res.updated ? "Listing updated and back on the board." : "Player added to the Free Agents page.");
+          })
+          .catch(function (er) { faAddMsg = er.message === "wrong key" ? "Key no longer valid. Please enter it again." : er.message; })
+          .then(function () { faSaving = false; draw(); });
+      });
+    }
     const search = document.getElementById("faSearch");
     if (!search) return;
     search.addEventListener("input", function () {
