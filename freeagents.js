@@ -3,7 +3,7 @@
    ===================================================== */
 
 // Use the SAME /exec URL as preregister.js and contact.js
-const FA_SUBMIT_URL = "";
+const FA_SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyRrEHXg-X1zAGmIIgAZoLveWwschBuxIoGb_YQYvKD0-jQpgx-WUfbgSvWJd9DM38zEw/exec";
 
 // Shows the exact reason in the error message while you set things up.
 // Change to false once the form is working.
