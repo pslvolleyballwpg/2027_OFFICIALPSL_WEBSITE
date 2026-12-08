@@ -1,13 +1,7 @@
 /* =====================================================
-   PSL Free Agents form -> Google Sheet ("Free Agents" tab)
+   PSL Free Agents form + board -> PSL server (server.js)
+   Sign-ups are saved on the PSL server and managed in Admin > Free Agents.
    ===================================================== */
-
-// Use the SAME /exec URL as preregister.js and contact.js
-const FA_SUBMIT_URL = "https://script.google.com/macros/s/AKfycbyRrEHXg-X1zAGmIIgAZoLveWwschBuxIoGb_YQYvKD0-jQpgx-WUfbgSvWJd9DM38zEw/exec";
-
-// Shows the exact reason in the error message while you set things up.
-// Change to false once the form is working.
-const FA_SHOW_SETUP_ERRORS = true;
 
 (function () {
   const form = document.getElementById("fa-form");
@@ -99,25 +93,16 @@ const FA_SHOW_SETUP_ERRORS = true;
     }
   } catch (e) {}
 
-  // Sends to the Google Script by loading it as a <script> (avoids CORS blocking)
-  function sendToSheet(url, data) {
-    return new Promise((resolve, reject) => {
-      const cbName = "pslFA_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
-      const params = new URLSearchParams(Object.assign({}, data, { callback: cbName }));
-      const tag = document.createElement("script");
-      const timer = setTimeout(() => done(new Error("No reply from the Google Script after 20 seconds.")), 20000);
-      function done(err, result) {
-        clearTimeout(timer);
-        delete window[cbName];
-        tag.remove();
-        err ? reject(err) : resolve(result);
-      }
-      window[cbName] = result => done(null, result);
-      tag.onerror = () => done(new Error(
-        "Could not load the Google Script. Check the URL, that access is 'Anyone', and that it was redeployed as a New version."));
-      tag.src = url + "?" + params.toString();
-      document.body.appendChild(tag);
-    });
+  // Talks to the PSL server
+  function apiCall(method, url, body) {
+    return fetch(url, {
+      method: method,
+      headers: { "Content-Type": "application/json" },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(r => r.json().catch(() => ({})).then(data => {
+      if (!r.ok) throw new Error(data.error || "Something went wrong.");
+      return data;
+    }), () => { throw new Error("offline"); });
   }
 
   const esc = s => String(s).replace(/[&<>"']/g, c =>
@@ -157,27 +142,20 @@ const FA_SHOW_SETUP_ERRORS = true;
       share: "yes"
     };
 
+    data.website = form.website.value;
+
     btn.disabled = true;
     btn.textContent = "Submitting…";
     try {
-      if (FA_SUBMIT_URL) {
-        const out = await sendToSheet(FA_SUBMIT_URL.trim(), data);
-        if (!out.ok) {
-          formError.textContent = out.error === "duplicate"
-            ? "This email is already registered as a free agent for this division. Contact us if you need to update your profile."
-            : "We couldn't save your registration. Please try again." +
-              (FA_SHOW_SETUP_ERRORS && out.detail ? " [Setup info: " + out.detail + "]" : "");
-          return;
-        }
-      } else {
-        await new Promise(r => setTimeout(r, 600)); // test mode: nothing is sent
-      }
+      await apiCall("POST", "/api/freeagent", data);
       try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
       showSuccess(data);
       addToBoard(data);
     } catch (err) {
-      formError.textContent = "We couldn't submit your registration right now. Please try again in a moment." +
-        (FA_SHOW_SETUP_ERRORS ? " [Setup info: " + err.message + "]" : "");
+      formError.textContent =
+        err.message === "duplicate" ? "This email is already registered as a free agent for this division. Contact us if you need to update your profile." :
+        err.message === "offline" ? "We couldn't reach the PSL server. Check your connection and try again." :
+        err.message;
     } finally {
       btn.disabled = false;
       btn.textContent = "Register as a Free Agent";
@@ -292,20 +270,14 @@ const FA_SHOW_SETUP_ERRORS = true;
   }
 
   async function loadBoard() {
-    if (!FA_SUBMIT_URL) {
-      players = [];
-      renderBoard();
-      countEl.textContent = "Board preview: add your Google Script link in freeagents.js to load players.";
-      return;
-    }
     try {
-      const out = await sendToSheet(FA_SUBMIT_URL.trim(), { action: "freeagents" });
-      players = out && out.ok && Array.isArray(out.players) ? out.players : [];
+      const out = await apiCall("GET", "/api/freeagents/board");
+      players = Array.isArray(out.players) ? out.players : [];
       renderBoard();
     } catch (err) {
       countEl.textContent = "";
       boardEl.innerHTML = `<div class="empty-gallery fa-empty"><h3>Couldn't load players</h3>
-        <p>Please refresh the page in a moment.${FA_SHOW_SETUP_ERRORS ? " [Setup info: " + esc(err.message) + "]" : ""}</p></div>`;
+        <p>Please refresh the page in a moment.</p></div>`;
     }
   }
   loadBoard();
