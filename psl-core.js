@@ -44,7 +44,7 @@
 
   // ---------- DAY 2 BRACKETS ----------
   // [game #, court, bracket, time, home, away]
-  // A plain number = seed within that level (Day 1 ranking). W# / L# = winner / loser of game # in the same bracket.
+  // A plain number = overall Day 1 rank for the division (e.g. men's Intermediate uses 10-18). W# / L# = winner / loser of game # in the same bracket.
   const DAY2_RAW = {
     "M-COMP": [
       [1,"COURT 1","WINNER","8:30 AM","8","9"],
@@ -287,7 +287,10 @@
     function side(ref) {
       if (/^\d+$/.test(ref)) {
         const seed = Number(ref);
-        const code = st.complete ? (ranked[offset + seed - 1] || null) : null;
+        // DAY2_RAW seeds are already overall Day 1 ranks (Intermediate starts at 10 / 9),
+        // so look them up directly. Only add the offset if a seed was written per-level (1, 2, 3...).
+        const overall = seed > offset ? seed : offset + seed;
+        const code = st.complete ? (ranked[overall - 1] || null) : null;
         return { code: code, label: "Seed " + seed + (st.complete ? "" : " (after Day 1)") };
       }
       const kind = ref.charAt(0), n = Number(ref.slice(1));
