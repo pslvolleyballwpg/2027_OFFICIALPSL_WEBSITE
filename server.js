@@ -106,6 +106,28 @@ function sendToSheet(record) {
   });
 }
 
+// ---------- Free agents (added) ----------
+// Asks the PSL Apps Script for free agent data, using the same GOOGLE_SHEET_URL and GOOGLE_SHEET_SECRET.
+// Only admin routes below use this, so the secret never reaches the browser.
+async function askSheet(payload) {
+  if (!SHEET_URL || !SHEET_SECRET) throw new Error("GOOGLE_SHEET_URL and GOOGLE_SHEET_SECRET must be set on Render.");
+  let r;
+  try {
+    r = await fetch(SHEET_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.assign({ secret: SHEET_SECRET }, payload))
+    });
+  } catch (e) {
+    throw new Error("Could not reach the Google Sheet. Try again.");
+  }
+  const t = await r.text();
+  let d;
+  try { d = JSON.parse(t); } catch (e) { throw new Error("The Google Sheet sent an unexpected reply. Make sure the latest Apps Script is deployed as a New version."); }
+  if (!d.ok) throw new Error(d.detail || (d.error === "wrong secret" ? "GOOGLE_SHEET_SECRET on Render doesn't match PLAYER_SECRET in the Apps Script." : "The Google Sheet couldn't do that. Try again."));
+  return d;
+}
+
 // ---------- storage ----------
 let state = { results: {}, names: {}, rosters: {}, registrations: [], updated: Date.now() };
 try {
@@ -312,6 +334,22 @@ async function api(req, res, url) {
     if (players.length) state.rosters[body.code] = players; else delete state.rosters[body.code];
     save();
     return send(res, 200, publicState());
+  }
+
+  // ---------- Free agents (added): admin only ----------
+  // List every free agent (including private details) for Admin > Free Agents
+  if (route === "GET /api/freeagents") {
+    const d = await askSheet({ form: "fa_admin_list" });
+    return send(res, 200, { players: d.players || [] });
+  }
+  // Change a free agent's status: Available (on the public board), Placed or Hidden (off the board)
+  if (route === "PUT /api/freeagent-status") {
+    const body = await readJson(req);
+    if (["Available", "Placed", "Hidden"].indexOf(body.status) === -1) return send(res, 400, { error: "Unknown status." });
+    const row = parseInt(body.row, 10);
+    if (!(row >= 2)) return send(res, 400, { error: "Unknown player." });
+    const d = await askSheet({ form: "fa_set_status", row: row, email: String(body.email || ""), status: body.status });
+    return send(res, 200, { ok: true, status: d.status });
   }
 
   return send(res, 404, { error: "Not found." });
