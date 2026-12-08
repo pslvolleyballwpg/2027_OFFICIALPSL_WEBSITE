@@ -106,28 +106,6 @@ function sendToSheet(record) {
   });
 }
 
-// ---------- Free agents (added) ----------
-// Asks the PSL Apps Script for free agent data, using the same GOOGLE_SHEET_URL and GOOGLE_SHEET_SECRET.
-// Only admin routes below use this, so the secret never reaches the browser.
-async function askSheet(payload) {
-  if (!SHEET_URL || !SHEET_SECRET) throw new Error("GOOGLE_SHEET_URL and GOOGLE_SHEET_SECRET must be set on Render.");
-  let r;
-  try {
-    r = await fetch(SHEET_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(Object.assign({ secret: SHEET_SECRET }, payload))
-    });
-  } catch (e) {
-    throw new Error("Could not reach the Google Sheet. Try again.");
-  }
-  const t = await r.text();
-  let d;
-  try { d = JSON.parse(t); } catch (e) { throw new Error("The Google Sheet sent an unexpected reply. Make sure the latest Apps Script is deployed as a New version."); }
-  if (!d.ok) throw new Error(d.detail || (d.error === "wrong secret" ? "GOOGLE_SHEET_SECRET on Render doesn't match PLAYER_SECRET in the Apps Script." : "The Google Sheet couldn't do that. Try again."));
-  return d;
-}
-
 // ---------- storage ----------
 let state = { results: {}, names: {}, rosters: {}, registrations: [], updated: Date.now() };
 try {
@@ -138,6 +116,34 @@ try {
   state.registrations = Array.isArray(saved.registrations) ? saved.registrations : []; // PRIVATE: admin only
   state.updated = saved.updated || Date.now();
 } catch (e) { /* first run */ }
+
+// ---------- Free agents storage (added) ----------
+// Saved in the same scores.json as everything else. PRIVATE details (phone etc.) are admin only.
+state.freeagents = [];
+try {
+  const savedFA = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")).freeagents;
+  if (Array.isArray(savedFA)) state.freeagents = savedFA;
+} catch (e) { /* first run */ }
+const FA_STATUSES = ["Available", "Placed", "Hidden"];
+// What the public board may show: first name, last initial, profile, email and Instagram. Never phone.
+function publicFreeAgents() {
+  return state.freeagents
+    .filter(f => f.status === "Available" && f.public && !/under/i.test(f.division))
+    .slice(0, 300)
+    .map(f => ({
+      first: f.firstName, last: f.lastName.charAt(0), email: f.email, instagram: f.instagram,
+      division: f.division, skill: f.skill, positions: f.positions, experience: f.experience,
+      height: f.height, notes: f.notes.slice(0, 300), joined: new Date(f.time).toISOString()
+    }));
+}
+function adminFreeAgents() {
+  return state.freeagents.map(f => ({
+    id: f.id, joined: new Date(f.time).toISOString(), first: f.firstName, last: f.lastName,
+    email: f.email, phone: f.phone, instagram: f.instagram, division: f.division, skill: f.skill,
+    positions: f.positions, experience: f.experience, height: f.height, notes: f.notes,
+    status: f.status, public: f.public ? "Yes" : "No"
+  }));
+}
 
 function save() {
   state.updated = Date.now();
@@ -258,6 +264,48 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true, team: state.names[body.code] || body.code });
   }
 
+  // ---------- Free agents (added): public ----------
+  // The public Free Agent Board
+  if (route === "GET /api/freeagents/board") return send(res, 200, { players: publicFreeAgents() });
+
+  // A player signs up as a free agent
+  if (route === "POST /api/freeagent") {
+    const body = await readJson(req);
+    if (body.website) return send(res, 200, { ok: true }); // bot filled the hidden spam trap
+    if (regLimited(clientIp(req))) return send(res, 429, { error: "Too many sign-ups from this device. Please try again later." });
+    const clean = (v, max) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, max);
+    const f = {
+      id: crypto.randomBytes(6).toString("hex"),
+      time: Date.now(),
+      firstName: clean(body.firstName, 30),
+      lastName: clean(body.lastName, 30),
+      email: clean(body.email, 100).toLowerCase(),
+      phone: clean(body.phone, 30),
+      instagram: clean(body.instagram, 40).replace(/^@/, ""),
+      division: clean(body.division, 40),
+      skill: clean(body.skill, 40),
+      positions: clean(body.positions, 120),
+      experience: clean(body.experience, 30),
+      height: clean(body.height, 15),
+      notes: String(body.notes == null ? "" : body.notes).trim().slice(0, 600),
+      status: "Available",
+      public: body.share === "yes"
+    };
+    if (!f.firstName || !f.lastName) return send(res, 400, { error: "Please enter your first and last name." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) return send(res, 400, { error: "Please enter a valid email address." });
+    if (f.phone && f.phone.replace(/\D/g, "").length < 7) return send(res, 400, { error: "Please enter a valid phone number, or leave it blank." });
+    if (!f.division || !f.skill || !f.positions) return send(res, 400, { error: "Please choose your division, skill level and at least one position." });
+    if (f.instagram && !/^[A-Za-z0-9._]{1,30}$/.test(f.instagram)) f.instagram = "";
+    if (!f.public) return send(res, 400, { error: "Please agree to be listed on the Free Agent Board." });
+    if (state.freeagents.some(x => x.email === f.email && x.division === f.division)) {
+      return send(res, 409, { error: "duplicate" });
+    }
+    state.freeagents.unshift(f);
+    if (state.freeagents.length > 3000) state.freeagents.length = 3000;
+    save();
+    return send(res, 200, { ok: true });
+  }
+
   // everything below needs the admin token
   if (!isAdmin(req)) return send(res, 401, { error: "Please log in again." });
 
@@ -337,19 +385,27 @@ async function api(req, res, url) {
   }
 
   // ---------- Free agents (added): admin only ----------
-  // List every free agent (including private details) for Admin > Free Agents
-  if (route === "GET /api/freeagents") {
-    const d = await askSheet({ form: "fa_admin_list" });
-    return send(res, 200, { players: d.players || [] });
-  }
-  // Change a free agent's status: Available (on the public board), Placed or Hidden (off the board)
+  if (route === "GET /api/freeagents") return send(res, 200, { players: adminFreeAgents() });
+
+  // Available = on the public board; Placed or Hidden = off the board (kept in the list)
   if (route === "PUT /api/freeagent-status") {
     const body = await readJson(req);
-    if (["Available", "Placed", "Hidden"].indexOf(body.status) === -1) return send(res, 400, { error: "Unknown status." });
-    const row = parseInt(body.row, 10);
-    if (!(row >= 2)) return send(res, 400, { error: "Unknown player." });
-    const d = await askSheet({ form: "fa_set_status", row: row, email: String(body.email || ""), status: body.status });
-    return send(res, 200, { ok: true, status: d.status });
+    if (FA_STATUSES.indexOf(body.status) === -1) return send(res, 400, { error: "Unknown status." });
+    const f = state.freeagents.find(x => x.id === body.id);
+    if (!f) return send(res, 404, { error: "Player not found. Press Refresh." });
+    f.status = body.status;
+    save();
+    return send(res, 200, { ok: true, status: f.status });
+  }
+
+  // Delete a free agent completely
+  if (route === "DELETE /api/freeagent") {
+    const id = url.searchParams.get("id");
+    const before = state.freeagents.length;
+    state.freeagents = state.freeagents.filter(x => x.id !== id);
+    if (state.freeagents.length === before) return send(res, 404, { error: "Player not found. Press Refresh." });
+    save();
+    return send(res, 200, { players: adminFreeAgents() });
   }
 
   return send(res, 404, { error: "Not found." });
