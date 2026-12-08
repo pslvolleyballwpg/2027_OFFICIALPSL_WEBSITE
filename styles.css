@@ -726,3 +726,16 @@ a.team-card { display: block; color: inherit; }
   .fa-filters .form-group { flex: 1 1 100%; }
   .fa-count { margin-left: 0; padding-bottom: 0; }
 }
+
+/* ---------- FREE AGENTS ADMIN ---------- */
+.fa-admin-stats { grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 24px; }
+.fa-admin-filters .form-group { flex: 1 1 200px; }
+.fa-admin-filters input.search-select { min-height: 48px; }
+.fa-admin-table td { vertical-align: top; text-align: left; }
+.fa-admin-table th { text-align: left; }
+.fa-admin-table td small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; margin-top: 3px; white-space: normal; max-width: 260px; }
+.fa-admin-table .fa-wrap { white-space: normal; min-width: 140px; }
+.fa-admin-table .fa-contact span { color: #e4e8ef; }
+.fa-admin-table .row-actions { justify-content: flex-start; }
+.fa-admin-table .fa-none { text-align: center; color: var(--muted); padding: 30px; }
+@media (max-width: 800px) { .fa-admin-stats { grid-template-columns: 1fr 1fr; } .fa-admin-stats .stat { border-bottom: 1px solid var(--border); } }
