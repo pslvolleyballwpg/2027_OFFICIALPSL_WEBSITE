@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSL | Free Agents</title>
+<link rel="icon" href="PSL%20LOGO.webp">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* Only what styles.css doesn't already have: the position dropdown and the player card details */
+  .dd { position: relative; }
+  .dd summary { list-style: none; cursor: pointer; position: relative; padding-right: 42px; }
+  .dd summary::-webkit-details-marker { display: none; }
+  .dd summary::after { content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; border: solid var(--yellow); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); }
+  .dd[open] summary::after { transform: translateY(-30%) rotate(-135deg); }
+  .dd summary.ph { color: var(--muted); }
+  .dd-box { display: block; width: 100%; min-height: 50px; padding: 14px 16px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--white); font: inherit; }
+  .dd[open] .dd-box, .dd-box:focus { border-color: var(--yellow); outline: none; }
+  .dd-list { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 6px); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px; box-shadow: 0 18px 40px -12px rgba(0,0,0,.8); }
+  .dd-list label { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; margin: 0; border-radius: 3px; cursor: pointer; text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .dd-list label:hover { background: var(--card); }
+  .dd-list input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--yellow); flex: none; }
+  .fa-card { display: flex; flex-direction: column; gap: 14px; }
+  .fa-card .card-number { margin-bottom: 0; }
+  .fa-card h3 { margin: 0; overflow-wrap: anywhere; }
+  .fa-card p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+  .fa-when { color: var(--muted); font-size: 12px; }
+  .fa-contact { margin-top: auto; border-top: 1px solid var(--border); padding-top: 14px; display: grid; gap: 10px; }
+  .fa-contact div { display: flex; align-items: center; gap: 12px; }
+  .fa-contact span { flex: 1; font-weight: 700; overflow-wrap: anywhere; }
+  .fa-contact small { width: 48px; color: var(--yellow); font-size: 11px; font-weight: 900; letter-spacing: 1px; }
+  .fa-search { max-width: 320px; margin-left: auto; }
+  .fa-success { color: var(--yellow); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container navbar">
+    <a href="/" class="logo" aria-label="Pinoy Super Liga home">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <span>PINOY SUPER LIGA</span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+        <a href="/">Home</a>
+        <a href="/tournamentpage">Tournaments</a>
+        <div class="nav-dropdown">
+          <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
+          <div class="nav-menu">
+          <a href="/rules">Rules</a>
+          <a href="/teams">Teams</a>
+          <a href="/schedule">Schedule</a>
+          <a href="/standings">Standings</a>
+          </div>
+        </div>
+        <a href="/gallery">Gallery</a>
+        <a href="/programs">Programs</a>
+        <a href="/about">About PSL</a>
+         <div class="nav-dropdown">
+        <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Registration</button>
+          <div class="nav-menu">
+            <a href="/registration">Roster Registration</a>
+            <a href="/preregister">Pre-Register</a>
+            <a href="/free-agents" class="active">Free Agents</a>
+          </div>
+        </div>
+        <a href="/contact">Contact</a>
+    </nav>
+    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero compact">
+    <div class="container">
+      <div class="eyebrow">Find your team. Find your player.</div>
+      <h1>FREE <span>AGENTS</span></h1>
+      <p>Players looking for a team can list their positions and contact details. Teams short a player can browse by position and reach out directly.</p>
+      <div class="button-row">
+        <a class="btn" href="#join">List Yourself</a>
+        <a class="btn btn-outline" href="#players">Browse Players</a>
+      </div>
+    </div>
+    <div class="hero-watermark" aria-hidden="true">PSL</div>
+  </section>
+
+  <section class="section" id="players">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">The roster pool</div>
+          <h2>AVAILABLE <span>PLAYERS</span></h2>
+          <p>Need a setter, libero or middle? Filter by position and get in touch.</p>
+        </div>
+        <div class="gallery-count"><strong id="count">–</strong><span>PLAYERS AVAILABLE</span></div>
+      </div>
+
+      <div class="gallery-toolbar">
+        <div class="filter-list" id="chips" role="group" aria-label="Filter by position"></div>
+        <input class="fa-search" id="q" type="search" placeholder="Search name, position, experience..." aria-label="Search players">
+      </div>
+
+      <div class="grid-3" id="grid" aria-live="polite"></div>
+      <div class="empty-gallery" id="empty"><h3>Loading players...</h3><p>One moment.</p></div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="join">
+    <div class="container">
+      <div class="form-card narrow">
+        <div class="eyebrow">Looking for a team?</div>
+        <h2>LIST <span class="yellow">YOURSELF</span></h2>
+        <p class="form-intro">Fill out the form and you'll show up on the board above. Already listed? Submit again with the same email to update your listing.</p>
+
+        <form id="form" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="f-first">First Name *</label>
+              <input id="f-first" name="firstName" maxlength="40" autocomplete="given-name" placeholder="Enter your first name">
+            </div>
+            <div class="form-group">
+              <label for="f-last">Last Name *</label>
+              <input id="f-last" name="lastName" maxlength="40" autocomplete="family-name" placeholder="Enter your last name">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label id="posLbl">Position(s) *</label>
+            <details class="dd" id="posDD">
+              <summary class="dd-box" id="posSum" aria-labelledby="posLbl posSum">Choose position(s)</summary>
+              <div class="dd-list" id="posList" role="group" aria-labelledby="posLbl"></div>
+            </details>
+          </div>
+
+          <div class="form-group">
+            <label for="f-exp">Experience *</label>
+            <textarea id="f-exp" name="experience" maxlength="500" placeholder="Years played, past teams, leagues, level..."></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="f-email">Email Address *</label>
+              <input id="f-email" name="email" type="email" maxlength="120" autocomplete="email" inputmode="email" placeholder="Enter your email">
+            </div>
+            <div class="form-group">
+              <label for="f-phone">Phone Number *</label>
+              <input id="f-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="Enter your phone number">
+            </div>
+          </div>
+
+          <!-- Spam trap: real people never see or fill this -->
+          <div class="hp-field" aria-hidden="true">
+            <label for="f-website">Website</label>
+            <input type="text" id="f-website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+
+          <p class="form-error" id="formMsg" role="alert"></p>
+          <button type="submit" class="btn btn-block" id="save">POST LISTING →</button>
+          <p class="form-note">Your name, positions, experience, email and phone number will be shown publicly on this page.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container footer-content">
+    <div class="footer-brand-block">
+      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+      <div>
+        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
+        <p>Winnipeg, Manitoba &middot; Established 2017</p>
+        <div class="footer-links">
+          <a href="/tournamentpage">Tournaments</a>
+          <a href="/schedule">Schedule</a>
+          <a href="/standings">Standings</a>
+          <a href="/registration">Register</a>
+          <a href="/contact">Contact</a>
+          <a href="/admin" class="admin-link">Admin</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-right">
+      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
+      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
+      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
+    </div>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+
+<script>
+{
+// ▼ Paste your existing PSL Apps Script web app URL here (the same /exec URL your other forms use)
+const SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+
+const POS = ['Setter', 'Outside Hitter', 'Opposite Hitter', 'Middle Blocker', 'Libero', 'Defensive Specialist'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).toLowerCase();
+const splitPos = s => String(s || '').split(/[,/]+/).map(x => x.trim()).filter(Boolean);
+const ago = t => {
+  const ms = Date.parse(t); if (!ms) return '';
+  const d = Math.floor((Date.now() - ms) / 86400000);
+  return d <= 0 ? 'Listed today' : d === 1 ? 'Listed yesterday' : `Listed ${d} days ago`;
+};
+
+let players = [], filter = '', loaded = false;
+
+function showEmpty(title, text) {
+  $('empty').hidden = false;
+  $('empty').innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p>`;
+}
+
+/* ---------- Board ---------- */
+function render() {
+  $('count').textContent = loaded ? players.length : '–';
+
+  const counts = {};
+  players.forEach(p => splitPos(p.positions).forEach(x => {
+    const k = norm(x); counts[k] = counts[k] || {label: x, n: 0}; counts[k].n++;
+  }));
+  const ord = k => { const i = POS.map(norm).indexOf(k); return i < 0 ? 99 : i; };
+  const keys = Object.keys(counts).sort((a, b) => ord(a) - ord(b) || a.localeCompare(b));
+  if (filter && !counts[filter]) filter = '';
+  const btn = (k, label) => `<button type="button" class="filter-button${filter === k ? ' active' : ''}" data-p="${esc(k)}" aria-pressed="${filter === k}">${esc(label)}</button>`;
+  $('chips').innerHTML = keys.length
+    ? btn('', 'All Positions') + keys.map(k => btn(k, `${counts[k].label} (${counts[k].n})`)).join('')
+    : '';
+
+  const q = norm($('q').value.trim());
+  const list = players.filter(p => {
+    if (filter && !splitPos(p.positions).some(x => norm(x) === filter)) return false;
+    return !q || norm([p.firstName, p.lastName, p.positions, p.experience].join(' ')).includes(q);
+  });
+
+  $('grid').innerHTML = list.map(p => {
+    const name = `${p.firstName || ''} ${p.lastName || ''}`.trim();
+    const contacts = [['EMAIL', p.email], ['PHONE', p.phone]].filter(r => r[1]);
+    return `<article class="card fa-card">
+      <div class="card-number">${splitPos(p.positions).map(esc).join(' / ').toUpperCase()}</div>
+      <div><h3>${esc(name)}</h3><div class="fa-when">${esc(ago(p.timestamp))}</div></div>
+      ${p.experience ? `<p>${esc(p.experience)}</p>` : ''}
+      <div class="fa-contact">
+        ${contacts.map(r => `<div><small>${r[0]}</small><span>${esc(r[1])}</span><button class="btn btn-outline small" type="button" data-copy="${esc(r[1])}">Copy</button></div>`).join('')}
+      </div>
+    </article>`;
+  }).join('');
+
+  if (!loaded) return;
+  if (!players.length) showEmpty('No players listed yet', 'Be the first: fill out the form below and teams will be able to find you.');
+  else if (!list.length) showEmpty('No match', 'Try another position or clear the search.');
+  else $('empty').hidden = true;
+}
+
+async function loadPlayers() {
+  try {
+    const res = await fetch(SCRIPT_URL + '?form=freeagents&t=' + Date.now());
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Load failed');
+    players = (data.players || []).sort((a, b) => (Date.parse(b.timestamp) || 0) - (Date.parse(a.timestamp) || 0));
+    loaded = true; render();
+  } catch (err) {
+    showEmpty('Couldn’t load players', 'Please refresh the page in a moment.');
+    console.error(err);
+  }
+}
+
+/* ---------- Position dropdown ---------- */
+$('posList').innerHTML = POS.map((p, i) => `<label><input type="checkbox" value="${p}" id="pos-${i}">${p}</label>`).join('');
+const selectedPos = () => POS.filter((_, i) => $('pos-' + i).checked);
+function syncPos() {
+  const sel = selectedPos();
+  $('posSum').textContent = sel.length ? sel.join(', ') : 'Choose position(s)';
+  $('posSum').classList.toggle('ph', !sel.length);
+}
+$('posList').addEventListener('change', syncPos);
+document.addEventListener('click', e => { if (!e.target.closest('#posDD')) $('posDD').open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('posDD').open) { $('posDD').open = false; $('posSum').focus(); } });
+syncPos();
+
+/* ---------- Form ---------- */
+const msg = (text, ok) => { $('formMsg').textContent = text; $('formMsg').className = 'form-error' + (ok ? ' fa-success' : ''); };
+
+let saving = false;
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (saving) return;
+  const v = id => $(id).value.trim();
+  const data = {
+    form: 'freeagent',
+    firstName: v('f-first'), lastName: v('f-last'), positions: selectedPos().join(', '),
+    experience: v('f-exp'), email: v('f-email'), phone: v('f-phone'), website: v('f-website')
+  };
+  if (!data.firstName) { msg('Please enter your first name.'); return $('f-first').focus(); }
+  if (!data.lastName) { msg('Please enter your last name.'); return $('f-last').focus(); }
+  if (!data.positions) { msg('Please choose at least one position.'); return $('posSum').focus(); }
+  if (!data.experience) { msg('Please tell teams about your experience.'); return $('f-exp').focus(); }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) { msg('Please enter a valid email address.'); return $('f-email').focus(); }
+  if ((data.phone.match(/\d/g) || []).length < 7) { msg('Please enter a full phone number.'); return $('f-phone').focus(); }
+
+  saving = true; $('save').disabled = true; msg('');
+  $('save').textContent = 'SAVING...';
+  try {
+    // text/plain avoids a CORS preflight, which Apps Script can't answer
+    const res = await fetch(SCRIPT_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(data)});
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'Save failed');
+    msg(out.updated ? 'Your listing was updated.' : 'You’re on the list! Teams can now find you above.', true);
+    $('form').reset(); syncPos();
+    await loadPlayers();
+  } catch (err) {
+    msg(err.message && err.message !== 'Failed to fetch' ? err.message : 'Couldn’t save right now. Please try again.');
+  } finally { saving = false; $('save').disabled = false; $('save').textContent = 'POST LISTING →'; }
+});
+
+/* ---------- Filters & copy ---------- */
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.classList.contains('filter-button') && t.dataset.p !== undefined) { filter = t.dataset.p; render(); return; }
+  if (t.dataset.copy !== undefined) {
+    try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = 'Copied'; }
+    catch { t.textContent = 'Select & copy'; }
+    setTimeout(() => t.textContent = 'Copy', 1600);
+  }
+});
+$('q').addEventListener('input', render);
+
+if (SCRIPT_URL.startsWith('http')) loadPlayers();
+else showEmpty('Almost ready', 'Add your Apps Script web app URL to SCRIPT_URL in this page.');
+}
+</script>
+</body>
+</html>
