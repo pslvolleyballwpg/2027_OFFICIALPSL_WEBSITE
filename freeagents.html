@@ -50,13 +50,51 @@
     <div class="container">
       <div class="eyebrow">Pinoy Super Liga</div>
       <h1>No team? <span>No problem.</span></h1>
-      <p>Register as a free agent and we'll share your player profile with team captains who are looking to fill their roster. It's free and takes about two minutes.</p>
-      <span class="tag">FREE AGENT SIGN-UP OPEN</span>
+      <p>Captains: browse available players below and contact them directly. Players: add yourself to the board in about two minutes. It's free.</p>
+      <div class="button-row">
+        <a href="#board" class="btn">Find Players</a>
+        <a href="#join" class="btn btn-outline">Join as a Free Agent</a>
+      </div>
     </div>
     <div class="hero-watermark">FA</div>
   </section>
 
-  <section class="section">
+  <!-- ============ FREE AGENT BOARD ============ -->
+  <section class="section section-alt" id="board">
+    <div class="container">
+      <div class="section-heading">
+        <div class="eyebrow">Free Agent Board</div>
+        <h2>Available <span>Players</span></h2>
+        <p>Newest players first. Reach out by email or Instagram to invite them to your team.</p>
+      </div>
+
+      <div class="fa-filters">
+        <div class="form-group">
+          <label for="filter-division">Division</label>
+          <select id="filter-division" class="search-select"><option value="">All divisions</option></select>
+        </div>
+        <div class="form-group">
+          <label for="filter-position">Position</label>
+          <select id="filter-position" class="search-select">
+            <option value="">All positions</option>
+            <option>Setter</option>
+            <option>Outside Hitter</option>
+            <option>Opposite</option>
+            <option>Middle Blocker</option>
+            <option>Libero / DS</option>
+          </select>
+        </div>
+        <p class="fa-count" id="fa-count" aria-live="polite">Loading players…</p>
+      </div>
+
+      <div class="fa-board" id="fa-board">
+        <div class="fa-skeleton"></div><div class="fa-skeleton"></div><div class="fa-skeleton"></div>
+      </div>
+      <p class="rule-note fa-board-note">Under-18 players aren't listed publicly. Contact PSL to be connected with junior players.</p>
+    </div>
+  </section>
+
+  <section class="section" id="join">
     <div class="container contact-grid">
 
       <!-- Left: how it works -->
@@ -72,8 +110,8 @@
           </div>
           <div class="timeline-item">
             <small>STEP 2</small>
-            <h3>We share it with captains</h3>
-            <p>Captains looking for players get your name, positions and level.</p>
+            <h3>Show up on the board</h3>
+            <p>Your profile appears on the board above right away.</p>
           </div>
           <div class="timeline-item">
             <small>STEP 3</small>
@@ -133,6 +171,9 @@
                 <!-- EDIT these to match your real divisions -->
                 <option>Men's Open</option>
                 <option>Women's Open</option>
+                <option>Mixed</option>
+                <option>Under-18</option>
+                <option>Any division</option>
               </select>
               <small class="field-msg"></small>
             </div>
@@ -198,12 +239,12 @@
 
           <label class="terms">
             <input type="checkbox" id="share" name="share">
-            <span>I agree that PSL may share my name, contact details and player profile with team captains looking for players. *</span>
+            <span>I agree to be listed on the public Free Agent Board (first name, last initial, player profile, email and Instagram; my phone number stays private) and that PSL may share my details with team captains. *</span>
           </label>
 
           <p class="form-error" id="fa-error" role="alert"></p>
           <button type="submit" class="btn btn-block" id="fa-btn">Register as a Free Agent</button>
-          <p class="form-note">Your details are only shared with PSL team captains.</p>
+          <p class="form-note">Want to be removed later? Email psl.volleyball.wpg@gmail.com.</p>
         </form>
       </div>
 
@@ -237,6 +278,6 @@
 </footer>
 
 <script src="site.js"></script>
-<script src="freeagents.js?v=1"></script>
+<script src="freeagents.js?v=2"></script>
 </body>
 </html>
