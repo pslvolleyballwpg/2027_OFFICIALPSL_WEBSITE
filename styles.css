@@ -694,3 +694,35 @@ a.team-card { display: block; color: inherit; }
 .notice a { overflow-wrap: anywhere; }
 @media (max-width: 800px) { #fa-card { order: -1; } }
 @media (max-width: 560px) { .fa-positions label { flex: 1 1 calc(50% - 6px); } }
+
+/* ---------- FREE AGENT BOARD ---------- */
+.fa-filters { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 22px; }
+.fa-filters .form-group { margin-bottom: 0; min-width: 200px; flex: 0 1 240px; }
+.fa-filters .search-select { min-height: 48px; }
+.fa-count { color: var(--muted); font-size: 13px; margin-left: auto; padding-bottom: 12px; }
+.fa-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 18px; }
+.fa-card { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.fa-card:hover { transform: none; }
+.fa-card.fa-new { border-color: var(--yellow); box-shadow: 0 0 0 1px var(--yellow); }
+.fa-card-top { display: flex; align-items: center; gap: 14px; }
+.fa-card .team-mark { margin: 0; flex: none; }
+.fa-card h3 { overflow-wrap: anywhere; }
+.fa-card .fa-division { margin-top: 2px; color: var(--yellow); font-size: 12px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.fa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.fa-chip { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 20px; border: 1px solid rgba(245,196,0,.45); color: #f3e3a0; }
+.fa-card .fa-facts { margin: 0; color: #e4e8ef; font-size: 13px; }
+.fa-card .fa-notes { margin: 0; color: var(--muted); font-size: 13px; font-style: italic; overflow-wrap: anywhere; }
+.fa-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: auto; }
+.fa-actions .btn.small { min-height: 38px; }
+.fa-copy { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 8px 4px; }
+.fa-copy:hover { color: var(--yellow); }
+.fa-joined { color: var(--muted); font-size: 11px; }
+.fa-empty { min-height: 200px; }
+.fa-board-note { margin-top: 18px; }
+.fa-skeleton { height: 230px; border-radius: 14px; background: linear-gradient(90deg, #141a25, #1c2431, #141a25); background-size: 200% 100%; animation: faShimmer 1.4s linear infinite; }
+@keyframes faShimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .fa-skeleton { animation: none; } }
+@media (max-width: 560px) {
+  .fa-filters .form-group { flex: 1 1 100%; }
+  .fa-count { margin-left: 0; padding-bottom: 0; }
+}
