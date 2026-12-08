@@ -436,7 +436,7 @@
     const rows = list.map(function (p) {
       const live = onBoard(p);
       const reason = live ? "" : p.status !== "Available" ? p.status : /under/i.test(p.division) ? "Under 18" : "No consent";
-      return '<tr data-fa-row="' + esc(p.row) + '">' +
+      return '<tr data-fa-id="' + esc(p.id) + '">' +
         '<td class="time">' + esc(fmtDate(p.joined)) + "</td>" +
         '<td style="text-align:left;white-space:normal"><strong>' + esc(p.first + " " + p.last) + "</strong>" +
           (p.notes ? '<br><small style="color:var(--muted)">' + esc(p.notes.length > 70 ? p.notes.slice(0, 70) + "…" : p.notes) + "</small>" : "") + "</td>" +
@@ -450,6 +450,7 @@
           (p.status === "Available"
             ? '<button class="btn small" type="button" data-fa-set="Hidden">Remove</button><button class="btn btn-outline small" type="button" data-fa-set="Placed">Placed</button>'
             : '<button class="btn btn-outline small" type="button" data-fa-set="Available">Put back</button>') +
+          '<button class="btn btn-outline small" type="button" data-fa-del>Delete</button>' +
         '</div><span class="row-msg" data-fa-msg></span></td></tr>';
     }).join("");
 
@@ -470,7 +471,7 @@
         all.filter(function (p) { return p.status === "Hidden"; }).length + "</strong> removed. Showing " + list.length + ", newest first.</p>" +
       (rows ? '<div class="table-scroll"><table><thead><tr><th>Joined</th><th>Player</th><th>Division</th><th>Positions</th><th>Contact</th><th>On board?</th><th>Status</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
         : '<p class="rule-note">' + (all.length ? "No players match your search." : "No free agents have registered yet.") + "</p>") +
-      '<p class="rule-note">Players appear on the public Free Agents page only when their status is Available, they agreed to be listed, and they are not in an under-18 division. Remove takes them off the board; Put back restores them. Nothing is deleted from the Google Sheet.</p>';
+      '<p class="rule-note">Players appear on the public Free Agents page only when their status is Available, they agreed to be listed, and they are not in an under-18 division. Remove takes them off the board; Put back restores them. Delete erases the player completely.</p>';
   }
 
   function render() {
@@ -518,13 +519,13 @@
     view.querySelectorAll("[data-fa-set]").forEach(function (b) {
       b.addEventListener("click", function () {
         const tr = b.closest("tr");
-        const p = (players || []).filter(function (x) { return String(x.row) === tr.dataset.faRow; })[0];
+        const p = (players || []).filter(function (x) { return String(x.id) === tr.dataset.faId; })[0];
         if (!p) return;
         const status = b.dataset.faSet;
         const msg = tr.querySelector("[data-fa-msg]");
         tr.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
         msg.className = "row-msg"; msg.textContent = "Saving...";
-        call("PUT", "api/freeagent-status", { row: p.row, email: p.email, status: status }).then(function () {
+        call("PUT", "api/freeagent-status", { id: p.id, status: status }).then(function () {
           p.status = status;
           say(status === "Hidden" ? p.first + " removed from the board." : status === "Placed" ? p.first + " marked as placed." : p.first + " is back on the board.");
           render();
@@ -532,6 +533,18 @@
           msg.className = "row-msg err"; msg.textContent = err.message;
           tr.querySelectorAll("button").forEach(function (x) { x.disabled = false; });
         });
+      });
+    });
+    view.querySelectorAll("[data-fa-del]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const tr = b.closest("tr");
+        const p = (players || []).filter(function (x) { return String(x.id) === tr.dataset.faId; })[0];
+        if (!p || !confirm("Delete " + p.first + " " + p.last + " completely? This can't be undone. (To just take them off the board, use Remove.)")) return;
+        call("DELETE", "api/freeagent?id=" + encodeURIComponent(p.id)).then(function (d) {
+          players = d.players || [];
+          say(p.first + " deleted.");
+          render();
+        }).catch(function (err) { say(err.message); });
       });
     });
   }
