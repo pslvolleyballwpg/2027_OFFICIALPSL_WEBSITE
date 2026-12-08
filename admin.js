@@ -323,12 +323,21 @@
   try { faKey = sessionStorage.getItem(FA_KEY); } catch (e) { /* private mode */ }
   let fa = null, faLoading = false, faFilter = "", faShow = "Active", faPicked = {}, faError = "";
 
+  // Same callback method as the public forms, so the browser doesn't block the reply.
   function faCall(body) {
-    return fetch(FA_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids a CORS preflight Apps Script can't answer
-      body: JSON.stringify(Object.assign({ form: "freeagent-admin", key: faKey }, body))
-    }).then(function (r) { return r.json(); }).then(function (d) {
+    return new Promise(function (resolve, reject) {
+      const cb = "pslFaAdmin" + Date.now() + Math.random().toString(36).slice(2, 8);
+      const tag = document.createElement("script");
+      const timer = setTimeout(function () { done(); reject(new Error("Failed to fetch")); }, 20000);
+      function done() { clearTimeout(timer); delete window[cb]; tag.remove(); }
+      window[cb] = function (d) { done(); resolve(d); };
+      tag.onerror = function () { done(); reject(new Error("Failed to fetch")); };
+      const params = Object.assign({ form: "freeagent-admin", key: faKey }, body, { callback: cb, t: Date.now() });
+      if (Array.isArray(params.emails)) params.emails = params.emails.join(",");
+      tag.src = FA_URL + "?" + new URLSearchParams(params);
+      document.body.appendChild(tag);
+    }).then(function (d) {
+      if (d && d.status === "ready") throw new Error("The Google script hasn't been updated yet. In Apps Script, deploy a new version.");
       if (d.error === "wrong key") {
         faKey = null; try { sessionStorage.removeItem(FA_KEY); } catch (e) { /* ignore */ }
         throw new Error("wrong key");
