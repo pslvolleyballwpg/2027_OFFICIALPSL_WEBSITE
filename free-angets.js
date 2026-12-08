@@ -5,7 +5,7 @@
    ===================================================== */
 (function () {
 // ▼ Paste your existing PSL Apps Script web app URL here (the same /exec URL your other forms use)
-const SCRIPT_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyRrEHXg-X1zAGmIIgAZoLveWwschBuxIoGb_YQYvKD0-jQpgx-WUfbgSvWJd9DM38zEw/exec';
 
 const POS = ['Setter', 'Outside Hitter', 'Opposite Hitter', 'Middle Blocker', 'Libero', 'Defensive Specialist'];
 const $ = id => document.getElementById(id);
