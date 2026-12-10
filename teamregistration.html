@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSL 2027 Hilaga Series registration</title>
+<link rel="icon" href="PSL%20LOGO.webp"><link rel="stylesheet" href="styles.css">
+<meta name="claude:search" content="A two-step team registration form for the Pinoy Super Liga 2027 Hilaga Series volleyball league. Captains enter team and captain details, then a roster of 6 to 12 players with positions, accept the league terms, and see a welcome confirmation screen. Dark sports-league style with yellow accents, bold uppercase headings and the PSL Winnipeg Hilaga Series 2027 logo.">
+</head>
+<body class="reg-page">
+
+<header><div class="container navbar">
+  <span class="logo"><img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">PINOY SUPER LIGA</span>
+  <span class="navtag">Team registration</span>
+</div></header>
+
+<section class="hero compact"><div class="container">
+  <div class="hero-text">
+  <p class="eyebrow">Hilaga Series · Winnipeg</p>
+  <h1>PSL 2027 <span>Hilaga Series</span><br>Registration</h1>
+  <p>Register your team in two quick steps: team and captain details, then your roster.</p>
+  <div class="stats">
+    <div class="stat"><strong>$1,600*</strong><span>Early bird</span></div>
+    <div class="stat"><strong>$1,750*</strong><span>Regular</span></div>
+    <div class="stat"><strong>Jan 30, 2027</strong><span>Deadline</span></div>
+    <div class="stat"><strong>6–12</strong><span>Players</span></div>
+  </div>
+  </div>
+  <div class="hero-badge"><img src="logo.png" alt="PSL Winnipeg Hilaga Series 2027 logo" width="640" height="640"></div>
+</div><div class="hero-watermark">PSL</div></section>
+
+<main class="reg-main"><div class="container">
+<div class="form-card narrow" id="card">
+<ol class="reg-track" id="track">
+  <li class="on">1 · Team &amp; captain</li>
+  <li>2 · Roster &amp; terms</li>
+  <li>3 · Confirmed</li>
+</ol>
+
+<form id="f" novalidate>
+<!-- STEP 1 -->
+<section id="s1">
+  <h2>Team &amp; <span>captain</span></h2>
+  <p class="form-intro">Tell us who you are. All league updates go to the captain's email.</p>
+  <p class="form-section-title">Team</p>
+  <div class="form-group"><label for="team">Team name <span class="req">*</span></label><input id="team" type="text" autocomplete="organization"><span class="field-msg"></span></div>
+  <div class="form-group"><label for="division">Team division <span class="req">*</span></label>
+    <select id="division"><option value="">Select a division</option><option>Men's Open</option><option>Women's Open</option></select><span class="field-msg"></span></div>
+  <p class="form-section-title">Team captain</p>
+  <div class="form-row">
+    <div class="form-group"><label for="cfirst">First name <span class="req">*</span></label><input id="cfirst" type="text" autocomplete="given-name"><span class="field-msg"></span></div>
+    <div class="form-group"><label for="clast">Last name <span class="req">*</span></label><input id="clast" type="text" autocomplete="family-name"><span class="field-msg"></span></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label for="email">Email <span class="req">*</span></label><input id="email" type="email" autocomplete="email"><span class="field-msg"></span></div>
+    <div class="form-group"><label for="email2">Confirm email <span class="req">*</span></label><input id="email2" type="email" autocomplete="off"><span class="field-msg"></span></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label for="phone">Phone number <span class="req">*</span></label><input id="phone" type="tel" autocomplete="tel" placeholder="204-555-0123"><span class="field-msg"></span></div>
+    <div class="form-group"><label for="cpos">Captain's position</label><select id="cpos"></select></div>
+  </div>
+  <div class="button-row"><span class="form-note"><span class="req">*</span> Required</span><button type="button" class="btn" id="next">Next: roster →</button></div>
+</section>
+
+<!-- STEP 2 -->
+<section id="s2" hidden>
+  <h2>Team <span>roster</span></h2>
+  <p class="form-intro">Add at least 6 players, up to 12 on the final roster. Your captain is player 1.</p>
+  <p class="form-section-title">Players</p>
+  <div id="roster"></div>
+  <button type="button" class="btn btn-outline roster-add" id="add">+ Add player</button>
+  <p class="roster-count" id="count" aria-live="polite"></p>
+  <span class="field-msg" id="rmsg"></span>
+
+  <p class="form-section-title" style="margin-top:30px">PSL terms and conditions</p>
+  <div class="terms-box" tabindex="0">
+    <ul class="check-list">
+      <li>Registration fee is $1,600* (early bird) or $1,750* (regular) per team.</li>
+      <li>A 50% registration deposit is required to secure your team's spot.</li>
+      <li class="key">All registration fees and deposits are non-refundable.</li>
+      <li>Registration deadline is January 30, 2027.</li>
+      <li>A maximum of 2 non-Filipino players are allowed on the court and on the roster.</li>
+      <li>Final rosters are limited to 12 players.</li>
+      <li>The captain confirms they are authorized to register this team and agrees to be contacted by PSL about the Hilaga Series.</li>
+      <li>All players agree to follow PSL rules, respect officials, opponents and venues, and accept the league's decisions on scheduling and conduct.</li>
+      <li>Participation is at each player's own risk. Submitted details are used only for PSL league communication.</li>
+    </ul>
+  </div>
+  <label class="terms"><input type="checkbox" id="agree"><span>I have read and agree to the PSL terms and conditions on behalf of my team, and understand registration fees are non-refundable. <span class="req">*</span></span></label>
+  <span class="field-msg" id="amsg"></span>
+
+  <div class="hp-field" aria-hidden="true"><label for="hp">Website</label><input id="hp" type="text" tabindex="-1" autocomplete="off"></div>
+  <span class="field-msg" id="smsg" role="alert"></span>
+  <div class="button-row" style="margin-top:26px"><button type="button" class="btn btn-outline" id="back">← Back</button><button type="submit" class="btn" id="submit">Submit registration</button></div>
+</section>
+</form>
+
+<!-- CONFIRMED -->
+<section id="s3" class="prereg-success" hidden>
+  <div class="prereg-check" aria-hidden="true">✓</div>
+  <p class="eyebrow">Registration submitted</p>
+  <h2>Welcome to the <span>PSL Hilaga Series!</span></h2>
+  <p class="form-intro" id="welcome"></p>
+  <div class="ref-code" id="ref"></div>
+  <div class="prereg-summary" id="sum"></div>
+  <div class="table-scroll"><table><thead><tr><th>#</th><th>Player</th><th>Position</th></tr></thead><tbody id="sumtb"></tbody></table></div>
+  <p class="form-section-title" style="text-align:left">What happens next</p>
+  <div class="timeline">
+    <div class="timeline-item"><small>Step 1</small><p><b>Pay your 50% deposit</b> to secure your team's spot. Fees are non-refundable.</p><div class="pay-box"><small>E-transfer payment to</small><strong>psl.volleyball@hotmail.com</strong><span>Put your team name and registration number in the e-transfer message.</span></div></div>
+    <div class="timeline-item"><small>Step 2</small><p><b>Watch the captain's email</b> for the full packet, schedule and payment details.</p></div>
+    <div class="timeline-item"><small>Questions?</small><p>Email <b>psl.volleyball.wpg@gmail.com</b> or message <b>@psl.pinoysuperliga</b> on Instagram.</p></div>
+  </div>
+  <div class="button-row"><button type="button" class="btn btn-outline" id="copy">Copy summary</button><button type="button" class="btn" id="again">Register another team</button></div>
+  <p class="form-note" id="copied" aria-live="polite" style="margin-top:12px"></p>
+</section>
+</div>
+</div></main>
+
+<footer><div class="container footer-content">
+  <div class="footer-brand-block"><img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo"><div><div class="footer-brand">PINOY SUPER <span>LIGA</span></div><p>Winnipeg, Manitoba · Est. 2017</p></div></div>
+  <p>psl.volleyball.wpg@gmail.com · @psl.pinoysuperliga</p>
+</div></footer>
+
+<script>
+{
+const POS=["Setter","Outside Hitter","Opposite Hitter","Middle Blocker","Libero","Defensive Specialist","Utility"];
+const MIN=6,MAX=12,$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const opts=sel=>'<option value="">Select position</option>'+POS.map(p=>`<option${p===sel?' selected':''}>${p}</option>`).join('');
+$("cpos").innerHTML=opts("");
+let players=Array.from({length:MIN},()=>({f:"",l:"",p:""}));
+const KEY="psl-hilaga-draft";
+
+function setErr(el,txt){const g=el.closest(".form-group");g.classList.toggle("invalid",!!txt);const m=g.querySelector(".field-msg");if(m)m.textContent=txt||"";return !txt}
+const emailOk=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+
+function syncCaptain(){players[0].f=$("cfirst").value.trim();players[0].l=$("clast").value.trim();if($("cpos").value)players[0].p=$("cpos").value}
+
+function render(){
+  $("roster").innerHTML=players.map((p,i)=>`<div class="prow" data-i="${i}">
+    <div class="prow-num">${String(i+1).padStart(2,"0")}</div>
+    <div class="form-group"><label for="pf${i}">First name${i===0?'<span class="tag">CAPTAIN</span>':''}</label><input id="pf${i}" type="text" data-k="f" value="${esc(p.f)}" autocomplete="off"></div>
+    <div class="form-group"><label for="pl${i}">Last name</label><input id="pl${i}" type="text" data-k="l" value="${esc(p.l)}" autocomplete="off"></div>
+    <div class="form-group"><label for="pp${i}">Position</label><select id="pp${i}" data-k="p">${opts(p.p)}</select></div>
+    <button type="button" class="prow-del" aria-label="Remove player ${i+1}" ${i===0||players.length<=MIN?'disabled':''}>×</button></div>`).join('');
+  $("add").disabled=players.length>=MAX;
+  $("add").textContent=players.length>=MAX?"Roster full (12 players)":"+ Add player";
+  $("count").innerHTML=`<strong>${players.length}</strong> of ${MAX} roster spots · minimum ${MIN}`;
+}
+
+function upd(e){const row=e.target.closest(".prow");if(!row||!e.target.dataset.k)return;players[+row.dataset.i][e.target.dataset.k]=e.target.value;e.target.closest(".form-group").classList.remove("invalid");save()}
+$("roster").addEventListener("input",upd);$("roster").addEventListener("change",upd);
+$("roster").addEventListener("click",e=>{if(!e.target.classList.contains("prow-del"))return;players.splice(+e.target.closest(".prow").dataset.i,1);render();save()});
+$("add").addEventListener("click",()=>{if(players.length<MAX){players.push({f:"",l:"",p:""});render();$("pf"+(players.length-1)).focus();save()}});
+
+function step(n){
+  ["s1","s2","s3"].forEach((s,i)=>$(s).hidden=i!==n-1);
+  [...$("track").children].forEach((li,i)=>{li.className=i+1<n?"done":i+1===n?"on":""});
+  $("card").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function check1(){
+  let ok=true,first=null;
+  const flag=(id,msg)=>{if(!setErr($(id),msg)){ok=false;first=first||$(id)}};
+  const v=id=>$(id).value.trim();
+  flag("team",v("team")?"":"Enter your team name.");
+  flag("division",v("division")?"":"Choose a division.");
+  flag("cfirst",v("cfirst")?"":"Enter the captain's first name.");
+  flag("clast",v("clast")?"":"Enter the captain's last name.");
+  const e1=v("email"),e2=v("email2");
+  flag("email",!e1?"Enter the captain's email.":!emailOk(e1)?"That email doesn't look right.":"");
+  flag("email2",!e2?"Confirm the email.":e1.toLowerCase()!==e2.toLowerCase()?"Emails don't match.":"");
+  flag("phone",$("phone").value.replace(/\D/g,"").length<10?"Enter a 10-digit phone number.":"");
+  if(first)first.focus();
+  return ok;
+}
+$("next").addEventListener("click",()=>{if(!check1())return;syncCaptain();render();save();step(2)});
+$("back").addEventListener("click",()=>step(1));
+
+function check2(){
+  let ok=true,first=null;
+  players.forEach((p,i)=>{
+    const blank=!p.f.trim()&&!p.l.trim()&&!p.p;
+    ["f","l","p"].forEach(k=>{const el=$((k==="f"?"pf":k==="l"?"pl":"pp")+i);const bad=(i<MIN||!blank)&&!String(p[k]).trim();el.closest(".form-group").classList.toggle("invalid",bad);if(bad){ok=false;first=first||el}});
+  });
+  $("rmsg").textContent=ok?"":`Complete the first name, last name and position for every player (at least ${MIN}). Remove empty extra rows.`;
+  const ag=$("agree").checked;$("amsg").textContent=ag?"":"You must agree to the PSL terms to register.";
+  if(!ag)ok=false;
+  if(first)first.focus();else if(!ag)$("agree").focus();
+  return ok;
+}
+
+// Sends the registration to the PSL server (server.js -> POST api/team-registration).
+// The admin page reads it back in the "Team Registrations" tab.
+const API_URL="api/team-registration";
+let sending=false;
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();if(sending||!check2())return;
+  const list=players.filter(p=>p.f.trim()||p.l.trim()).map(p=>({first:p.f.trim(),last:p.l.trim(),position:p.p}));
+  const payload={
+    team:$("team").value.trim(),division:$("division").value,
+    captain:{first:$("cfirst").value.trim(),last:$("clast").value.trim(),email:$("email").value.trim(),phone:$("phone").value.trim(),position:$("cpos").value},
+    players:list,agreedToTerms:true,website:$("hp").value
+  };
+  const btn=$("submit");sending=true;btn.disabled=true;btn.textContent="Submitting...";$("smsg").textContent="";
+  let out;
+  try{
+    const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    out=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(out.error||"Something went wrong. Please try again.");
+  }catch(err){
+    $("smsg").textContent=err.message==="Failed to fetch"||err instanceof TypeError?"We couldn't reach the PSL server. Check your connection and try again. Your answers are still here.":err.message;
+    sending=false;btn.disabled=false;btn.textContent="Submit registration";return;
+  }
+  sending=false;btn.disabled=false;btn.textContent="Submit registration";
+  players=list.map(p=>({f:p.first,l:p.last,p:p.position}));
+  const d={team:payload.team,div:payload.division,cap:payload.captain.first+" "+payload.captain.last,email:payload.captain.email,phone:payload.captain.phone};
+  const ref=out.ref||"";
+  $("welcome").innerHTML=`Thank you, <strong>${esc(payload.captain.first)}</strong>! <strong>${esc(d.team)}</strong> is registered for the <strong>${esc(d.div)}</strong> division of the PSL 2027 Hilaga Series. Maligayang pagdating sa PSL!`;
+  $("ref").textContent=ref;$("ref").hidden=!ref;
+  const rows=[["Team",d.team],["Division",d.div],["Captain",d.cap],["Email",d.email],["Phone",d.phone],["Players",String(players.length)]];
+  $("sum").innerHTML=rows.map(([k,v])=>`<div class="detail-box"><small>${k}</small><strong>${esc(v)}</strong></div>`).join('');
+  $("sumtb").innerHTML=players.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.f+" "+p.l)}${i===0?'<span class="tag">C</span>':''}</td><td>${esc(p.p)}</td></tr>`).join('');
+  window._summary=`PSL 2027 Hilaga Series registration ${ref}\n`+rows.map(([k,v])=>`${k}: ${v}`).join("\n")+"\n\nRoster:\n"+players.map((p,i)=>`${i+1}. ${p.f} ${p.l} (${p.p})`).join("\n")+"\n\nAgreed to PSL terms and conditions (fees non-refundable): yes\nE-transfer payment to: psl.volleyball@hotmail.com";
+  try{localStorage.removeItem(KEY)}catch(_){}
+  step(3);
+});
+
+$("copy").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(window._summary||"");$("copied").textContent="Summary copied."}catch(_){$("copied").textContent="Couldn't copy. Select the summary above instead."}});
+$("again").addEventListener("click",()=>{$("f").reset();players=Array.from({length:MIN},()=>({f:"",l:"",p:""}));$("cpos").innerHTML=opts("");render();step(1)});
+
+const FIELDS=["team","division","cfirst","clast","email","email2","phone","cpos"];
+function save(){try{const o={players};FIELDS.forEach(k=>o[k]=$(k).value);localStorage.setItem(KEY,JSON.stringify(o))}catch(_){}}
+FIELDS.forEach(k=>$(k).addEventListener("input",()=>{const g=$(k).closest(".form-group");g.classList.remove("invalid");const m=g.querySelector(".field-msg");if(m)m.textContent="";save()}));
+$("agree").addEventListener("change",()=>{if($("agree").checked)$("amsg").textContent=""});
+try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(o){FIELDS.forEach(k=>{if(o[k]!=null)$(k).value=o[k]});if(Array.isArray(o.players)&&o.players.length>=MIN)players=o.players.slice(0,MAX).map(p=>({f:String(p.f||""),l:String(p.l||""),p:String(p.p||"")}))}}catch(_){}
+render();
+}
+</script>
+</body>
+</html>
