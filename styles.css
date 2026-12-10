@@ -764,9 +764,10 @@ a.team-card { display: block; color: inherit; }
   gap: 40px; align-items: center;
 }
 .reg-page .hero p { margin-bottom: 0; }
-.reg-page .hero-badge {
-  background: #fff; border-radius: 18px; padding: 14px;
-  box-shadow: 0 18px 35px rgba(0,0,0,.45); border-bottom: 4px solid var(--yellow);
+.reg-page .hero-badge { background: transparent; padding: 0; border: 0; box-shadow: none; }
+.reg-page .hero-badge img {
+  display: block; width: 100%; height: auto; background: transparent;
+  filter: drop-shadow(0 0 1px rgba(255,255,255,.75)) drop-shadow(0 0 2px rgba(255,255,255,.35)) drop-shadow(0 18px 30px rgba(0,0,0,.45));
 }
 .reg-page .hero-badge img { display: block; width: 100%; height: auto; }
 .reg-page .stats {
