@@ -125,6 +125,24 @@ try {
   if (Array.isArray(savedFA)) state.freeagents = savedFA;
 } catch (e) { /* first run */ }
 const FA_STATUSES = ["Available", "Placed", "Hidden"];
+
+// ---------- Hilaga Series team registrations (added) ----------
+// Saved in the same scores.json. PRIVATE: only admins can see them (Admin > Team Registrations).
+state.teamregs = [];
+try {
+  const savedTR = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")).teamregs;
+  if (Array.isArray(savedTR)) state.teamregs = savedTR;
+} catch (e) { /* first run */ }
+const TR_STATUSES = ["New", "Deposit paid", "Paid in full", "Withdrawn"];
+const TR_DIVISIONS = ["Men's Open", "Women's Open"];
+const TR_POSITIONS = ["Setter", "Outside Hitter", "Opposite Hitter", "Middle Blocker", "Libero", "Defensive Specialist", "Utility"];
+const TR_MIN = 6, TR_MAX = 12;
+function newTeamRef() {
+  let ref;
+  do { ref = "PSL27-" + crypto.randomBytes(4).toString("hex").slice(0, 5).toUpperCase(); }
+  while (state.teamregs.some(t => t.ref === ref));
+  return ref;
+}
 // What the public board may show: first name, last initial, profile, email and Instagram. Never phone.
 function publicFreeAgents() {
   return state.freeagents
@@ -306,6 +324,58 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
 
+  // ---------- Hilaga Series team registration (added): public ----------
+  // A captain registers a whole team (team, division, captain, 6-12 players, terms).
+  if (route === "POST /api/team-registration") {
+    const body = await readJson(req);
+    if (body.website) return send(res, 200, { ok: true }); // bot filled the hidden spam trap: pretend success, save nothing
+    if (regLimited(clientIp(req))) return send(res, 429, { error: "Too many registrations from this device. Please try again later." });
+    const clean = (v, max) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, max);
+    const c = body.captain || {};
+    const t = {
+      team: clean(body.team, 50),
+      division: clean(body.division, 30),
+      captain: {
+        first: clean(c.first, 30), last: clean(c.last, 30),
+        email: clean(c.email, 100).toLowerCase(), phone: clean(c.phone, 30),
+        position: TR_POSITIONS.indexOf(c.position) !== -1 ? c.position : ""
+      }
+    };
+    if (!t.team) return send(res, 400, { error: "Please enter your team name." });
+    if (TR_DIVISIONS.indexOf(t.division) === -1) return send(res, 400, { error: "Please choose a division." });
+    if (!t.captain.first || !t.captain.last) return send(res, 400, { error: "Please enter the captain's first and last name." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t.captain.email)) return send(res, 400, { error: "Please enter a valid captain email address." });
+    if (t.captain.phone.replace(/\D/g, "").length < 10) return send(res, 400, { error: "Please enter a valid captain phone number." });
+    if (!Array.isArray(body.players)) return send(res, 400, { error: "Please add your roster." });
+    const players = [];
+    for (const p of body.players.slice(0, TR_MAX + 5)) {
+      const first = clean(p && p.first, 30), last = clean(p && p.last, 30);
+      if (!first && !last) continue; // skip empty rows
+      if (!first || !last) return send(res, 400, { error: "Every player needs a first and last name." });
+      if (TR_POSITIONS.indexOf(p.position) === -1) return send(res, 400, { error: first + " " + last + ": please choose a position." });
+      players.push({ first: first, last: last, position: p.position });
+    }
+    if (players.length < TR_MIN) return send(res, 400, { error: "Your roster needs at least " + TR_MIN + " players." });
+    if (players.length > TR_MAX) return send(res, 400, { error: "Final rosters are limited to " + TR_MAX + " players." });
+    if (body.agreedToTerms !== true) return send(res, 400, { error: "Please agree to the PSL terms and conditions." });
+    if (state.teamregs.some(x => x.status !== "Withdrawn" && x.division === t.division && x.team.toLowerCase() === t.team.toLowerCase())) {
+      return send(res, 409, { error: "A team named " + t.team + " is already registered in " + t.division + ". Contact PSL if this is your team." });
+    }
+    const record = Object.assign({
+      id: crypto.randomBytes(6).toString("hex"),
+      ref: newTeamRef(),
+      time: Date.now(),
+      players: players,
+      agreedToTerms: true,
+      agreedAt: new Date().toISOString().replace("T", " ").slice(0, 16) + " UTC",
+      status: "New"
+    }, t);
+    state.teamregs.unshift(record);
+    if (state.teamregs.length > 2000) state.teamregs.length = 2000;
+    save();
+    return send(res, 200, { ok: true, ref: record.ref });
+  }
+
   // everything below needs the admin token
   if (!isAdmin(req)) return send(res, 401, { error: "Please log in again." });
 
@@ -406,6 +476,28 @@ async function api(req, res, url) {
     if (state.freeagents.length === before) return send(res, 404, { error: "Player not found. Press Refresh." });
     save();
     return send(res, 200, { players: adminFreeAgents() });
+  }
+
+  // ---------- Hilaga Series team registrations (added): admin only ----------
+  if (route === "GET /api/team-registrations") return send(res, 200, { registrations: state.teamregs });
+
+  if (route === "PUT /api/team-registration-status") {
+    const body = await readJson(req);
+    if (TR_STATUSES.indexOf(body.status) === -1) return send(res, 400, { error: "Unknown status." });
+    const t = state.teamregs.find(x => x.id === body.id);
+    if (!t) return send(res, 404, { error: "Team not found. Press Refresh." });
+    t.status = body.status;
+    save();
+    return send(res, 200, { ok: true, status: t.status });
+  }
+
+  if (route === "DELETE /api/team-registration") {
+    const id = url.searchParams.get("id");
+    const before = state.teamregs.length;
+    state.teamregs = state.teamregs.filter(x => x.id !== id);
+    if (state.teamregs.length === before) return send(res, 404, { error: "Team not found. Press Refresh." });
+    save();
+    return send(res, 200, { registrations: state.teamregs });
   }
 
   return send(res, 404, { error: "Not found." });
