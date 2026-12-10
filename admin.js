@@ -560,3 +560,206 @@
     render();
   }, true);
 })();
+
+/* =====================================================
+   TEAM REGISTRATIONS TAB (added)  -  Hilaga Series team sign-ups.
+   Paste this at the END of admin.js. It works like the Free Agents tab:
+   it uses your normal admin login and does not change anything above.
+   Needs this button with your other tabs in admin.html:
+     <button class="tab" type="button" data-tab="teamregs">Team Registrations</button>
+   ===================================================== */
+(function () {
+  const tabBtn = document.querySelector('#adminTabs .tab[data-tab="teamregs"]');
+  const view = document.getElementById("adminView");
+  const toastEl = document.getElementById("adminToast");
+  if (!tabBtn || !view) return;
+
+  const STATUSES = ["New", "Deposit paid", "Paid in full", "Withdrawn"];
+  let teams = null, loading = false, loadError = "";
+  let q = "", fStatus = "", fDiv = "";
+
+  function adminToken() {
+    try { return sessionStorage.getItem("pslAdminToken") || ""; } catch (e) { return ""; }
+  }
+  const esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  function say(msg) {
+    toastEl.textContent = msg; toastEl.classList.add("show");
+    clearTimeout(say.t); say.t = setTimeout(function () { toastEl.classList.remove("show"); }, 2600);
+  }
+  function isOpen() { return tabBtn.classList.contains("active"); }
+
+  function call(method, url, body) {
+    const token = adminToken();
+    return fetch(url, {
+      method: method,
+      headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}),
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (r.status === 401) throw new Error("Your session ended. Log out and log in again.");
+        if (!r.ok) throw new Error(data.error || "Something went wrong.");
+        return data;
+      });
+    }, function () {
+      throw new Error("Cannot reach the PSL server. Try again.");
+    });
+  }
+
+  function load() {
+    if (loading) return;
+    loading = true; loadError = "";
+    call("GET", "api/team-registrations").then(function (out) {
+      teams = out.registrations || [];
+    }).catch(function (err) {
+      loadError = err.message;
+    }).then(function () {
+      loading = false;
+      if (isOpen()) render();
+    });
+  }
+
+  function fmtDate(iso) {
+    const d = new Date(iso);
+    return iso && !isNaN(d) ? d.toLocaleString("en-CA", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "-";
+  }
+  function capName(t) { return ((t.captain && t.captain.first) || "") + " " + ((t.captain && t.captain.last) || ""); }
+  function shown() {
+    const s = q.toLowerCase();
+    return (teams || []).filter(function (t) {
+      const c = t.captain || {};
+      const hay = [t.team, t.ref, c.first, c.last, c.email, c.phone].concat((t.players || []).map(function (p) { return p.first + " " + p.last; })).join(" ").toLowerCase();
+      return (!fStatus || (t.status || "New") === fStatus) && (!fDiv || t.division === fDiv) && (!s || hay.indexOf(s) !== -1);
+    });
+  }
+
+  function listView() {
+    const all = teams || [];
+    const list = shown();
+    const count = function (st) { return all.filter(function (t) { return (t.status || "New") === st; }).length; };
+    const rows = list.map(function (t) {
+      const c = t.captain || {};
+      const pl = t.players || [];
+      const st = t.status || "New";
+      return '<tr data-tr-id="' + esc(t.id) + '">' +
+        '<td class="time">' + esc(fmtDate(t.time)) + '<small>' + esc(t.ref) + "</small></td>" +
+        "<td><strong>" + esc(t.team) + "</strong><small>" + esc(t.division) + "</small></td>" +
+        "<td>" + esc(capName(t)) + (c.position ? "<small>" + esc(c.position) + "</small>" : "") + "</td>" +
+        '<td><a class="yellow" href="mailto:' + esc(c.email) + '">' + esc(c.email) + "</a><small>" + esc(c.phone) + "</small></td>" +
+        "<td><details><summary>" + pl.length + " players</summary><ol>" +
+          pl.map(function (p) { return "<li>" + esc(p.first + " " + p.last) + ' <span style="color:var(--muted)">&middot; ' + esc(p.position) + "</span></li>"; }).join("") +
+        "</ol></details></td>" +
+        "<td>" + (t.agreedToTerms ? '<span class="badge done">Agreed</span>' : '<span class="badge stale">No</span>') + "</td>" +
+        '<td><select class="search-select" data-tr-status aria-label="Payment status for ' + esc(t.team) + '">' +
+          STATUSES.map(function (s) { return "<option" + (s === st ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select>" +
+          '<span class="row-msg" data-tr-msg></span></td>' +
+        '<td><button class="btn btn-outline small" type="button" data-tr-del>Delete</button></td></tr>';
+    }).join("");
+
+    return '<div class="fa-filters fa-admin-filters">' +
+        '<div class="form-group"><label for="trSearch">Search</label><input id="trSearch" class="search-select" placeholder="Team, captain, player, email..." value="' + esc(q) + '"></div>' +
+        '<div class="form-group"><label for="trStatus">Payment status</label><select id="trStatus" class="search-select"><option value="">All statuses</option>' +
+          STATUSES.map(function (s) { return "<option" + (s === fStatus ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select></div>" +
+        '<div class="form-group"><label for="trDiv">Division</label><select id="trDiv" class="search-select"><option value="">All divisions</option>' +
+          ["Men's Open", "Women's Open"].map(function (d) { return "<option" + (d === fDiv ? " selected" : "") + ">" + esc(d) + "</option>"; }).join("") + "</select></div>" +
+      "</div>" +
+      '<div class="button-row" style="margin-bottom:16px">' +
+        '<button class="btn small" id="trCsv" type="button">Download spreadsheet (CSV)</button>' +
+        '<button class="btn btn-outline small" id="trReload" type="button">Refresh</button>' +
+      "</div>" +
+      '<p class="progress"><strong>' + all.length + "</strong> teams registered &middot; <strong>" + count("New") + "</strong> waiting on deposit &middot; <strong>" +
+        count("Deposit paid") + "</strong> deposit paid &middot; <strong>" + count("Paid in full") + "</strong> paid in full &middot; <strong>" +
+        count("Withdrawn") + "</strong> withdrawn. Showing " + list.length + ", newest first.</p>" +
+      (rows ? '<div class="table-scroll"><table class="tr-admin-table"><thead><tr><th>Registered</th><th>Team</th><th>Captain</th><th>Contact</th><th>Roster</th><th>Terms</th><th>Payment</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div>"
+        : '<p class="rule-note">' + (all.length ? "No teams match your search." : "No teams have registered yet.") + "</p>") +
+      '<p class="rule-note">Change Payment when a team\'s e-transfer arrives (psl.volleyball@hotmail.com). The spreadsheet has one row per player with their team details, so it sorts and filters easily. Delete erases the team\'s registration completely.</p>';
+  }
+
+  function render() {
+    if (!isOpen()) return;
+    const y = window.scrollY;
+    if (!adminToken()) { view.innerHTML = '<p class="progress">Please log in to the admin page first.</p>'; return; }
+    if (teams === null) {
+      view.innerHTML = loadError
+        ? '<p class="progress">' + esc(loadError) + '</p><button class="btn btn-outline small" id="trReload" type="button">Try again</button>'
+        : '<p class="progress">Loading team registrations...</p>';
+      const r = document.getElementById("trReload");
+      if (r) r.addEventListener("click", function () { loadError = ""; render(); load(); });
+      if (!loadError) load();
+      return;
+    }
+    view.innerHTML = listView();
+    wireList();
+    window.scrollTo(0, y);
+  }
+
+  function downloadCsv() {
+    const cols = ["Registered", "Ref", "Team", "Division", "Payment status", "Captain first", "Captain last", "Captain email", "Captain phone",
+      "Player #", "Player first", "Player last", "Position", "Agreed to terms"];
+    const cell = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const lines = [cols.map(cell).join(",")];
+    shown().forEach(function (t) {
+      const c = t.captain || {};
+      (t.players || []).forEach(function (p, i) {
+        lines.push([new Date(t.time).toLocaleString("en-CA"), t.ref, t.team, t.division, t.status || "New", c.first, c.last, c.email, c.phone,
+          i + 1, p.first, p.last, p.position, t.agreedToTerms ? "Yes" : "No"].map(cell).join(","));
+      });
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = "PSL-team-registrations-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  function wireList() {
+    const search = document.getElementById("trSearch");
+    search.addEventListener("input", function () {
+      q = search.value; render();
+      const s2 = document.getElementById("trSearch"); s2.focus(); s2.setSelectionRange(s2.value.length, s2.value.length);
+    });
+    document.getElementById("trStatus").addEventListener("change", function (e) { fStatus = e.target.value; render(); });
+    document.getElementById("trDiv").addEventListener("change", function (e) { fDiv = e.target.value; render(); });
+    document.getElementById("trReload").addEventListener("click", function () { teams = null; render(); });
+    document.getElementById("trCsv").addEventListener("click", downloadCsv);
+
+    view.querySelectorAll("[data-tr-status]").forEach(function (sel) {
+      sel.addEventListener("change", function () {
+        const tr = sel.closest("tr");
+        const t = (teams || []).filter(function (x) { return String(x.id) === tr.dataset.trId; })[0];
+        if (!t) return;
+        const msg = tr.querySelector("[data-tr-msg]");
+        const prev = t.status || "New";
+        sel.disabled = true; msg.className = "row-msg"; msg.textContent = "Saving...";
+        call("PUT", "api/team-registration-status", { id: t.id, status: sel.value }).then(function () {
+          t.status = sel.value; say(t.team + ": " + sel.value + "."); render();
+        }).catch(function (err) {
+          sel.value = prev; sel.disabled = false; msg.className = "row-msg err"; msg.textContent = err.message;
+        });
+      });
+    });
+    view.querySelectorAll("[data-tr-del]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        const tr = b.closest("tr");
+        const t = (teams || []).filter(function (x) { return String(x.id) === tr.dataset.trId; })[0];
+        if (!t || !confirm("Delete the registration for " + t.team + " completely? This can't be undone.")) return;
+        call("DELETE", "api/team-registration?id=" + encodeURIComponent(t.id)).then(function (d) {
+          teams = d.registrations || []; say(t.team + " deleted."); render();
+        }).catch(function (err) { say(err.message); });
+      });
+    });
+  }
+
+  // Open this tab ourselves so the existing tab code above is left untouched.
+  document.addEventListener("click", function (e) {
+    const b = e.target.closest && e.target.closest('#adminTabs .tab[data-tab="teamregs"]');
+    if (!b) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    document.querySelectorAll("#adminTabs .tab").forEach(function (x) { x.classList.toggle("active", x === b); });
+    render();
+  }, true);
+})();
