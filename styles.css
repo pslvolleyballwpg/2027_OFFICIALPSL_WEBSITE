@@ -739,3 +739,148 @@ a.team-card { display: block; color: inherit; }
 .fa-admin-table .row-actions { justify-content: flex-start; }
 .fa-admin-table .fa-none { text-align: center; color: var(--muted); padding: 30px; }
 @media (max-width: 800px) { .fa-admin-stats { grid-template-columns: 1fr 1fr; } .fa-admin-stats .stat { border-bottom: 1px solid var(--border); } }
+
+
+/* ---------- HILAGA SERIES TEAM REGISTRATION ----------
+   Add this to the end of style.css.
+   Every rule is scoped to <body class="reg-page">, so it
+   won't change any other page on the site.                */
+
+.reg-page .req { color: var(--yellow); }
+
+/* nav + footer logo (wide PSL logo, transparent) */
+.reg-page .logo img,
+.reg-page .footer-brand-block img {
+  width: auto; object-fit: contain; background: transparent;
+  filter: drop-shadow(0 0 1px rgba(255,255,255,.7)) drop-shadow(0 0 6px rgba(255,255,255,.18));
+}
+.reg-page .logo img { height: 52px; }
+.reg-page .footer-brand-block img { height: 60px; }
+
+/* hero with logo badge + fee stats */
+.reg-page .hero { padding: 70px 0 120px; }
+.reg-page .hero .container {
+  display: grid; grid-template-columns: minmax(0,1fr) clamp(220px, 28vw, 340px);
+  gap: 40px; align-items: center;
+}
+.reg-page .hero p { margin-bottom: 0; }
+.reg-page .hero-badge {
+  background: #fff; border-radius: 18px; padding: 14px;
+  box-shadow: 0 18px 35px rgba(0,0,0,.45); border-bottom: 4px solid var(--yellow);
+}
+.reg-page .hero-badge img { display: block; width: 100%; height: auto; }
+.reg-page .stats {
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  border: 1px solid var(--border); border-radius: var(--radius);
+  margin-top: 34px; max-width: 860px;
+}
+.reg-page .stat { padding: 22px 12px; }
+.reg-page .stat strong { white-space: nowrap; }
+
+/* form card overlapping the hero */
+.reg-main { padding: 0 0 85px; margin-top: -64px; position: relative; z-index: 3; }
+.reg-page .form-card { box-shadow: 0 24px 50px -24px rgba(0,0,0,.8); }
+#card { scroll-margin-top: calc(var(--nav-height) + 20px); } /* keeps the sticky nav off the form when steps change */
+.reg-page .form-card h2 { font-size: clamp(26px, 4vw, 34px); font-weight: 900; text-transform: uppercase; line-height: 1.08; }
+.reg-page .form-card h2 span { color: var(--yellow); }
+.reg-page .form-section-title { text-transform: uppercase; margin-top: 12px; }
+.reg-page .form-group input,
+.reg-page .form-group select { min-height: 48px; font-size: 16px; }
+.reg-page .field-msg { display: block; color: #ffb4b6; font-size: 12px; margin-top: 6px; }
+.reg-page .field-msg:empty { display: none; }
+.reg-page .button-row { justify-content: space-between; align-items: center; margin-top: 10px; }
+.reg-page .btn:disabled { opacity: .5; cursor: not-allowed; }
+.reg-page .btn:focus-visible { outline: 2px solid var(--yellow); outline-offset: 3px; }
+
+/* step tracker */
+.reg-track { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; list-style: none; margin-bottom: 28px; }
+.reg-track li {
+  color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: 1px;
+  text-transform: uppercase; border-top: 3px solid var(--border); padding-top: 10px;
+}
+.reg-track li.on { color: var(--white); border-color: var(--yellow); }
+.reg-track li.done { color: var(--yellow); border-color: var(--yellow); }
+
+/* roster rows */
+.prow {
+  display: grid; grid-template-columns: 36px minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 40px;
+  gap: 12px; align-items: start; padding-top: 14px; border-bottom: 1px solid var(--border);
+}
+.prow .form-group { margin-bottom: 14px; }
+.prow-num { color: var(--yellow); font-size: 22px; font-weight: 900; padding-top: 34px; text-align: center; }
+.prow-del {
+  background: none; border: 0; color: var(--muted); font-size: 24px;
+  width: 40px; height: 48px; margin-top: 29px; cursor: pointer; border-radius: 4px;
+}
+.prow-del:hover { color: #e5484d; }
+.prow-del[disabled] { visibility: hidden; }
+.reg-page label .tag, .reg-page td .tag { padding: 2px 8px; margin-left: 6px; vertical-align: 1px; }
+.roster-add { width: 100%; margin-top: 16px; border-style: dashed; }
+.roster-count { color: var(--muted); font-size: 13px; margin: 10px 0 4px; }
+.roster-count strong { color: var(--yellow); }
+
+/* terms */
+.terms-box {
+  background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--yellow);
+  border-radius: 5px; padding: 18px 20px; max-height: 300px; overflow: auto;
+}
+.terms-box .check-list { margin: 0; }
+.terms-box .check-list li:last-child { border-bottom: 0; }
+.terms-box .check-list li.key { color: var(--white); font-weight: bold; }
+.reg-page .terms { margin: 18px 0 6px; color: #ddd; font-size: 14px; cursor: pointer; }
+.reg-page .terms input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+
+/* confirmation screen */
+.reg-page .prereg-summary { margin-bottom: 18px; }
+.reg-page .detail-box { padding: 16px 18px; }
+.reg-page .detail-box small { text-transform: uppercase; }
+.reg-page .detail-box strong { overflow-wrap: anywhere; }
+.reg-page .table-scroll { background: var(--card); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 22px; }
+.reg-page .table-scroll table { font-size: 13px; text-align: left; white-space: normal; }
+.reg-page .table-scroll th, .reg-page .table-scroll td { padding: 11px 14px; }
+.reg-page .table-scroll td:first-child { color: var(--yellow); font-weight: 900; width: 44px; }
+.reg-page .prereg-success .form-section-title { text-align: left; }
+.reg-page .prereg-success .timeline { margin: 8px 0 26px 8px; text-align: left; }
+.reg-page .prereg-success .timeline-item { padding-bottom: 20px; }
+.reg-page .prereg-success .timeline-item small { font-size: 11px; text-transform: uppercase; }
+.reg-page .prereg-success .timeline-item p b { color: var(--white); }
+.pay-box {
+  margin-top: 12px; padding: 16px 18px; background: rgba(245,196,0,.08);
+  border: 2px solid var(--yellow); border-radius: var(--radius);
+}
+.pay-box small { display: block; color: var(--yellow); font-size: 11px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+.pay-box strong { display: block; font-size: clamp(16px, 3.4vw, 20px); font-weight: 900; color: var(--white); overflow-wrap: anywhere; }
+.pay-box span { display: block; color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+/* responsive */
+@media (max-width: 1100px) and (min-width: 801px), (max-width: 700px) {
+  .reg-page .stats { grid-template-columns: 1fr 1fr; }
+  .reg-page .stats .stat:nth-child(2) { border-right: 0; }
+  .reg-page .stats .stat:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 800px) {
+  .reg-page .hero .container { grid-template-columns: 1fr; gap: 24px; }
+  .reg-page .hero-badge { order: -1; width: min(220px, 60vw); }
+  .reg-page .stats { grid-template-columns: 1fr 1fr; }
+  .reg-page .stats .stat { border-bottom: 0; }
+  .reg-page .stats .stat:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+}
+@media (max-width: 600px) {
+  .prow { grid-template-columns: 28px minmax(0,1fr) 40px; gap: 0 10px; }
+  .prow .form-group { grid-column: 2; }
+  .prow .prow-del { grid-row: 1; grid-column: 3; }
+  .prow-num { padding-top: 32px; }
+}
+@media (max-width: 560px) {
+  .reg-page .logo img { height: 42px; }
+  .reg-page .button-row .btn { flex: 1; }
+}
+
+/* ---------- ADMIN: TEAM REGISTRATIONS TAB ---------- */
+.tr-admin-table td { vertical-align: top; text-align: left; white-space: normal; }
+.tr-admin-table th { text-align: left; }
+.tr-admin-table td small { display: block; color: var(--muted); font-size: 11px; margin-top: 3px; }
+.tr-admin-table details summary { cursor: pointer; color: var(--yellow); font-weight: 800; font-size: 12px; }
+.tr-admin-table details ol { margin: 8px 0 0 18px; color: #e4e8ef; font-size: 12px; }
+.tr-admin-table details li { padding: 2px 0; }
+.tr-admin-table select.search-select { min-width: 150px; padding: 8px 10px; font-size: 12px; }
