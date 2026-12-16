@@ -226,7 +226,8 @@
         ['Scoring', ['Sets are played up to 30 points.', 'The first team to reach 30 points wins the set.', '<strong>Cap at 30</strong>: there is no "win by 2" rule. Once a team hits 30 points, the set is complete.']],
         ['Substitutions', [...SUBS_SET, 'Substitutions must follow a man-to-man rotation system:<ul><li>A player who is subbed out can only re-enter for the same player they replaced.</li><li>This ensures consistent rotation and avoids cross-position switching.</li></ul>', 'Teams are expected to follow proper rotation order when serving and receiving.']]
       ],
-      after: `<div class="notice"><strong>Officiating assignment:</strong> all teams are assigned to officiate games during Day 1. Review your schedule carefully to know when your team is assigned to officiate.<br><br><strong>Missed officiating penalty:</strong> any team that does not complete its assigned Day 1 officiating duty will have <strong>5 points awarded to its opponent</strong> in its first playoff game on Day 2.</div>
+      after: `<div class="notice"><strong>Day 1 attendance required:</strong> all players must be present and participate on Day 1 of the tournament. Players who do not attend or play on Day 1 will <strong>not be eligible to participate on Day 2</strong> (playoffs).</div>
+        <div class="notice" style="margin-top:14px"><strong>Officiating assignment:</strong> all teams are assigned to officiate games during Day 1. Review your schedule carefully to know when your team is assigned to officiate.<br><br><strong>Missed officiating penalty:</strong> any team that does not complete its assigned Day 1 officiating duty will have <strong>5 points awarded to its opponent</strong> in its first playoff game on Day 2.</div>
         <div class="grid-2" style="margin-top:22px">
           <div class="card"><div class="division-heading"><h2>Men's Division</h2><span class="pill">18 TEAMS</span></div>
             <div class="grid-2"><div class="detail-box"><small>DAY 2 COMPETITIVE</small><strong>9 teams</strong></div><div class="detail-box"><small>DAY 2 INTERMEDIATE</small><strong>9 teams</strong></div></div></div>
@@ -237,7 +238,7 @@
       strip: [['25', 'Set 1 · win by 2'], ['25', 'Set 2 · win by 2'], ['15', 'Set 3 · win by 2'], ['Bo3', 'Best of 3 sets']],
       sets: [{ name: 'Set 1', to: 25 }, { name: 'Set 2', to: 25 }, { name: 'Set 3 (decider)', to: 15, noSwitch: true }],
       cards: [
-        ['Format', ['Matches are played in a <strong>best-of-3 sets</strong> format.', 'Teams that missed their Day 1 officiating duty start their first playoff game with <strong>5 points awarded to their opponent</strong>.', 'Men\'s: Competitive 9 teams, Intermediate 9 teams.', 'Women\'s: Competitive 8 teams, Intermediate 8 teams.']],
+        ['Format', ['Matches are played in a <strong>best-of-3 sets</strong> format.', 'Only players who attended and played on Day 1 are <strong>eligible to play on Day 2</strong>.', 'Teams that missed their Day 1 officiating duty start their first playoff game with <strong>5 points awarded to their opponent</strong>.', 'Men\'s: Competitive 9 teams, Intermediate 9 teams.', 'Women\'s: Competitive 8 teams, Intermediate 8 teams.']],
         ['Scoring', ['<strong>1st set:</strong> up to 25 points, no cap (must win by 2).', '<strong>2nd set:</strong> up to 25 points, no cap (must win by 2).', '<strong>3rd set (decider):</strong> up to 15 points. <strong>No switching sides</strong>, no cap (must win by 2).']],
         ['Substitutions', ['Unlimited substitutions are allowed throughout the match.', MAN, 'Proper serving and rotational order must always be maintained.']]
       ], after: '' },
@@ -263,6 +264,7 @@
   const policies = [
     ['First pay, first serve', '<ul><li>Registration is processed on a first pay, first serve basis.</li><li>Teams are officially confirmed only after payment has been received.</li><li>To secure a spot, submit payment as early as possible.</li><li>Once the registration cap is reached, no further entries are accepted.</li></ul>'],
     ['Refund policy', '<ul><li><strong>Aug 29 – Sep 29, 2026:</strong> a refund is available within 48 hours of registration for registrations made in this window.</li><li><strong>Oct 1 – Oct 31, 2026:</strong> 50% refund for cancellations.</li><li><strong>After Oct 31, 2026:</strong> no refunds. All registration fees are strictly non-refundable.</li></ul>'],
+    ['Day 1 attendance', '<ul><li>All players must be present and participate on Day 1 of the tournament.</li><li>Players who do not attend or play on Day 1 will not be eligible to participate on Day 2 (playoffs).</li></ul>'],
     ['Waiver form', '<ul><li>All players (or guardians, if a player is under 18) must sign the waiver form to be eligible to compete.</li><li>Failure to sign the waiver may result in the team\'s disqualification.</li></ul>'],
     ['Zero tolerance for misconduct', '<ul><li>No bad behaviour will be tolerated toward organizers, referees, volunteers, gym staff, teammates, opponents or spectators.</li><li>Disrespectful or unsportsmanlike conduct may result in penalties, ejection or removal from the tournament.</li></ul>'],
     ['Clean as you go', '<ul><li>All participants and spectators are responsible for keeping the venue clean.</li><li>Dispose of trash properly and collect personal items before leaving.</li></ul>'],
