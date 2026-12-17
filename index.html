@@ -20,6 +20,97 @@
       border-radius: 12px;
       box-shadow: 0 8px 28px rgba(0,0,0,0.35);
     }
+
+    /* ===== LIVE STANDINGS ===== */
+    .live-standings { padding: 50px 0 20px; }
+    .live-standings .standings-head {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+    }
+    .live-standings .standings-head h2 { margin: 6px 0 0; }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(220, 38, 38, 0.15); color: #ef4444;
+    }
+    .live-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: #ef4444;
+      animation: livePulse 1.4s ease-in-out infinite;
+    }
+    .live-badge.offline { background: rgba(128,128,128,0.18); color: inherit; opacity: 0.7; }
+    .live-badge.offline .live-dot { background: currentColor; animation: none; }
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.75); }
+    }
+    .standings-updated { font-size: 0.8rem; opacity: 0.65; margin-top: 6px; text-align: right; }
+    .standings-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px;
+    }
+    .division-card {
+      border-radius: 12px; overflow: hidden;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(128,128,128,0.25);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.25);
+    }
+    .division-card h3 {
+      margin: 0; padding: 14px 18px; font-size: 1.05rem; letter-spacing: 0.08em;
+      border-bottom: 1px solid rgba(128,128,128,0.25);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .division-card h3 small { font-size: 0.75rem; font-weight: 600; opacity: 0.6; letter-spacing: 0.05em; }
+    .table-scroll { overflow-x: auto; }
+    .standings-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    .standings-table th, .standings-table td {
+      padding: 10px 12px; text-align: center; white-space: nowrap;
+    }
+    .standings-table th {
+      font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; font-weight: 700;
+    }
+    .standings-table td.team, .standings-table th.team { text-align: left; width: 100%; }
+    .standings-table td.team { font-weight: 600; white-space: normal; }
+    .standings-table tbody tr { border-top: 1px solid rgba(128,128,128,0.15); }
+    .standings-table tbody tr:first-child td.rank { color: #facc15; font-weight: 800; }
+    .standings-table td.pts { font-weight: 800; }
+    .standings-empty { padding: 26px 18px; text-align: center; opacity: 0.65; font-size: 0.9rem; }
+    /* ===== CURRENT GAMES ===== */
+    .games-panel { margin-bottom: 30px; }
+    .games-label {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+      margin: 0 0 12px; opacity: 0.85;
+    }
+    .games-label .slot-time { opacity: 0.6; letter-spacing: 0.06em; }
+    .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .game-card {
+      border-radius: 12px; padding: 16px 18px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(128,128,128,0.25);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+    }
+    .game-card.is-live { border-color: rgba(239,68,68,0.7); box-shadow: 0 0 0 1px rgba(239,68,68,0.35), 0 6px 20px rgba(0,0,0,0.25); }
+    .game-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px;
+    }
+    .game-top .div-tag { opacity: 0.65; }
+    .game-status { display: inline-flex; align-items: center; gap: 6px; }
+    .game-status.live { color: #ef4444; }
+    .game-status.next { color: #facc15; }
+    .game-status.final { opacity: 0.6; }
+    .game-team { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; font-weight: 600; }
+    .game-team .score { font-weight: 800; font-size: 1.15rem; min-width: 1.5em; text-align: right; }
+    .game-team.winner { font-weight: 800; }
+    .game-foot { margin-top: 10px; font-size: 0.78rem; opacity: 0.6; display: flex; justify-content: space-between; }
+    .games-empty { padding: 20px; text-align: center; opacity: 0.65; font-size: 0.9rem; border: 1px dashed rgba(128,128,128,0.35); border-radius: 12px; }
+    .games-panel + .games-panel { margin-top: -6px; }
+    .live-standings .team small, .game-team small { display: block; font-size: 0.7rem; font-weight: 500; opacity: 0.55; letter-spacing: 0.04em; }
+
+    @media (max-width: 800px) {
+      .standings-grid { grid-template-columns: 1fr; }
+      .standings-updated { text-align: left; }
+    }
   </style>
 
 </head>
@@ -82,6 +173,259 @@
     <img class="hero-logo" src="PSL%20LOGO.webp" alt="">
     <div class="hero-watermark" aria-hidden="true">PSL</div>
   </section>
+
+  <!-- LIVE GAMES + STANDINGS (uses the same live scores as /schedule and /standings) -->
+  <section class="live-standings" id="live-standings">
+    <div class="container">
+      <div class="standings-head">
+        <div>
+          <div class="eyebrow">PSL 2nd Open Tournament</div>
+          <h2>LIVE <span>STANDINGS.</span></h2>
+        </div>
+        <div>
+          <span class="live-badge offline" id="liveBadge"><span class="live-dot"></span>LIVE</span>
+          <div class="standings-updated" id="standingsUpdated">Loading&hellip;</div>
+        </div>
+      </div>
+
+      <!-- CURRENT GAMES (switches automatically by scheduled time) -->
+      <div class="games-panel">
+        <div class="games-label"><span id="gamesNowTitle">Now Playing</span><span class="slot-time" id="gamesNowTime"></span></div>
+        <div class="games-grid" id="gamesNow"><div class="games-empty">Loading games&hellip;</div></div>
+      </div>
+      <div class="games-panel" id="gamesNextPanel" style="display:none">
+        <div class="games-label"><span>Up Next</span><span class="slot-time" id="gamesNextTime"></span></div>
+        <div class="games-grid" id="gamesNext"></div>
+      </div>
+
+      <div class="standings-grid">
+        <div class="division-card">
+          <h3>WOMEN'S DIVISION <small id="womenCount"></small></h3>
+          <div class="table-scroll" id="womenStandings">
+            <div class="standings-empty">Loading standings&hellip;</div>
+          </div>
+        </div>
+        <div class="division-card">
+          <h3>MEN'S DIVISION <small id="menCount"></small></h3>
+          <div class="table-scroll" id="menStandings">
+            <div class="standings-empty">Loading standings&hellip;</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="button-row" style="margin-top:22px">
+        <a href="/standings" class="btn btn-outline">Full Standings</a>
+        <a href="/schedule" class="btn btn-outline">Full Schedule</a>
+      </div>
+    </div>
+  </section>
+  <script src="psl-core.js"></script>
+  <script src="psl-live.js"></script>
+  <script>
+    (function () {
+      // ===== SETTINGS =====
+      var DAY1_DATE = "2026-12-19";   // Day 1 · Pool Play
+      var DAY2_DATE = "2026-12-20";   // Day 2 · Playoffs
+      var TZ = "America/Winnipeg";
+      var SLOT_MINUTES = 60;          // longest a game shows as LIVE (shorter if the next slot starts sooner)
+      var TICK_MS = 15000;            // re-check the clock so games switch on time
+
+      var Live = window.PSLLive, Core = window.PSLCore;
+      if (!Live || !Core) return;
+      var esc = Live.esc;
+
+      // ---------- time helpers ----------
+      function tzOffset(ms) {
+        var p = {};
+        new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit",
+          day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+          .formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+        return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+      }
+      // "9:00 AM", "9:00am", "13:30" on a Winnipeg date -> Date
+      function at(dateStr, timeStr) {
+        var m = String(timeStr || "").trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?$/i);
+        if (!m) return null;
+        var h = +m[1] % 12, min = +(m[2] || 0);
+        if (m[3]) { if (m[3].toLowerCase() === "p") h += 12; } else { h = +m[1]; if (h >= 1 && h <= 6) h += 12; }
+        var d = dateStr.split("-");
+        var wall = Date.UTC(+d[0], d[1] - 1, +d[2], h, min);
+        return new Date(wall - tzOffset(wall - tzOffset(wall)));
+      }
+      function fmtTime(d) { return d.toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: TZ }); }
+      function fmtDay(d) { return d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: TZ }); }
+      var DIV = { M: "Men's", W: "Women's" };
+
+      // ---------- build one list of every match with real start/end times ----------
+      function allGames() {
+        var list = [];
+        (Core.DAY1 || []).forEach(function (m) {
+          var s = at(DAY1_DATE, m.time);
+          if (!s) return;
+          var o = Core.summarize((Live.state.results[m.id] || {}).sets);
+          list.push({ day: 1, div: m.div, tag: DIV[m.div] + " · Pool " + m.pool, court: m.court, start: s,
+            home: { code: m.home }, away: { code: m.away }, o: o });
+        });
+        ["M", "W"].forEach(function (div) {
+          ["COMP", "INTER"].forEach(function (level) {
+            var b;
+            try { b = Core.day2Bracket(Live.state, div, level); } catch (e) { return; }
+            (b.matches || []).forEach(function (m) {
+              var s = at(DAY2_DATE, m.time);
+              if (!s) return;
+              list.push({ day: 2, div: div, tag: DIV[div] + " " + Core.LEVEL_LABEL[level] + " · #" + m.num, court: m.court, start: s,
+                home: m.homeSide || {}, away: m.awaySide || {}, o: m.outcome || {}, stale: m.stale, finals: m.bracket === "FINALS" });
+            });
+          });
+        });
+        list.sort(function (a, b) { return a.start - b.start || String(a.court).localeCompare(String(b.court)); });
+        // a game is live until the next game on the SAME court starts (same day), or SLOT_MINUTES at most
+        var byCourt = {};
+        list.forEach(function (g) { var k = g.day + "|" + g.court; (byCourt[k] = byCourt[k] || []).push(+g.start); });
+        list.forEach(function (g) {
+          var times = byCourt[g.day + "|" + g.court];
+          var later = times.filter(function (t) { return t > +g.start; });
+          var earlier = times.filter(function (t) { return t < +g.start; });
+          var cap = +g.start + SLOT_MINUTES * 60000;
+          // last game on a court: use the gap before it as the game length (30 or 40 min), up to SLOT_MINUTES
+          var stop = later.length ? Math.min.apply(null, later)
+                   : earlier.length ? +g.start + (+g.start - Math.max.apply(null, earlier)) : cap;
+          g.end = new Date(Math.min(cap, stop));
+        });
+        return list;
+      }
+
+      function statusOf(g, now) {
+        if (now < g.start) return "next";
+        if (now < g.end) return "live";
+        return "final";
+      }
+
+      function side(s, win, showScore, score) {
+        var name = s.code ? Live.teamHtml(s.code) : esc(s.label || "TBD");
+        return '<div class="game-team' + (win ? " winner" : "") + '"><span>' + name + '</span><span class="score">' +
+          (showScore ? score : "") + "</span></div>";
+      }
+
+      function card(g, status) {
+        var played = g.o && g.o.played;
+        var label = status === "live" ? '<span class="game-status live"><span class="live-dot"></span>Live</span>'
+                  : status === "next" ? '<span class="game-status next">' + fmtTime(g.start) + "</span>"
+                  : '<span class="game-status final">' + (played ? "Final" : "Awaiting score") + "</span>";
+        var show = played && status !== "next" && !g.stale;
+        var done = show && status === "final";
+        var detail = show && Core.resultText ? esc(Core.resultText(g.o)) : "";
+        return '<div class="game-card' + (status === "live" ? " is-live" : "") + '">' +
+          '<div class="game-top"><span class="div-tag">' + esc(g.tag) + "</span>" + label + "</div>" +
+          side(g.home, done && g.o.winner === "H", show, g.o.hs) +
+          side(g.away, done && g.o.winner === "A", show, g.o.as) +
+          '<div class="game-foot"><span>' + esc(g.court || "") + "</span><span>" + (detail || fmtTime(g.start)) + "</span></div>" +
+          "</div>";
+      }
+
+      function courtNum(g) { var m = String(g.court).match(/\d+/); return m ? +m[0] : 99; }
+      function byCourt(a, b) { return courtNum(a) - courtNum(b) || a.start - b.start; }
+      // first game per court from a list (list must be in time order)
+      function firstPerCourt(list) {
+        var seen = {}, out = [];
+        list.forEach(function (g) { if (!seen[g.court]) { seen[g.court] = true; out.push(g); } });
+        return out.sort(byCourt);
+      }
+      // last game per court from a list
+      function lastPerCourt(list) { return firstPerCourt(list.slice().reverse()); }
+
+      function renderGames() {
+        var now = new Date();
+        var games = allGames();
+        var nowEl = document.getElementById("gamesNow"), nextEl = document.getElementById("gamesNext");
+        var nextPanel = document.getElementById("gamesNextPanel");
+        var nowTitle = document.getElementById("gamesNowTitle"), nowTime = document.getElementById("gamesNowTime");
+        var nextTime = document.getElementById("gamesNextTime");
+
+        if (!games.length) {
+          nowTitle.textContent = "Current Games"; nowTime.textContent = "";
+          nowEl.innerHTML = '<div class="games-empty">Game schedule coming soon.</div>';
+          nextPanel.style.display = "none";
+          return;
+        }
+
+        var live = games.filter(function (g) { return statusOf(g, now) === "live"; }).sort(byCourt);
+        var upcoming = games.filter(function (g) { return statusOf(g, now) === "next"; });
+        var top, topStatus, next = [];
+
+        if (live.length) {
+          // on every court that's playing, show the game on now; underneath, the next game on each court
+          top = live; topStatus = "live"; nowTitle.textContent = "Now Playing";
+          nowTime.textContent = fmtDay(now) + " · " + live.length + (live.length === 1 ? " court" : " courts");
+          var today = live[0].day;
+          next = firstPerCourt(upcoming.filter(function (g) { return g.day === today; }));
+        } else if (upcoming.length) {
+          // between games or before a day starts: show the next game on each court
+          var day = upcoming[0].day;
+          top = firstPerCourt(upcoming.filter(function (g) { return g.day === day; })); topStatus = "next";
+          nowTitle.textContent = "Up Next";
+          nowTime.textContent = "Day " + day + " · " + fmtDay(upcoming[0].start);
+        } else {
+          var lastDay = games[games.length - 1].day;
+          var finals = games.filter(function (g) { return g.finals; });
+          top = finals.length ? finals.sort(function (a, b) { return a.div < b.div ? 1 : a.div > b.div ? -1 : 0; })
+                              : lastPerCourt(games.filter(function (g) { return g.day === lastDay; }));
+          topStatus = "final";
+          nowTitle.textContent = finals.length ? "Championship Finals" : "Final Results"; nowTime.textContent = "";
+        }
+
+        nowEl.innerHTML = top.map(function (g) { return card(g, topStatus); }).join("");
+        if (next.length) {
+          nextPanel.style.display = "";
+          nextTime.textContent = "On deck by court";
+          nextEl.innerHTML = next.map(function (g) { return card(g, "next"); }).join("");
+        } else {
+          nextPanel.style.display = "none";
+        }
+      }
+
+      // ---------- standings (combined rankings, same as /standings) ----------
+      function renderStandings(elId, countId, div) {
+        var el = document.getElementById(elId), countEl = document.getElementById(countId);
+        var st;
+        try { st = Core.day1Standings(Live.state, div); } catch (e) { st = null; }
+        if (!st || !st.combined || !st.combined.length) {
+          el.innerHTML = '<div class="standings-empty">Standings will appear once games begin.</div>';
+          countEl.textContent = "";
+          return;
+        }
+        countEl.textContent = st.played + " / " + st.total + " MATCHES";
+        var rows = st.combined.map(function (r) {
+          return "<tr>" +
+            '<td class="rank">' + r.rank + "</td>" +
+            '<td class="team">' + Live.teamHtml(r.code) + "</td>" +
+            "<td>" + esc(r.pool) + "</td>" +
+            "<td>" + r.W + "</td><td>" + r.L + "</td>" +
+            "<td>" + r.SW + "&ndash;" + r.SL + "</td>" +
+            '<td class="pts">' + Core.formatRatio(r.PR) + "</td></tr>";
+        }).join("");
+        el.innerHTML = '<table class="standings-table"><thead><tr>' +
+          '<th>#</th><th class="team">Team</th><th>Pool</th><th>W</th><th>L</th><th>Sets</th><th>PR</th>' +
+          "</tr></thead><tbody>" + rows + "</tbody></table>";
+      }
+
+      function renderStatus() {
+        document.getElementById("liveBadge").classList.toggle("offline", !Live.online);
+        document.getElementById("standingsUpdated").textContent = Live.online
+          ? (Live.state.updated ? "Updated " + new Date(Live.state.updated).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: TZ }) : "No scores yet")
+          : "Live scores unavailable · retrying";
+      }
+
+      Live.onUpdate(function () {
+        renderStatus();
+        renderGames();
+        renderStandings("womenStandings", "womenCount", "W");
+        renderStandings("menStandings", "menCount", "M");
+      });
+      Live.start();
+      setInterval(renderGames, TICK_MS);
+    })();
+  </script>
 
   <!-- RANDOM TEAM PHOTO (changes on every refresh) -->
   <section class="photo-showcase">
