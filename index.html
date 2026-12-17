@@ -107,21 +107,31 @@
     .games-panel + .games-panel { margin-top: -6px; }
     .live-standings .team small, .game-team small { display: block; font-size: 0.7rem; font-weight: 500; opacity: 0.55; letter-spacing: 0.04em; }
 
-    /* Up Next slider: moves left on a loop, pauses on hover/touch */
-    .ticker {
-      position: relative; overflow: hidden; padding: 4px 0 8px;
-      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
-              mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+    /* Hero Up Next slider (arrow buttons) */
+    .hero .container { position: relative; z-index: 2; }
+    .hero-upnext { margin-top: 30px; max-width: 640px; }
+    .upnext-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .upnext-title { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.18em; color: #f5c400; }
+    .upnext-when { font-size: 0.78rem; letter-spacing: 0.06em; opacity: 0.65; margin-left: 10px; text-transform: uppercase; }
+    .upnext-arrows { display: flex; gap: 8px; flex-shrink: 0; }
+    .upnext-arrows button {
+      width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; line-height: 1; padding: 0 0 3px; cursor: pointer;
+      background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 0;
+      transition: background .15s, color .15s, border-color .15s, opacity .15s;
     }
-    .ticker-track { display: flex; width: max-content; animation: tickerLeft var(--ticker-dur, 40s) linear infinite; }
-    .ticker:hover .ticker-track, .ticker.paused .ticker-track { animation-play-state: paused; }
-    .ticker-track .game-card { width: 270px; flex: 0 0 270px; margin-right: 16px; }
-    @keyframes tickerLeft { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-    @media (prefers-reduced-motion: reduce) {
-      .ticker { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
-      .ticker-track { animation: none; }
-      .ticker-track .ticker-copy { display: none; }
+    .upnext-arrows button:hover:not(:disabled), .upnext-arrows button:focus-visible { background: #f5c400; color: #111; border-color: #f5c400; outline: none; }
+    .upnext-arrows button:disabled { opacity: 0.3; cursor: default; }
+    .upnext-track {
+      display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
+      scrollbar-width: none; padding-bottom: 2px;
     }
+    .upnext-track::-webkit-scrollbar { display: none; }
+    .upnext-track .game-card { flex: 0 0 250px; scroll-snap-align: start; background: rgba(255,255,255,0.06); color: #fff; }
+    .upnext-track .games-empty { flex: 1; color: #fff; }
+    .upnext-link { display: inline-block; margin-top: 12px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f5c400; text-decoration: none; }
+    .upnext-link:hover { text-decoration: underline; }
+    @media (max-width: 600px) { .upnext-track .game-card { flex-basis: 78%; } }
     @media (max-width: 800px) {
       .standings-grid { grid-template-columns: 1fr; }
       .standings-updated { text-align: left; }
@@ -180,9 +190,20 @@
       <div class="eyebrow">Winnipeg &middot; Established 2017</div>
       <h1>THE GAME.<br>THE PASSION.<br><span>THE LEAGUE.</span></h1>
       <p>Bringing athletes and communities together through competition, development and the love of volleyball.</p>
-      <div class="button-row">
-        <a href="/tournamentpage" class="btn">Explore Tournaments</a>
-        <a href="/schedule" class="btn btn-outline">View Schedule</a>
+      <!-- UP NEXT (hero) - use the arrow buttons to move through the games -->
+      <div class="hero-upnext" id="heroUpNext">
+        <div class="upnext-head">
+          <div>
+            <span class="upnext-title" id="upNextTitle">UP NEXT</span>
+            <span class="upnext-when" id="upNextWhen"></span>
+          </div>
+          <div class="upnext-arrows">
+            <button type="button" id="upPrev" aria-label="Previous games" disabled>&#8249;</button>
+            <button type="button" id="upNextBtn" aria-label="Next games">&#8250;</button>
+          </div>
+        </div>
+        <div class="upnext-track" id="gamesNext"><div class="games-empty">Loading games&hellip;</div></div>
+        <a class="upnext-link" href="/schedule">Full schedule &rarr;</a>
       </div>
     </div>
     <img class="hero-logo" src="PSL%20LOGO.webp" alt="">
@@ -207,10 +228,6 @@
       <div class="games-panel">
         <div class="games-label"><span id="gamesNowTitle">Now Playing</span><span class="slot-time" id="gamesNowTime"></span></div>
         <div class="games-grid" id="gamesNow"><div class="games-empty">Loading games&hellip;</div></div>
-      </div>
-      <div class="games-panel" id="gamesNextPanel" style="display:none">
-        <div class="games-label"><span>Up Next</span><span class="slot-time" id="gamesNextTime"></span></div>
-        <div class="games-grid" id="gamesNext"></div>
       </div>
 
       <div class="standings-grid">
@@ -354,69 +371,74 @@
         if (el._html === html && el._cls === cls) return;
         el._html = html; el._cls = cls; el.className = cls; el.innerHTML = html;
       }
-      var CARD_W = 286, SECONDS_PER_CARD = 4;
-      function sliderHtml(el, cards) {
-        var width = Math.max(el.clientWidth || el.parentNode.clientWidth || 1000, 320);
-        var reps = Math.max(1, Math.ceil(width / (cards.length * CARD_W)));   // fill the screen with no gaps
-        var set = "";
-        for (var i = 0; i < reps; i++) set += cards.join("");
-        var dur = Math.max(12, cards.length * reps * SECONDS_PER_CARD);
-        return '<div class="ticker-track" style="--ticker-dur:' + dur + 's">' + set +
-          '<div class="ticker-copy" style="display:contents" aria-hidden="true">' + set + "</div></div>";
+      function renderCards(el, list, status, cls) {
+        setHtml(el, list.map(function (g) { return card(g, status); }).join(""), cls || "games-grid");
       }
-      function renderCards(el, list, status) {
-        var cards = list.map(function (g) { return card(g, status); });
-        if (status === "next") setHtml(el, sliderHtml(el, cards), "ticker");
-        else setHtml(el, cards.join(""), "games-grid");
+
+      // arrow buttons for the hero Up Next slider
+      var track = document.getElementById("gamesNext");
+      var prevBtn = document.getElementById("upPrev"), nextBtn = document.getElementById("upNextBtn");
+      function stepSize() {
+        var c = track.querySelector(".game-card");
+        return c ? c.getBoundingClientRect().width + 14 : 264;
       }
+      function updateArrows() {
+        var max = track.scrollWidth - track.clientWidth - 2;
+        prevBtn.disabled = track.scrollLeft <= 2;
+        nextBtn.disabled = track.scrollLeft >= max;
+      }
+      prevBtn.addEventListener("click", function () { track.scrollBy({ left: -stepSize(), behavior: "smooth" }); });
+      nextBtn.addEventListener("click", function () { track.scrollBy({ left: stepSize(), behavior: "smooth" }); });
+      track.addEventListener("scroll", updateArrows, { passive: true });
+      window.addEventListener("resize", updateArrows);
 
       function renderGames() {
         var now = new Date();
         var games = allGames();
-        var nowEl = document.getElementById("gamesNow"), nextEl = document.getElementById("gamesNext");
-        var nextPanel = document.getElementById("gamesNextPanel");
+        var nowEl = document.getElementById("gamesNow");
         var nowTitle = document.getElementById("gamesNowTitle"), nowTime = document.getElementById("gamesNowTime");
-        var nextTime = document.getElementById("gamesNextTime");
+        var upTitle = document.getElementById("upNextTitle"), upWhen = document.getElementById("upNextWhen");
 
         if (!games.length) {
           nowTitle.textContent = "Current Games"; nowTime.textContent = "";
           setHtml(nowEl, '<div class="games-empty">Game schedule coming soon.</div>', "games-grid");
-          nextPanel.style.display = "none";
+          setHtml(track, '<div class="games-empty">Game schedule coming soon.</div>', "upnext-track");
+          upWhen.textContent = ""; updateArrows();
           return;
         }
 
         var live = games.filter(function (g) { return statusOf(g, now) === "live"; }).sort(byCourt);
         var upcoming = games.filter(function (g) { return statusOf(g, now) === "next"; });
-        var top, topStatus, next = [];
 
-        if (live.length) {
-          // on every court that's playing, show the game on now; underneath, the next game on each court
-          top = live; topStatus = "live"; nowTitle.textContent = "Now Playing";
-          nowTime.textContent = fmtDay(now) + " · " + live.length + (live.length === 1 ? " court" : " courts");
-          var today = live[0].day;
-          next = firstPerCourt(upcoming.filter(function (g) { return g.day === today; }));
-        } else if (upcoming.length) {
-          // between games or before a day starts: show the next game on each court
-          var day = upcoming[0].day;
-          top = firstPerCourt(upcoming.filter(function (g) { return g.day === day; })); topStatus = "next";
-          nowTitle.textContent = "Up Next";
-          nowTime.textContent = "Day " + day + " · " + fmtDay(upcoming[0].start);
+        // ----- HERO: next game on each court -----
+        if (upcoming.length) {
+          var day = live.length ? live[0].day : upcoming[0].day;
+          var next = firstPerCourt(upcoming.filter(function (g) { return g.day === day; }));
+          if (!next.length) { day = upcoming[0].day; next = firstPerCourt(upcoming.filter(function (g) { return g.day === day; })); }
+          upTitle.textContent = "UP NEXT";
+          upWhen.textContent = "Day " + day + " · " + fmtDay(next[0].start);
+          renderCards(track, next, "next", "upnext-track");
         } else {
-          var lastDay = games[games.length - 1].day;
           var finals = games.filter(function (g) { return g.finals; });
-          top = finals.length ? finals.sort(function (a, b) { return a.div < b.div ? 1 : a.div > b.div ? -1 : 0; })
-                              : lastPerCourt(games.filter(function (g) { return g.day === lastDay; }));
-          topStatus = "final";
-          nowTitle.textContent = finals.length ? "Championship Finals" : "Final Results"; nowTime.textContent = "";
+          upTitle.textContent = finals.length ? "CHAMPIONSHIP FINALS" : "FINAL RESULTS";
+          upWhen.textContent = "";
+          renderCards(track, finals.length ? finals : lastPerCourt(games), "final", "upnext-track");
         }
+        updateArrows();
 
-        renderCards(nowEl, top, topStatus);
-        if (next.length) {
-          nextPanel.style.display = "";
-          nextTime.textContent = "On deck by court";
-          renderCards(nextEl, next, "next");
+        // ----- LIVE SECTION: games on court right now -----
+        if (live.length) {
+          nowTitle.textContent = "Now Playing";
+          nowTime.textContent = fmtDay(now) + " · " + live.length + (live.length === 1 ? " court" : " courts");
+          renderCards(nowEl, live, "live");
+        } else if (upcoming.length) {
+          nowTitle.textContent = "Now Playing"; nowTime.textContent = "";
+          setHtml(nowEl, '<div class="games-empty">No games on court right now. Next games start ' +
+            esc(fmtDay(upcoming[0].start) + " at " + fmtTime(upcoming[0].start)) + "</div>", "games-grid");
         } else {
-          nextPanel.style.display = "none";
+          var f = games.filter(function (g) { return g.finals; });
+          nowTitle.textContent = f.length ? "Championship Finals" : "Final Results"; nowTime.textContent = "";
+          renderCards(nowEl, f.length ? f : lastPerCourt(games), "final");
         }
       }
 
@@ -451,12 +473,6 @@
           ? (Live.state.updated ? "Updated " + new Date(Live.state.updated).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: TZ }) : "No scores yet")
           : "Live scores unavailable · retrying";
       }
-
-      ["gamesNow", "gamesNext"].forEach(function (id) {
-        var el = document.getElementById(id);
-        el.addEventListener("touchstart", function () { if (el.classList.contains("ticker")) el.classList.add("paused"); }, { passive: true });
-        el.addEventListener("touchend", function () { setTimeout(function () { el.classList.remove("paused"); }, 2500); });
-      });
 
       Live.onUpdate(function () {
         renderStatus();
