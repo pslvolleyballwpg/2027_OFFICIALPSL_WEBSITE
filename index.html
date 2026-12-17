@@ -107,6 +107,21 @@
     .games-panel + .games-panel { margin-top: -6px; }
     .live-standings .team small, .game-team small { display: block; font-size: 0.7rem; font-weight: 500; opacity: 0.55; letter-spacing: 0.04em; }
 
+    /* Up Next slider: moves left on a loop, pauses on hover/touch */
+    .ticker {
+      position: relative; overflow: hidden; padding: 4px 0 8px;
+      -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+              mask-image: linear-gradient(90deg, transparent 0, #000 40px, #000 calc(100% - 40px), transparent 100%);
+    }
+    .ticker-track { display: flex; width: max-content; animation: tickerLeft var(--ticker-dur, 40s) linear infinite; }
+    .ticker:hover .ticker-track, .ticker.paused .ticker-track { animation-play-state: paused; }
+    .ticker-track .game-card { width: 270px; flex: 0 0 270px; margin-right: 16px; }
+    @keyframes tickerLeft { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    @media (prefers-reduced-motion: reduce) {
+      .ticker { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+      .ticker-track { animation: none; }
+      .ticker-track .ticker-copy { display: none; }
+    }
     @media (max-width: 800px) {
       .standings-grid { grid-template-columns: 1fr; }
       .standings-updated { text-align: left; }
@@ -334,6 +349,27 @@
       // last game per court from a list
       function lastPerCourt(list) { return firstPerCourt(list.slice().reverse()); }
 
+      // only redraw when something changed, so the slider doesn't jump back to the start
+      function setHtml(el, html, cls) {
+        if (el._html === html && el._cls === cls) return;
+        el._html = html; el._cls = cls; el.className = cls; el.innerHTML = html;
+      }
+      var CARD_W = 286, SECONDS_PER_CARD = 4;
+      function sliderHtml(el, cards) {
+        var width = Math.max(el.clientWidth || el.parentNode.clientWidth || 1000, 320);
+        var reps = Math.max(1, Math.ceil(width / (cards.length * CARD_W)));   // fill the screen with no gaps
+        var set = "";
+        for (var i = 0; i < reps; i++) set += cards.join("");
+        var dur = Math.max(12, cards.length * reps * SECONDS_PER_CARD);
+        return '<div class="ticker-track" style="--ticker-dur:' + dur + 's">' + set +
+          '<div class="ticker-copy" style="display:contents" aria-hidden="true">' + set + "</div></div>";
+      }
+      function renderCards(el, list, status) {
+        var cards = list.map(function (g) { return card(g, status); });
+        if (status === "next") setHtml(el, sliderHtml(el, cards), "ticker");
+        else setHtml(el, cards.join(""), "games-grid");
+      }
+
       function renderGames() {
         var now = new Date();
         var games = allGames();
@@ -344,7 +380,7 @@
 
         if (!games.length) {
           nowTitle.textContent = "Current Games"; nowTime.textContent = "";
-          nowEl.innerHTML = '<div class="games-empty">Game schedule coming soon.</div>';
+          setHtml(nowEl, '<div class="games-empty">Game schedule coming soon.</div>', "games-grid");
           nextPanel.style.display = "none";
           return;
         }
@@ -374,11 +410,11 @@
           nowTitle.textContent = finals.length ? "Championship Finals" : "Final Results"; nowTime.textContent = "";
         }
 
-        nowEl.innerHTML = top.map(function (g) { return card(g, topStatus); }).join("");
+        renderCards(nowEl, top, topStatus);
         if (next.length) {
           nextPanel.style.display = "";
           nextTime.textContent = "On deck by court";
-          nextEl.innerHTML = next.map(function (g) { return card(g, "next"); }).join("");
+          renderCards(nextEl, next, "next");
         } else {
           nextPanel.style.display = "none";
         }
@@ -415,6 +451,12 @@
           ? (Live.state.updated ? "Updated " + new Date(Live.state.updated).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: TZ }) : "No scores yet")
           : "Live scores unavailable · retrying";
       }
+
+      ["gamesNow", "gamesNext"].forEach(function (id) {
+        var el = document.getElementById(id);
+        el.addEventListener("touchstart", function () { if (el.classList.contains("ticker")) el.classList.add("paused"); }, { passive: true });
+        el.addEventListener("touchend", function () { setTimeout(function () { el.classList.remove("paused"); }, 2500); });
+      });
 
       Live.onUpdate(function () {
         renderStatus();
