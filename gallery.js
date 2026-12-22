@@ -6,6 +6,7 @@
  *   3. Upload your photos into that folder.
  *   The folder name becomes the album name on this page. A GitHub Action
  *   updates gallery.json for you, and the site picks it up automatically.
+ *   Even easier: Admin page > Gallery adds photos without GitHub.
  *   Tip: name a photo "cover.jpg" to make it show first in its album.
  */
 
@@ -106,7 +107,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const image = document.createElement("img");
     image.src = safePath(photo.src);
-    image.alt = photo.album + " – Pinoy Super Liga photo " + photo.number;
+    image.alt = photo.album + " – Premier Sports League photo " + photo.number;
     image.loading = "lazy";
     imageButton.appendChild(image);
 
@@ -237,8 +238,9 @@ document.addEventListener("DOMContentLoaded", function () {
     render();
   }
 
-  fetch("gallery.json", { cache: "no-cache" })
-    .then(response => (response.ok ? response.json() : null))
-    .catch(() => null)
-    .then(start);
+  // Photos added in the admin page come first, then the folders from GitHub
+  const load = url => fetch(url, { cache: "no-cache" }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  Promise.all([load("api/photos"), load("gallery.json")]).then(function (lists) {
+    start({ albums: lists.reduce((all, l) => all.concat(l && Array.isArray(l.albums) ? l.albums : []), []) });
+  });
 });

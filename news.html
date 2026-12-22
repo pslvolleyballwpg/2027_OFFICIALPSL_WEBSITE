@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PSL | News</title>
+  <link rel="icon" href="PSL%20LOGO.webp">
+  <link rel="stylesheet" href="styles.css"><script src="theme.js"></script>
+
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container topbar-in">
+    <nav class="site-nav" aria-label="About PSL">
+      <a href="/programs">Programs</a>
+      <a href="/gallery">Gallery</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+    </nav>
+    <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitePanel"><span></span></button>
+    <a href="/" class="topbar-logo" aria-label="Premier Sports League home"><img src="PSL%20LOGO.webp" alt="Premier Sports League" width="60" height="44"><span>Premier Sports League</span></a>
+    <div class="topbar-right">
+      <div class="reg-drop">
+        <button class="reg-toggle" type="button" aria-expanded="false">Register</button>
+        <div class="reg-menu">
+          <a href="/teamregistration">Hilaga Series team</a>
+          <a href="/freeagents">Free agents</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="site-panel" id="sitePanel" hidden>
+  <nav class="container" aria-label="Site menu">
+    <a href="/">Overview</a>
+    <a href="/news">News</a>
+    <a href="/tournamentpage">Event info</a>
+    <a href="/past-events">Past events</a>
+    <a href="/programs">Programs</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/about">About PSL</a>
+    <a href="/contact">Contact</a>
+  </nav>
+</div>
+<nav class="compband" aria-label="Competition">
+  <div class="container compband-in">
+    <a class="lockup" href="/tournamentpage"><strong>PSL<br>Open</strong><span>19&ndash;20 Dec<br>2026</span></a>
+    <div class="comp-links">
+      <a href="/">Overview</a>
+      <a href="/teams">Teams</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/news">News</a>
+      <a href="/rules">Rules</a>
+      <a href="/tournamentpage">Event info</a>
+      <a href="/past-events">Past events</a>
+    </div>
+  </div>
+</nav>
+
+
+<main>
+  <section class="section news-page"><div class="container" id="news"><h1>News</h1><div class="empty">Loading&hellip;</div></div></section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-grid">
+      <div>
+        <img src="PSL%20LOGO.webp" alt="Premier Sports League">
+        <h2>Premier Sports League</h2>
+        <p>Volleyball leagues, tournaments and training in Winnipeg, Manitoba since 2017.</p>
+      </div>
+      <nav aria-label="Competition links"><h2>Competition</h2>
+        <ul>
+          <li><a href="/teams">Teams</a></li>
+          <li><a href="/schedule">Schedule</a></li>
+          <li><a href="/standings">Standings</a></li>
+          <li><a href="/rules">Rules</a></li>
+          <li><a href="/past-events">Past events</a></li>
+          <li><a href="/teamregistration">Register a team</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="PSL links"><h2>PSL</h2>
+        <ul>
+          <li><a href="/news">News</a></li>
+          <li><a href="/programs">Programs</a></li>
+          <li><a href="/gallery">Gallery</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/freeagents">Free agents</a></li>
+        </ul>
+      </nav>
+      <div><h2>Contact</h2>
+        <ul>
+          <li><a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a></li>
+          <li><a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a></li>
+          <li><a href="/contact">Send a message</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base"><span>&copy; <span data-year>2026</span> Premier Sports League. All rights reserved.</span><a href="/admin" class="admin-link">Admin</a></div>
+  </div>
+</footer>
+
+
+<script src="site.js"></script>
+<script src="psl-core.js"></script>
+<script src="news.js"></script>
+<script>PSLNews.page(document.getElementById("news"));</script>
+</body>
+</html>

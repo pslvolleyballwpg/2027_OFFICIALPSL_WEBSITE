@@ -3,53 +3,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Player Registration | Pinoy Super Liga</title>
+  <title>Player Registration | Premier Sports League</title>
   <link rel="icon" href="PSL%20LOGO.webp">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css"><script src="theme.js"></script>
 
 </head>
 <body>
 
-<header>
-  <div class="container navbar">
-    <a href="/" class="logo" aria-label="Pinoy Super Liga home">
-      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
-      <span>PINOY SUPER LIGA</span>
-    </a>
-    <nav class="nav-links" id="navLinks">
-        <a href="/">Home</a>
-        <a href="/tournamentpage">Tournaments</a>
-        <div class="nav-dropdown">
-          <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
-          <div class="nav-menu">
-          <a href="/rules">Rules</a>
-          <a href="/teams">Teams</a>
-          <a href="/schedule">Schedule</a>
-          <a href="/standings">Standings</a>
-          </div>
-        </div>
-        <a href="/gallery">Gallery</a>
-        <a href="/programs">Programs</a>
-        <a href="/about">About PSL</a>
-         <div class="nav-dropdown">  
-        <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Registration</button>
-          <div class="nav-menu">
-            <a href="/registration">Roster Registration</a>
-            <a href="/preregister">Pre-Register</a>
-            <a href="/freeagents">Free Agents</a>
-          </div>
-        </div>
-        <a href="/contact">Contact</a>
+<header class="topbar">
+  <div class="container topbar-in">
+    <nav class="site-nav" aria-label="About PSL">
+      <a href="/programs">Programs</a>
+      <a href="/gallery">Gallery</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
     </nav>
-    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitePanel"><span></span></button>
+    <a href="/" class="topbar-logo" aria-label="Premier Sports League home"><img src="PSL%20LOGO.webp" alt="Premier Sports League" width="60" height="44"><span>Premier Sports League</span></a>
+    <div class="topbar-right">
+      <div class="reg-drop">
+        <button class="reg-toggle" type="button" aria-expanded="false">Register</button>
+        <div class="reg-menu">
+          <a href="/teamregistration">Hilaga Series team</a>
+          <a href="/freeagents">Free agents</a>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
+<div class="site-panel" id="sitePanel" hidden>
+  <nav class="container" aria-label="Site menu">
+    <a href="/">Overview</a>
+    <a href="/news">News</a>
+    <a href="/tournamentpage">Event info</a>
+    <a href="/past-events">Past events</a>
+    <a href="/programs">Programs</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/about">About PSL</a>
+    <a href="/contact">Contact</a>
+  </nav>
+</div>
+<nav class="compband" aria-label="Competition">
+  <div class="container compband-in">
+    <a class="lockup" href="/tournamentpage"><strong>PSL<br>Open</strong><span>19&ndash;20 Dec<br>2026</span></a>
+    <div class="comp-links">
+      <a href="/">Overview</a>
+      <a href="/teams">Teams</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/news">News</a>
+      <a href="/rules">Rules</a>
+      <a href="/tournamentpage">Event info</a>
+      <a href="/past-events">Past events</a>
+    </div>
+  </div>
+</nav>
+
 
 <main>
   <section class="hero hero-center">
     <div class="container">
-      <div class="eyebrow">Pinoy Super Liga</div>
-      <h1>PLAYER <span>REGISTRATION.</span></h1>
+      <div class="eyebrow">Premier Sports League</div>
+      <h1>Player <span>registration</span></h1>
       <p>Ready to compete? Register yourself as an individual player and select your team below.</p>
     </div>
   </section>
@@ -66,7 +81,7 @@
           <!-- spam trap: real people never see or fill this -->
           <input type="text" name="website" id="website" style="display:none" tabindex="-1" autocomplete="off">
 
-          <h3 class="form-section-title">01 / TOURNAMENT INFORMATION</h3>
+          <h3 class="form-section-title">01 / Tournament information</h3>
           <div class="form-group">
             <label for="tournament">Select Tournament *</label>
             <select id="tournament" name="Tournament" required>
@@ -90,7 +105,7 @@
           </div>
           <div class="notice" style="margin-top:0;margin-bottom:28px"><strong>Important:</strong> Make sure you select the correct team and division. <a class="yellow" href="/contact">Contact PSL</a> if your team does not appear in the dropdown.</div>
 
-          <h3 class="form-section-title">02 / PLAYER INFORMATION</h3>
+          <h3 class="form-section-title">02 / Player information</h3>
           <div class="form-row">
             <div class="form-group"><label for="firstName">First Name *</label><input type="text" id="firstName" name="First Name" placeholder="First name" required></div>
             <div class="form-group"><label for="lastName">Last Name *</label><input type="text" id="lastName" name="Last Name" placeholder="Last name" required></div>
@@ -100,7 +115,7 @@
             <div class="form-group"><label for="phone">Phone Number *</label><input type="tel" id="phone" name="Phone Number" placeholder="Phone number" required></div>
           </div>
 
-          <h3 class="form-section-title">03 / VOLLEYBALL INFORMATION</h3>
+          <h3 class="form-section-title">03 / Volleyball information</h3>
           <div class="form-row">
             <div class="form-group"><label for="jersey">Jersey Number *</label><input type="number" id="jersey" name="Jersey Number" min="0" max="999" placeholder="e.g. 10" required></div>
             <div class="form-group"><label for="position">Playing Position *</label>
@@ -117,7 +132,7 @@
           </div>
           <div class="form-group"><label for="notes">Additional Information</label><textarea id="notes" name="Additional Information" placeholder="Optional information for PSL..." style="min-height:110px"></textarea></div>
 
-          <h3 class="form-section-title">04 / WAIVER &amp; MEDIA PERMISSION</h3>
+          <h3 class="form-section-title">04 / Waiver &amp; media permission</h3>
           <div class="waiver-box" tabindex="0" aria-label="Waiver and Media Permission Form" style="max-height:280px;overflow-y:auto;padding:18px 20px;margin-bottom:16px;border:1px solid rgba(255,255,255,0.18);border-radius:10px;background:rgba(255,255,255,0.04);font-size:0.92rem;line-height:1.55">
             <h4 style="margin:0 0 10px;text-align:center">Waiver and Media Permission Form</h4>
             <p>I, hereby acknowledge and agree to the terms and conditions set forth in this waiver form and media permission document for my participation in the PSL- 2026 OPEN TOURNAMENT on December 19th &amp; 20th 2026.</p>
@@ -126,10 +141,10 @@
             <p><strong>Medical Attention:</strong> In the event of any injury or medical emergency during the tournament, I authorize the tournament officials to seek medical attention and treatment as deemed necessary.</p>
             <p><strong>Media Release:</strong> I grant permission to the organizers of the PSL- 2026 OPEN TOURNAMENT and their affiliates to use my name, likeness, voice, and any photographs, videos, or other media recordings of me captured during the tournament for promotional and marketing purposes, without any compensation to me.</p>
             <p><strong>Compliance with Rules:</strong> I agree to abide by all rules, regulations, and instructions provided by the league officials and organizers throughout the duration of the event.</p>
-            <p><strong>REFUND POLICY:</strong> FULL REFUND: Available within 48 hours of registration for registrations made between August 29, 2026, to September 29, 2026.<br>50% REFUND: Available for cancellations made between October 1, 2026 to October 31,2026.<br>NO REFUND: No refunds will be issued after October 31, 2026.</p>
+            <p><strong>Refund policy:</strong> FULL REFUND: Available within 48 hours of registration for registrations made between August 29, 2026, to September 29, 2026.<br>50% REFUND: Available for cancellations made between October 1, 2026 to October 31,2026.<br>NO REFUND: No refunds will be issued after October 31, 2026.</p>
             <p><strong><u>I confirm that I have read, understood, and agree to all terms and conditions contained in this registration form. My signature on Page 1 applies to and confirms my agreement to both pages of this document.</u></strong></p>
             <p><strong><u>Participants under 18 years old, the parent or legal guardian&rsquo;s signature on Page 1 confirms their acknowledgment and agreement to the terms and conditions on both Page 1 and Page 2 on behalf of the minor participant.</u></strong></p>
-            <p style="margin-bottom:0">-Pinoy Super Liga</p>
+            <p style="margin-bottom:0">-Premier Sports League</p>
           </div>
           <label class="terms" style="margin-bottom:14px">
             <input type="checkbox" id="minor" name="Under 18">
@@ -158,30 +173,45 @@
   </section>
 </main>
 
-<footer>
-  <div class="container footer-content">
-    <div class="footer-brand-block">
-      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-grid">
       <div>
-        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
-        <p>Winnipeg, Manitoba &middot; Established 2017</p>
-        <div class="footer-links">
-          <a href="/tournamentpage">Tournaments</a>
-          <a href="/schedule">Schedule</a>
-          <a href="/standings">Standings</a>
-          <a href="/registration">Register</a>
-          <a href="/contact">Contact</a>
-          <a href="/admin" class="admin-link">Admin</a>
-        </div>
+        <img src="PSL%20LOGO.webp" alt="Premier Sports League">
+        <h2>Premier Sports League</h2>
+        <p>Volleyball leagues, tournaments and training in Winnipeg, Manitoba since 2017.</p>
+      </div>
+      <nav aria-label="Competition links"><h2>Competition</h2>
+        <ul>
+          <li><a href="/teams">Teams</a></li>
+          <li><a href="/schedule">Schedule</a></li>
+          <li><a href="/standings">Standings</a></li>
+          <li><a href="/rules">Rules</a></li>
+          <li><a href="/past-events">Past events</a></li>
+          <li><a href="/teamregistration">Register a team</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="PSL links"><h2>PSL</h2>
+        <ul>
+          <li><a href="/news">News</a></li>
+          <li><a href="/programs">Programs</a></li>
+          <li><a href="/gallery">Gallery</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/freeagents">Free agents</a></li>
+        </ul>
+      </nav>
+      <div><h2>Contact</h2>
+        <ul>
+          <li><a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a></li>
+          <li><a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a></li>
+          <li><a href="/contact">Send a message</a></li>
+        </ul>
       </div>
     </div>
-    <div class="footer-right">
-      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
-      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
-      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
-    </div>
+    <div class="foot-base"><span>&copy; <span data-year>2026</span> Premier Sports League. All rights reserved.</span><a href="/admin" class="admin-link">Admin</a></div>
   </div>
 </footer>
+
 
 <script src="site.js"></script>
 <script src="psl-core.js"></script><script src="psl-live.js"></script>
@@ -202,7 +232,7 @@
     teamSelect.innerHTML = '<option value="">Choose your registered team</option>';
     if (!selected) return;
     const div = selected.value === "Women's" ? "W" : "M";
-    const teams = (Core.TEAMS[div] || []).map(function (t) { return { code: t.code, name: Live.nameOf(t.code) }; })
+    const teams = Core.teamsOf(Live.state, div).map(function (t) { return { code: t.code, name: Live.nameOf(t.code) }; })
       .sort(function (a, b) { return a.name.localeCompare(b.name); });
     teams.forEach(function (t) {
       const option = document.createElement("option");

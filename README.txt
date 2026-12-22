@@ -1,4 +1,4 @@
-PINOY SUPER LIGA WEBSITE
+PREMIER SPORTS LEAGUE WEBSITE
 
 PAGES
 - index.html            Home
@@ -18,17 +18,27 @@ PAGES
 
 SHARED FILES (edit these and every page updates)
 - styles.css            ALL colors, fonts, buttons, cards, forms, tables, nav, footer
-- site.js               Mobile menu, active nav link, tabs, FAQ, footer year
+- theme.js              Top menu, active links, Men / Women switch
+- fonts/                Archivo font (open licence included)
+- site.js               Tabs, FAQ, footer year
 - gallery.js            Gallery filters and photo viewer (gallery page only)
 - psl-core.js           Fixtures + all scoring maths (SW/SL/PW/PL/PR, rankings, brackets)
 - psl-live.js           Loads scores and draws the public tables
-- admin.js              Admin page behaviour
+- admin.js              Admin: login, scores, rosters, registrations
+- admin-site.js         Admin: event, schedule, news, gallery, partners, website
+- news.js, news.html    News posts
+- past-events.html      Finished events
 - server.js             The web server + scoreboard API + password check (Node 18+, no installs)
 - data/scores.json      Created automatically; holds every score and team name (back this up!)
 - PSL LOGO.webp         Logo used in every header and footer
 
 CHANGING THE LOOK
-Open styles.css and edit the variables at the top (--yellow, --blue, --bg, --card ...).
+Open styles.css and edit the variables at the top (--yellow is the gold, --blue is the black panel colour, --bg, --card ...).
+Home page dates (tournament days, registration deadline countdown) are under SETTINGS near the end of index.html.
+
+MEN / WOMEN SWITCH
+theme.js draws it wherever a page has <div data-division-switch></div> and remembers the choice.
+Link straight to a division with ?div=men or ?div=women, e.g. /standings?div=women
 
 RUNNING THE SITE (needed for the scoreboard)
 The scoreboard shares scores between the admin and everyone viewing the site, so the site runs
@@ -47,8 +57,20 @@ IMPORTANT: scores are saved in data/scores.json, so the host needs a persistent 
 (set DATA_DIR to its path). Plain static hosting (GitHub Pages, etc.) shows the site and schedule
 but cannot save or share scores. Use HTTPS so the password is encrypted in transit.
 
+ADMIN PAGE (yoursite/admin)
+- Scores: enter set scores for the current event.
+- Event: change the event's details, start a new season or tournament (the current one moves to Past events),
+  or bring a past event back.
+- Schedule: add teams, then add games one at a time, import a spreadsheet (.xlsx or CSV), or make a round robin
+  automatically. Every game has a date, time, location and court. Nothing is public until you press Save schedule.
+- News, Gallery, Partners: add posts, photos and logos. Logos are turned black in the browser before upload.
+- Website: switch tabs on or off, set the registration headline and closing date, download a backup.
+The PSL 2nd Open Tournament stays written in psl-core.js; every later event is saved in data/scores.json.
+Uploaded pictures are saved in data/uploads, and automatic copies made before big changes in data/backups.
+Do not go back to an older version of server.js after using these tools: it would drop news, events and partners.
+
 HOW SCORING WORKS
-- Admin > Day 1: type each set's points (home : away), then Save. Up to 3 sets per match; the team
+- Admin > Scores: type each set's points (home : away), then Save. Up to 3 sets per match; the team
   with more sets wins. SW/SL = sets won/lost, PW/PL = points won/lost, PR = PW / PL.
 - Combined rankings (all pools): most sets won (SW), then highest point ratio (PR), then head-to-head between the tied teams.
   To change this order edit sortRows() and RANK_RULES in psl-core.js.

@@ -1,7 +1,7 @@
 {
   "name": "psl-website",
   "version": "1.0.0",
-  "description": "Pinoy Super Liga website with password-protected tournament scoreboard",
+  "description": "Premier Sports League website with password-protected tournament scoreboard",
   "main": "server.js",
   "scripts": { "start": "node server.js" },
   "engines": { "node": ">=18" },

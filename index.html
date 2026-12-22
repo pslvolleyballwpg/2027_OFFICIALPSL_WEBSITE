@@ -3,639 +3,301 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pinoy Super Liga | PSL</title>
+  <title>Premier Sports League (PSL) | Winnipeg volleyball</title>
   <link rel="icon" href="PSL%20LOGO.webp">
-  <link rel="stylesheet" href="styles.css">
-  <style>
-    /* Random team photo under the hero logo */
-    .photo-showcase { padding: 30px 0 10px; }
-    .photo-showcase img {
-      display: block;
-      width: 100%;
-      max-width: 1000px;
-      aspect-ratio: 3 / 2;
-      object-fit: cover;
-      object-position: center 35%;
-      margin: 0 auto;
-      border-radius: 12px;
-      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
-    }
-
-    /* ===== LIVE STANDINGS ===== */
-    .live-standings { padding: 50px 0 20px; }
-    .live-standings .standings-head {
-      display: flex; align-items: flex-end; justify-content: space-between;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
-    }
-    .live-standings .standings-head h2 { margin: 6px 0 0; }
-    .live-badge {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em;
-      padding: 6px 12px; border-radius: 999px;
-      background: rgba(220, 38, 38, 0.15); color: #ef4444;
-    }
-    .live-dot {
-      width: 8px; height: 8px; border-radius: 50%; background: #ef4444;
-      animation: livePulse 1.4s ease-in-out infinite;
-    }
-    .live-badge.offline { background: rgba(128,128,128,0.18); color: inherit; opacity: 0.7; }
-    .live-badge.offline .live-dot { background: currentColor; animation: none; }
-    @keyframes livePulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.35; transform: scale(0.75); }
-    }
-    .standings-updated { font-size: 0.8rem; opacity: 0.65; margin-top: 6px; text-align: right; }
-    .standings-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px;
-    }
-    .division-card {
-      border-radius: 12px; overflow: hidden;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(128,128,128,0.25);
-      box-shadow: 0 8px 28px rgba(0,0,0,0.25);
-    }
-    .division-card h3 {
-      margin: 0; padding: 14px 18px; font-size: 1.05rem; letter-spacing: 0.08em;
-      border-bottom: 1px solid rgba(128,128,128,0.25);
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .division-card h3 small { font-size: 0.75rem; font-weight: 600; opacity: 0.6; letter-spacing: 0.05em; }
-    .table-scroll { overflow-x: auto; }
-    .standings-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
-    .standings-table th, .standings-table td {
-      padding: 10px 12px; text-align: center; white-space: nowrap;
-    }
-    .standings-table th {
-      font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.6; font-weight: 700;
-    }
-    .standings-table td.team, .standings-table th.team { text-align: left; width: 100%; }
-    .standings-table td.team { font-weight: 600; white-space: normal; }
-    .standings-table tbody tr { border-top: 1px solid rgba(128,128,128,0.15); }
-    .standings-table tbody tr:first-child td.rank { color: #facc15; font-weight: 800; }
-    .standings-table td.pts { font-weight: 800; }
-    .standings-empty { padding: 26px 18px; text-align: center; opacity: 0.65; font-size: 0.9rem; }
-    /* ===== CURRENT GAMES ===== */
-    .games-panel { margin-bottom: 30px; }
-    .games-label {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-      font-size: 0.8rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
-      margin: 0 0 12px; opacity: 0.85;
-    }
-    .games-label .slot-time { opacity: 0.6; letter-spacing: 0.06em; }
-    .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
-    .game-card {
-      border-radius: 12px; padding: 16px 18px;
-      background: rgba(255,255,255,0.04);
-      border: 1px solid rgba(128,128,128,0.25);
-      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
-    }
-    .game-card.is-live { border-color: rgba(239,68,68,0.7); box-shadow: 0 0 0 1px rgba(239,68,68,0.35), 0 6px 20px rgba(0,0,0,0.25); }
-    .game-top {
-      display: flex; justify-content: space-between; align-items: center; gap: 8px;
-      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 12px;
-    }
-    .game-top .div-tag { opacity: 0.65; }
-    .game-status { display: inline-flex; align-items: center; gap: 6px; }
-    .game-status.live { color: #ef4444; }
-    .game-status.next { color: #facc15; }
-    .game-status.final { opacity: 0.6; }
-    .game-team { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 4px 0; font-weight: 600; }
-    .game-team .score { font-weight: 800; font-size: 1.15rem; min-width: 1.5em; text-align: right; }
-    .game-team.winner { font-weight: 800; }
-    .game-foot { margin-top: 10px; font-size: 0.78rem; opacity: 0.6; display: flex; justify-content: space-between; }
-    .games-empty { padding: 20px; text-align: center; opacity: 0.65; font-size: 0.9rem; border: 1px dashed rgba(128,128,128,0.35); border-radius: 12px; }
-    .games-panel + .games-panel { margin-top: -6px; }
-    .live-standings .team small, .game-team small { display: block; font-size: 0.7rem; font-weight: 500; opacity: 0.55; letter-spacing: 0.04em; }
-
-    /* Hero Up Next slider (arrow buttons) */
-    .hero .container { position: relative; z-index: 2; }
-    .hero-upnext { margin-top: 30px; max-width: 640px; }
-    .upnext-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-    .upnext-title { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.18em; color: #f5c400; }
-    .upnext-when { font-size: 0.78rem; letter-spacing: 0.06em; opacity: 0.65; margin-left: 10px; text-transform: uppercase; }
-    .upnext-arrows { display: flex; gap: 8px; flex-shrink: 0; }
-    .upnext-arrows button {
-      width: 42px; height: 42px; display: inline-flex; align-items: center; justify-content: center;
-      font-size: 1.6rem; line-height: 1; padding: 0 0 3px; cursor: pointer;
-      background: transparent; color: #fff; border: 1px solid rgba(255,255,255,0.35); border-radius: 0;
-      transition: background .15s, color .15s, border-color .15s, opacity .15s;
-    }
-    .upnext-arrows button:hover:not(:disabled), .upnext-arrows button:focus-visible { background: #f5c400; color: #111; border-color: #f5c400; outline: none; }
-    .upnext-arrows button:disabled { opacity: 0.3; cursor: default; }
-    .upnext-track {
-      display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth;
-      scrollbar-width: none; padding-bottom: 2px;
-    }
-    .upnext-track::-webkit-scrollbar { display: none; }
-    .upnext-track .game-card { flex: 0 0 250px; scroll-snap-align: start; background: rgba(255,255,255,0.06); color: #fff; }
-    .upnext-track .games-empty { flex: 1; color: #fff; }
-    .upnext-link { display: inline-block; margin-top: 12px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f5c400; text-decoration: none; }
-    .upnext-link:hover { text-decoration: underline; }
-    @media (max-width: 600px) { .upnext-track .game-card { flex-basis: 78%; } }
-    @media (max-width: 800px) {
-      .standings-grid { grid-template-columns: 1fr; }
-      .standings-updated { text-align: left; }
-    }
-  </style>
-
+  <link rel="stylesheet" href="styles.css"><script src="theme.js"></script>
 </head>
-<body>
-  
+<body class="home">
+
 <!-- PSL INTRO ANIMATION -->
 <div id="psl-intro">
-    <div class="intro-content">
-        <img src="PSL%20LOGO.webp" alt="PSL Official Logo">
-        <div class="intro-line"></div>
-    </div>
-  
+  <div class="intro-content">
+    <img src="PSL%20LOGO.webp" alt="PSL Official Logo">
+    <div class="intro-line"></div>
+    <p class="intro-name">Premier Sports League</p>
+  </div>
 </div>
-<header>
-  <div class="container navbar">
-    <a href="/" class="logo" aria-label="Pinoy Super Liga home">
-      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
-      <span>PINOY SUPER LIGA</span>
-    </a>
-    <nav class="nav-links" id="navLinks">
-        <a href="/">Home</a>
-        <a href="/tournamentpage">Tournaments</a>
-        <div class="nav-dropdown">
-          <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
-          <div class="nav-menu">
-          <a href="/rules">Rules</a>
-          <a href="/teams">Teams</a>
-          <a href="/schedule">Schedule</a>
-          <a href="/standings">Standings</a>
-          </div>
-        </div>
-        <a href="/gallery">Gallery</a>
-        <a href="/programs">Programs</a>
-        <a href="/about">About PSL</a>
-         <div class="nav-dropdown">
-        <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Registration</button>
-          <div class="nav-menu">
-            <a href="/teamregistration">Hilaga Series</a>
-            <a href="/preregister">Pre-Register</a>
-            <a href="/freeagents">Free Agents</a>
-          </div>
-        </div>
-        <a href="/contact">Contact</a>
+<header class="topbar">
+  <div class="container topbar-in">
+    <nav class="site-nav" aria-label="About PSL">
+      <a href="/programs">Programs</a>
+      <a href="/gallery">Gallery</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
     </nav>
-    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitePanel"><span></span></button>
+    <a href="/" class="topbar-logo" aria-label="Premier Sports League home"><img src="PSL%20LOGO.webp" alt="Premier Sports League" width="60" height="44"><span>Premier Sports League</span></a>
+    <div class="topbar-right">
+      <div class="reg-drop">
+        <button class="reg-toggle" type="button" aria-expanded="false">Register</button>
+        <div class="reg-menu">
+          <a href="/teamregistration">Hilaga Series team</a>
+          <a href="/freeagents">Free agents</a>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
+<div class="site-panel" id="sitePanel" hidden>
+  <nav class="container" aria-label="Site menu">
+    <a href="/">Overview</a>
+    <a href="/news">News</a>
+    <a href="/tournamentpage">Event info</a>
+    <a href="/past-events">Past events</a>
+    <a href="/programs">Programs</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/about">About PSL</a>
+    <a href="/contact">Contact</a>
+  </nav>
+</div>
+<nav class="compband" aria-label="Competition">
+  <div class="container compband-in">
+    <a class="lockup" href="/tournamentpage"><strong>PSL<br>Open</strong><span>19&ndash;20 Dec<br>2026</span></a>
+    <div class="comp-links">
+      <a href="/">Overview</a>
+      <a href="/teams">Teams</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/news">News</a>
+      <a href="/rules">Rules</a>
+      <a href="/tournamentpage">Event info</a>
+      <a href="/past-events">Past events</a>
+    </div>
+  </div>
+</nav>
 
 <main>
-  <section class="hero" id="home">
+  <section class="hero home-hero" style="--photo:url(images/team1.jpg)">
     <div class="container">
-      <div class="eyebrow">Winnipeg &middot; Established 2017</div>
-        <!-- UP NEXT (hero) - use the arrow buttons to move through the games -->
-      <div class="hero-upnext" id="heroUpNext">
-        <div class="upnext-head">
-          <div>
-            <span class="upnext-title" id="upNextTitle">UP NEXT</span>
-            <span class="upnext-when" id="upNextWhen"></span>
-          </div>
-          <div class="upnext-arrows">
-            <button type="button" id="upPrev" aria-label="Previous games" disabled>&#8249;</button>
-            <button type="button" id="upNextBtn" aria-label="Next games">&#8250;</button>
-          </div>
-        </div>
-        <div class="upnext-track" id="gamesNext"><div class="games-empty">Loading games&hellip;</div></div>
-        <a class="upnext-link" href="/schedule">Full schedule &rarr;</a>
+      <h1 id="heroTitle">Hilaga Series 2027 team registration is open</h1>
+      <div class="button-row">
+        <a class="btn" id="heroButton" href="/teamregistration">Register your team</a>
+        <a class="btn btn-outline" id="heroSecond" href="/tournamentpage">Event info</a>
       </div>
-    </div>
-    <img class="hero-logo" src="PSL%20LOGO.webp" alt="">
-    <div class="hero-watermark" aria-hidden="true">PSL</div>
-  </section>
-
-  <!-- LIVE GAMES + STANDINGS (uses the same live scores as /schedule and /standings) -->
-  <section class="live-standings" id="live-standings">
-    <div class="container">
-      <div class="standings-head">
-        <div>
-          <div class="eyebrow">PSL 2nd Open Tournament</div>
-          <h2>LIVE <span>STANDINGS.</span></h2>
-        </div>
-        <div>
-          <span class="live-badge offline" id="liveBadge"><span class="live-dot"></span>LIVE</span>
-          <div class="standings-updated" id="standingsUpdated">Loading&hellip;</div>
-        </div>
-      </div>
-
-      <!-- CURRENT GAMES (switches automatically by scheduled time) -->
-      <div class="games-panel">
-        <div class="games-label"><span id="gamesNowTitle">Now Playing</span><span class="slot-time" id="gamesNowTime"></span></div>
-        <div class="games-grid" id="gamesNow"><div class="games-empty">Loading games&hellip;</div></div>
-      </div>
-
-      <div class="standings-grid">
-        <div class="division-card">
-          <h3>WOMEN'S DIVISION <small id="womenCount"></small></h3>
-          <div class="table-scroll" id="womenStandings">
-            <div class="standings-empty">Loading standings&hellip;</div>
-          </div>
-        </div>
-        <div class="division-card">
-          <h3>MEN'S DIVISION <small id="menCount"></small></h3>
-          <div class="table-scroll" id="menStandings">
-            <div class="standings-empty">Loading standings&hellip;</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="button-row" style="margin-top:22px">
-        <a href="/standings" class="btn btn-outline">Full Standings</a>
-        <a href="/schedule" class="btn btn-outline">Full Schedule</a>
-      </div>
-    </div>
-  </section>
-  <script src="psl-core.js"></script>
-  <script src="psl-live.js"></script>
-  <script>
-    (function () {
-      // ===== SETTINGS =====
-      var DAY1_DATE = "2026-12-19";   // Day 1 · Pool Play
-      var DAY2_DATE = "2026-12-20";   // Day 2 · Playoffs
-      var TZ = "America/Winnipeg";
-      var SLOT_MINUTES = 60;          // longest a game shows as LIVE (shorter if the next slot starts sooner)
-      var TICK_MS = 15000;            // re-check the clock so games switch on time
-
-      var Live = window.PSLLive, Core = window.PSLCore;
-      if (!Live || !Core) return;
-      var esc = Live.esc;
-
-      // ---------- time helpers ----------
-      function tzOffset(ms) {
-        var p = {};
-        new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit",
-          day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
-          .formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
-        return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
-      }
-      // "9:00 AM", "9:00am", "13:30" on a Winnipeg date -> Date
-      function at(dateStr, timeStr) {
-        var m = String(timeStr || "").trim().match(/^(\d{1,2})(?::(\d{2}))?\s*([ap])?\.?\s*m?\.?$/i);
-        if (!m) return null;
-        var h = +m[1] % 12, min = +(m[2] || 0);
-        if (m[3]) { if (m[3].toLowerCase() === "p") h += 12; } else { h = +m[1]; if (h >= 1 && h <= 6) h += 12; }
-        var d = dateStr.split("-");
-        var wall = Date.UTC(+d[0], d[1] - 1, +d[2], h, min);
-        return new Date(wall - tzOffset(wall - tzOffset(wall)));
-      }
-      function fmtTime(d) { return d.toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: TZ }); }
-      function fmtDay(d) { return d.toLocaleDateString("en-CA", { weekday: "short", month: "short", day: "numeric", timeZone: TZ }); }
-      var DIV = { M: "Men's", W: "Women's" };
-
-      // ---------- build one list of every match with real start/end times ----------
-      function allGames() {
-        var list = [];
-        (Core.DAY1 || []).forEach(function (m) {
-          var s = at(DAY1_DATE, m.time);
-          if (!s) return;
-          var o = Core.summarize((Live.state.results[m.id] || {}).sets);
-          list.push({ day: 1, div: m.div, tag: DIV[m.div] + " · Pool " + m.pool, court: m.court, start: s,
-            home: { code: m.home }, away: { code: m.away }, o: o });
-        });
-        ["M", "W"].forEach(function (div) {
-          ["COMP", "INTER"].forEach(function (level) {
-            var b;
-            try { b = Core.day2Bracket(Live.state, div, level); } catch (e) { return; }
-            (b.matches || []).forEach(function (m) {
-              var s = at(DAY2_DATE, m.time);
-              if (!s) return;
-              list.push({ day: 2, div: div, tag: DIV[div] + " " + Core.LEVEL_LABEL[level] + " · #" + m.num, court: m.court, start: s,
-                home: m.homeSide || {}, away: m.awaySide || {}, o: m.outcome || {}, stale: m.stale, finals: m.bracket === "FINALS" });
-            });
-          });
-        });
-        list.sort(function (a, b) { return a.start - b.start || String(a.court).localeCompare(String(b.court)); });
-        // a game is live until the next game on the SAME court starts (same day), or SLOT_MINUTES at most
-        var byCourt = {};
-        list.forEach(function (g) { var k = g.day + "|" + g.court; (byCourt[k] = byCourt[k] || []).push(+g.start); });
-        list.forEach(function (g) {
-          var times = byCourt[g.day + "|" + g.court];
-          var later = times.filter(function (t) { return t > +g.start; });
-          var earlier = times.filter(function (t) { return t < +g.start; });
-          var cap = +g.start + SLOT_MINUTES * 60000;
-          // last game on a court: use the gap before it as the game length (30 or 40 min), up to SLOT_MINUTES
-          var stop = later.length ? Math.min.apply(null, later)
-                   : earlier.length ? +g.start + (+g.start - Math.max.apply(null, earlier)) : cap;
-          g.end = new Date(Math.min(cap, stop));
-        });
-        return list;
-      }
-
-      function statusOf(g, now) {
-        if (now < g.start) return "next";
-        if (now < g.end) return "live";
-        return "final";
-      }
-
-      function side(s, win, showScore, score) {
-        var name = s.code ? Live.teamHtml(s.code) : esc(s.label || "TBD");
-        return '<div class="game-team' + (win ? " winner" : "") + '"><span>' + name + '</span><span class="score">' +
-          (showScore ? score : "") + "</span></div>";
-      }
-
-      function card(g, status) {
-        var played = g.o && g.o.played;
-        var label = status === "live" ? '<span class="game-status live"><span class="live-dot"></span>Live</span>'
-                  : status === "next" ? '<span class="game-status next">' + fmtTime(g.start) + "</span>"
-                  : '<span class="game-status final">' + (played ? "Final" : "Awaiting score") + "</span>";
-        var show = played && status !== "next" && !g.stale;
-        var done = show && status === "final";
-        var detail = show && Core.resultText ? esc(Core.resultText(g.o)) : "";
-        return '<div class="game-card' + (status === "live" ? " is-live" : "") + '">' +
-          '<div class="game-top"><span class="div-tag">' + esc(g.tag) + "</span>" + label + "</div>" +
-          side(g.home, done && g.o.winner === "H", show, g.o.hs) +
-          side(g.away, done && g.o.winner === "A", show, g.o.as) +
-          '<div class="game-foot"><span>' + esc(g.court || "") + "</span><span>" + (detail || fmtTime(g.start)) + "</span></div>" +
-          "</div>";
-      }
-
-      function courtNum(g) { var m = String(g.court).match(/\d+/); return m ? +m[0] : 99; }
-      function byCourt(a, b) { return courtNum(a) - courtNum(b) || a.start - b.start; }
-      // first game per court from a list (list must be in time order)
-      function firstPerCourt(list) {
-        var seen = {}, out = [];
-        list.forEach(function (g) { if (!seen[g.court]) { seen[g.court] = true; out.push(g); } });
-        return out.sort(byCourt);
-      }
-      // last game per court from a list
-      function lastPerCourt(list) { return firstPerCourt(list.slice().reverse()); }
-
-      // only redraw when something changed, so the slider doesn't jump back to the start
-      function setHtml(el, html, cls) {
-        if (el._html === html && el._cls === cls) return;
-        el._html = html; el._cls = cls; el.className = cls; el.innerHTML = html;
-      }
-      function renderCards(el, list, status, cls) {
-        setHtml(el, list.map(function (g) { return card(g, status); }).join(""), cls || "games-grid");
-      }
-
-      // arrow buttons for the hero Up Next slider
-      var track = document.getElementById("gamesNext");
-      var prevBtn = document.getElementById("upPrev"), nextBtn = document.getElementById("upNextBtn");
-      function stepSize() {
-        var c = track.querySelector(".game-card");
-        return c ? c.getBoundingClientRect().width + 14 : 264;
-      }
-      function updateArrows() {
-        var max = track.scrollWidth - track.clientWidth - 2;
-        prevBtn.disabled = track.scrollLeft <= 2;
-        nextBtn.disabled = track.scrollLeft >= max;
-      }
-      prevBtn.addEventListener("click", function () { track.scrollBy({ left: -stepSize(), behavior: "smooth" }); });
-      nextBtn.addEventListener("click", function () { track.scrollBy({ left: stepSize(), behavior: "smooth" }); });
-      track.addEventListener("scroll", updateArrows, { passive: true });
-      window.addEventListener("resize", updateArrows);
-
-      function renderGames() {
-        var now = new Date();
-        var games = allGames();
-        var nowEl = document.getElementById("gamesNow");
-        var nowTitle = document.getElementById("gamesNowTitle"), nowTime = document.getElementById("gamesNowTime");
-        var upTitle = document.getElementById("upNextTitle"), upWhen = document.getElementById("upNextWhen");
-
-        if (!games.length) {
-          nowTitle.textContent = "Current Games"; nowTime.textContent = "";
-          setHtml(nowEl, '<div class="games-empty">Game schedule coming soon.</div>', "games-grid");
-          setHtml(track, '<div class="games-empty">Game schedule coming soon.</div>', "upnext-track");
-          upWhen.textContent = ""; updateArrows();
-          return;
-        }
-
-        var live = games.filter(function (g) { return statusOf(g, now) === "live"; }).sort(byCourt);
-        var upcoming = games.filter(function (g) { return statusOf(g, now) === "next"; });
-
-        // ----- HERO: next game on each court -----
-        if (upcoming.length) {
-          var day = live.length ? live[0].day : upcoming[0].day;
-          var next = firstPerCourt(upcoming.filter(function (g) { return g.day === day; }));
-          if (!next.length) { day = upcoming[0].day; next = firstPerCourt(upcoming.filter(function (g) { return g.day === day; })); }
-          upTitle.textContent = "UP NEXT";
-          upWhen.textContent = "Day " + day + " · " + fmtDay(next[0].start);
-          renderCards(track, next, "next", "upnext-track");
-        } else {
-          var finals = games.filter(function (g) { return g.finals; });
-          upTitle.textContent = finals.length ? "CHAMPIONSHIP FINALS" : "FINAL RESULTS";
-          upWhen.textContent = "";
-          renderCards(track, finals.length ? finals : lastPerCourt(games), "final", "upnext-track");
-        }
-        updateArrows();
-
-        // ----- LIVE SECTION: games on court right now -----
-        if (live.length) {
-          nowTitle.textContent = "Now Playing";
-          nowTime.textContent = fmtDay(now) + " · " + live.length + (live.length === 1 ? " court" : " courts");
-          renderCards(nowEl, live, "live");
-        } else if (upcoming.length) {
-          nowTitle.textContent = "Now Playing"; nowTime.textContent = "";
-          setHtml(nowEl, '<div class="games-empty">No games on court right now. Next games start ' +
-            esc(fmtDay(upcoming[0].start) + " at " + fmtTime(upcoming[0].start)) + "</div>", "games-grid");
-        } else {
-          var f = games.filter(function (g) { return g.finals; });
-          nowTitle.textContent = f.length ? "Championship Finals" : "Final Results"; nowTime.textContent = "";
-          renderCards(nowEl, f.length ? f : lastPerCourt(games), "final");
-        }
-      }
-
-      // ---------- standings (combined rankings, same as /standings) ----------
-      function renderStandings(elId, countId, div) {
-        var el = document.getElementById(elId), countEl = document.getElementById(countId);
-        var st;
-        try { st = Core.day1Standings(Live.state, div); } catch (e) { st = null; }
-        if (!st || !st.combined || !st.combined.length) {
-          el.innerHTML = '<div class="standings-empty">Standings will appear once games begin.</div>';
-          countEl.textContent = "";
-          return;
-        }
-        countEl.textContent = st.played + " / " + st.total + " MATCHES";
-        var rows = st.combined.map(function (r) {
-          return "<tr>" +
-            '<td class="rank">' + r.rank + "</td>" +
-            '<td class="team">' + Live.teamHtml(r.code) + "</td>" +
-            "<td>" + esc(r.pool) + "</td>" +
-            "<td>" + r.W + "</td><td>" + r.L + "</td>" +
-            "<td>" + r.SW + "&ndash;" + r.SL + "</td>" +
-            '<td class="pts">' + Core.formatRatio(r.PR) + "</td></tr>";
-        }).join("");
-        el.innerHTML = '<table class="standings-table"><thead><tr>' +
-          '<th>#</th><th class="team">Team</th><th>Pool</th><th>W</th><th>L</th><th>Sets</th><th>PR</th>' +
-          "</tr></thead><tbody>" + rows + "</tbody></table>";
-      }
-
-      function renderStatus() {
-        document.getElementById("liveBadge").classList.toggle("offline", !Live.online);
-        document.getElementById("standingsUpdated").textContent = Live.online
-          ? (Live.state.updated ? "Updated " + new Date(Live.state.updated).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit", timeZone: TZ }) : "No scores yet")
-          : "Live scores unavailable · retrying";
-      }
-
-      Live.onUpdate(function () {
-        renderStatus();
-        renderGames();
-        renderStandings("womenStandings", "womenCount", "W");
-        renderStandings("menStandings", "menCount", "M");
-      });
-      Live.start();
-      setInterval(renderGames, TICK_MS);
-    })();
-  </script>
-
-  <!-- RANDOM TEAM PHOTO (changes on every refresh) -->
-  <section class="photo-showcase">
-    <div class="container">
-      <img id="randomPhoto" src="images/team1.jpg" alt="PSL team photo">
-    </div>
-  </section>
-  <script>
-    (function () {
-      var photos = [
-        "images/team1.jpg", "images/team2.jpg", "images/team3.jpg",
-        "images/team4.jpg", "images/team5.jpg", "images/team6.jpg",
-        "images/team7.jpg", "images/team8.jpg", "images/team9.jpg",
-        "images/team10.jpg", "images/team11.jpg", "images/team12.jpg"
-      ];
-      var last = null;
-      try { last = sessionStorage.getItem("lastPhoto"); } catch (e) {}
-      var pick;
-      do {
-        pick = photos[Math.floor(Math.random() * photos.length)];
-      } while (photos.length > 1 && pick === last);
-      try { sessionStorage.setItem("lastPhoto", pick); } catch (e) {}
-      document.getElementById("randomPhoto").src = pick;
-    })();
-  </script>
-
-  <div class="stats">
-    <div class="stat"><strong>2017</strong><span>Established</span></div>
-    <div class="stat"><strong>WINNIPEG</strong><span>Manitoba, Canada</span></div>
-    <div class="stat"><strong>ALL ATHLETES</strong><span>One Volleyball Community</span></div>
-  </div>
-
-  <section class="section section-alt" id="tournaments">
-    <div class="container">
-      <div class="section-heading">
-        <div class="eyebrow">Compete with purpose</div>
-        <h2>UP <span>NEXT.</span></h2>
-        <p>Find tournament details, schedules and updates from Pinoy Super Liga.</p>
-      </div>
-      <div class="feature">
-        <div class="feature-main">
-          <span class="tag">UPCOMING TOURNAMENT</span>
-          <h3>PSL 2ND OPEN<br>TOURNAMENT</h3>
-          <p>Two days of competition. One court. Every point earned.</p>
-          <div class="meta-row">
-            <div><small>DATE</small><strong>December 19&ndash;20, 2026</strong></div>
-            <div><small>LOCATION</small><strong>Dakota Fieldhouse</strong></div>
-          </div>
-          <div class="button-row">
-            <a class="btn" href="/tournamentpage">Tournament Info</a>
-            <a class="btn btn-outline" href="/schedule">Schedule</a>
-            <a class="btn btn-outline" href="/teams">Teams</a>
-          </div>
-        </div>
-        <div class="feature-side">
-          <h3>NO<br>MERCY.</h3>
-          <p>Bring your game. Earn every point. Make your mark.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="programs">
-    <div class="container">
-      <div class="section-heading">
-        <div class="eyebrow">More than competition</div>
-        <h2>GET IN THE <span>GAME.</span></h2>
-        <p>From league play to skill development, PSL creates opportunities to learn, compete and grow.</p>
-      </div>
-      <div class="grid-3">
-        <a class="card" href="/tournamentpage">
-          <div class="card-number">01 / COMPETE</div>
-          <h3>Tournaments</h3>
-          <p>Open tournaments and league events for teams ready to compete.</p>
-        </a>
-        <a class="card" href="/programs#camps">
-          <div class="card-number">02 / DEVELOP</div>
-          <h3>Training &amp; Camps</h3>
-          <p>Volleyball development opportunities, position-specific training and youth camps.</p>
-        </a>
-        <a class="card" href="/gallery">
-          <div class="card-number">03 / CONNECT</div>
-          <h3>Community</h3>
-          <p>A place for athletes, teams, families, volunteers and partners to connect through volleyball.</p>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section-alt" id="about">
-    <div class="container split">
-      <div>
-        <div class="eyebrow">Our league. Our community.</div>
-        <div class="section-heading" style="margin-bottom:0">
-          <h2>ABOUT <span>PSL.</span></h2>
-        </div>
-        <p style="margin-top:22px">Pinoy Super Liga (PSL) is a Winnipeg-based volleyball organization established in 2017. We bring people together through sport, creating opportunities for athletes of different backgrounds and experience levels to participate, develop and compete.</p>
-        <a href="/about" class="btn btn-outline">Discover PSL</a>
-      </div>
-      <div class="card accent-left">
-        <h3>More than just a game.</h3>
-        <p>We believe volleyball creates opportunities for competition, development and community.</p>
-        <ul class="list-points">
-          <li>Competition</li>
-          <li>Athlete Development</li>
-          <li>Community Connection</li>
-          <li>Passion for Volleyball</li>
+      <div class="count" id="count">
+        <h2>Registration closes in</h2>
+        <ul>
+          <li><span>Days</span><strong id="cDays">&ndash;</strong></li>
+          <li><span>Hours</span><strong id="cHours">&ndash;</strong></li>
+          <li><span>Minutes</span><strong id="cMinutes">&ndash;</strong></li>
+          <li><span>Seconds</span><strong id="cSeconds">&ndash;</strong></li>
         </ul>
       </div>
     </div>
   </section>
 
-  <section class="section" id="contact">
+  <section class="block">
     <div class="container">
-      <div class="cta-box">
-        <div>
-          <div class="eyebrow">Get in touch with PSL</div>
-          <h2>READY TO <span class="yellow">PLAY?</span></h2>
-          <p>Connect with PSL for tournament information, training opportunities and partnership inquiries.</p>
-          <a class="email" href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a>
-        </div>
-        <a class="btn" href="/contact">Contact PSL &#8599;</a>
+      <div class="block-head"><h2 id="matchTitle">Latest matches</h2><div data-division-switch></div></div>
+      <div class="match-grid" id="matches"><div class="empty">Loading matches&hellip;</div></div>
+      <div id="nextWrap" hidden>
+        <h2 class="pool-title">Up next</h2>
+        <div class="match-grid" id="nextMatches"></div>
+      </div>
+      <div class="block-more"><a class="btn" id="matchMore" href="/schedule">Show all matches</a></div>
+    </div>
+  </section>
+
+  <section class="block" id="newsBlock" hidden>
+    <div class="container">
+      <div class="block-head"><h2>News</h2></div>
+      <div class="stories" id="newsList"></div>
+      <div class="block-more"><a class="btn" href="/news">Show all news</a></div>
+    </div>
+  </section>
+
+  <section class="block" id="winnersBlock" hidden>
+    <div class="container">
+      <div class="block-head"><h2 id="winnersTitle">Champions</h2></div>
+      <div class="winners" id="winners"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="container">
+      <div class="block-head"><h2>Standings</h2><div data-division-switch></div></div>
+      <div id="topTable"></div>
+      <div class="block-more"><a class="btn" href="/standings">Show full standings</a></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="container">
+      <div class="block-head"><h2>Teams</h2><div data-division-switch></div></div>
+      <div class="team-tiles" id="teamTiles"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="container">
+      <div class="block-head"><h2>More from PSL</h2></div>
+      <div class="stories">
+        <a class="story" href="/programs#camps"><img src="images/team8.jpg" alt="Players jumping on court" loading="lazy">
+          <div><h3>Training and camps</h3><p>Volleyball development opportunities, position-specific training and youth camps.</p></div></a>
+        <a class="story" href="/gallery"><img src="images/team6.jpg" alt="Team photo from a past PSL event" loading="lazy">
+          <div><h3>Photos from past events</h3><p>Look back at the tournaments, teams and players of the PSL community.</p></div></a>
+        <a class="story" href="/about"><img src="images/team4.jpg" alt="Men's team photo" loading="lazy">
+          <div><h3>About PSL</h3><p>A Winnipeg-based volleyball organization established in 2017, bringing together athletes of different backgrounds and experience levels.</p></div></a>
+        <a class="story" href="/freeagents"><img src="images/team9.jpg" alt="Women's team photo" loading="lazy">
+          <div><h3>No team? Join as a free agent</h3><p>Add yourself to the free agent board so captains can find you.</p></div></a>
       </div>
     </div>
   </section>
 </main>
-
-<footer>
-  <div class="container footer-content">
-    <div class="footer-brand-block">
-      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-grid">
       <div>
-        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
-        <p>Winnipeg, Manitoba &middot; Established 2017</p>
-        <div class="footer-links">
-          <a href="/tournamentpage">Tournaments</a>
-          <a href="/schedule">Schedule</a>
-          <a href="/standings">Standings</a>
-          <a href="/registration">Register</a>
-          <a href="/contact">Contact</a>
-          <a href="/admin" class="admin-link">Admin</a>
-        </div>
+        <img src="PSL%20LOGO.webp" alt="Premier Sports League">
+        <h2>Premier Sports League</h2>
+        <p>Volleyball leagues, tournaments and training in Winnipeg, Manitoba since 2017.</p>
+      </div>
+      <nav aria-label="Competition links"><h2>Competition</h2>
+        <ul>
+          <li><a href="/teams">Teams</a></li>
+          <li><a href="/schedule">Schedule</a></li>
+          <li><a href="/standings">Standings</a></li>
+          <li><a href="/rules">Rules</a></li>
+          <li><a href="/past-events">Past events</a></li>
+          <li><a href="/teamregistration">Register a team</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="PSL links"><h2>PSL</h2>
+        <ul>
+          <li><a href="/news">News</a></li>
+          <li><a href="/programs">Programs</a></li>
+          <li><a href="/gallery">Gallery</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/freeagents">Free agents</a></li>
+        </ul>
+      </nav>
+      <div><h2>Contact</h2>
+        <ul>
+          <li><a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a></li>
+          <li><a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a></li>
+          <li><a href="/contact">Send a message</a></li>
+        </ul>
       </div>
     </div>
-    <div class="footer-right">
-      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
-      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
-      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
-    </div>
+    <div class="foot-base"><span>&copy; <span data-year>2026</span> Premier Sports League. All rights reserved.</span><a href="/admin" class="admin-link">Admin</a></div>
   </div>
 </footer>
 
 <script src="site.js"></script>
+<script src="psl-core.js"></script>
+<script src="psl-live.js"></script>
+<script src="news.js"></script>
+<script>
+(function () {
+  // The registration headline and closing date are set in Admin > Website.
+  var TZ = "America/Winnipeg";
+  var SLOT_MINUTES = 60;          // longest a game shows as live (shorter if the next game on that court starts sooner)
+  var Live = window.PSLLive, Core = window.PSLCore, Division = window.PSLDivision;
+  var SITE = window.PSL_SITE || { off: [], reg: { title: "", deadline: "" }, event: Core.BUILTIN_EVENT };
+  var $ = function (id) { return document.getElementById(id); };
 
+  // ---------- time helpers ----------
+  function tzOffset(ms) {
+    var p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "2-digit",
+      day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+      .formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+    return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(ms / 1000) * 1000;
+  }
+  function wallTime(dateStr, minutes) {
+    var d = dateStr.split("-"), wall = Date.UTC(+d[0], d[1] - 1, +d[2], 0, minutes);
+    return wall - tzOffset(wall - tzOffset(wall));
+  }
 
+  // ---------- hero: open registration, else the latest news, else the event ----------
+  var reg = SITE.reg || {}, closes = reg.deadline ? wallTime(reg.deadline, 23 * 60 + 59) : 0, timer;
+  var regOpen = SITE.off.indexOf("register") === -1 && reg.title && (!closes || closes > Date.now());
+  function hero(title, button, href, image) {
+    $("heroTitle").textContent = title;
+    $("heroButton").textContent = button; $("heroButton").href = href;
+    if (image) document.querySelector(".home-hero").style.setProperty("--photo", 'url("' + image + '")');
+  }
+  function tick() {
+    var s = Math.floor((closes - Date.now()) / 1000);
+    if (s <= 0) { clearInterval(timer); location.reload(); return; }
+    var two = function (n) { return String(n).padStart(2, "0"); };
+    $("cDays").textContent = Math.floor(s / 86400);
+    $("cHours").textContent = two(Math.floor(s / 3600) % 24);
+    $("cMinutes").textContent = two(Math.floor(s / 60) % 60);
+    $("cSeconds").textContent = two(s % 60);
+  }
+  if (regOpen) hero(reg.title, "Register your team", "/teamregistration"); else hero(SITE.event.name, "See the schedule", "/schedule");
+  $("count").hidden = !(regOpen && closes);
+  if (regOpen && closes) { timer = setInterval(tick, 1000); tick(); }
+  if (SITE.off.indexOf("news") === -1) PSLNews.load().then(function (list) {
+    if (!list.length) return;
+    $("newsBlock").hidden = false;
+    $("newsList").innerHTML = list.slice(0, 3).map(PSLNews.row).join("");
+    if (!regOpen) hero(list[0].title, "Read more", "/news?id=" + list[0].id, list[0].images[0]);
+  }).catch(function () { /* the rest of the page still works */ });
+
+  // ---------- matches ----------
+  function withTimes(div) {
+    var all = Core.games(Live.state);
+    all.forEach(function (g) { g.start = g.min === null ? wallTime(g.date, 24 * 60) : wallTime(g.date, g.min); });
+    all.forEach(function (g) {
+      if (g.min === null) { g.end = g.start; return; }
+      var same = all.filter(function (x) { return x.date === g.date && x.court === g.court && x.location === g.location; }).map(function (x) { return x.start; });
+      var later = same.filter(function (t) { return t > g.start; });
+      g.end = Math.min(g.start + SLOT_MINUTES * 60000, later.length ? Math.min.apply(null, later) : Infinity);
+    });
+    return all.filter(function (g) { return g.div === div; });
+  }
+  function put(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }
+  function cards(list, live) { return list.map(function (g) { return Live.gameCard(g, { date: true, live: live }); }).join(""); }
+
+  function drawMatches() {
+    var now = Date.now(), games = withTimes(Division.get());
+    var live = games.filter(function (g) { return now >= g.start && now < g.end; });
+    var next = games.filter(function (g) { return now < g.start; }).slice(0, 6);
+    var done = games.filter(function (g) { return now >= g.end && g.outcome && g.outcome.played; });
+    done.sort(function (a, b) { return b.start - a.start; });
+    var title = "Latest matches", main = done.slice(0, 6);
+    if (live.length) { title = "Live now"; main = live; }
+    else if (!done.length && next.length) { title = "Up next"; main = next; next = []; }
+    $("matchTitle").textContent = title;
+    $("matchMore").href = done.length && done[0].stage !== "REG" ? "/day2" : "/schedule";
+    put($("matches"), main.length ? cards(main, !!live.length) : '<div class="empty">' + (games.length ? "Results appear here once scores are entered." : "The schedule has not been posted yet.") + "</div>");
+    $("nextWrap").hidden = !next.length;
+    put($("nextMatches"), cards(next, false));
+  }
+
+  function drawWinners() {
+    var by = {}, order = [];
+    ["M", "W"].forEach(function (d) {
+      Core.champions(Live.state, d).forEach(function (c) {
+        if (!by[c.label]) { by[c.label] = []; order.push(c.label); }
+        by[c.label].push({ div: d, code: c.code });
+      });
+    });
+    var any = order.some(function (l) { return by[l].some(function (c) { return c.code; }); });
+    $("winnersBlock").hidden = !any;
+    if (!any) return;
+    $("winnersTitle").textContent = Core.eventOf(Live.state).name + " champions";
+    put($("winners"), order.sort().map(function (l) {
+      return '<article class="winner"><div class="winner-head"><h3>' + Live.esc(l || "Final") + "</h3><span>Champions</span></div>" + by[l].map(function (c) {
+        return '<div class="w"><span>' + (c.div === "M" ? "Men" : "Women") + "</span><span>" + (c.code ? Live.esc(Live.nameOf(c.code)) + Live.mark(c.code) : "To be decided") + "</span></div>";
+      }).join("") + "</article>";
+    }).join(""));
+  }
+
+  function draw() {
+    drawMatches();
+    drawWinners();
+    if (Core.teamsOf(Live.state, Division.get()).length) Live.renderTop($("topTable"), Division.get(), 5);
+    else $("topTable").innerHTML = '<div class="empty">Standings appear once teams are added.</div>';
+    Live.renderTeams($("teamTiles"), Division.get(), false);
+  }
+  Live.onUpdate(draw);
+  Division.onChange(draw);
+  Live.start();
+  setInterval(drawMatches, 15000);
+})();
+</script>
 </body>
 </html>

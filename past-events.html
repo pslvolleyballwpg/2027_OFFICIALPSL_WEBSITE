@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PSL | Past events</title>
+  <link rel="icon" href="PSL%20LOGO.webp">
+  <link rel="stylesheet" href="styles.css"><script src="theme.js"></script>
+
+</head>
+<body>
+
+<header class="topbar">
+  <div class="container topbar-in">
+    <nav class="site-nav" aria-label="About PSL">
+      <a href="/programs">Programs</a>
+      <a href="/gallery">Gallery</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
+    </nav>
+    <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitePanel"><span></span></button>
+    <a href="/" class="topbar-logo" aria-label="Premier Sports League home"><img src="PSL%20LOGO.webp" alt="Premier Sports League" width="60" height="44"><span>Premier Sports League</span></a>
+    <div class="topbar-right">
+      <div class="reg-drop">
+        <button class="reg-toggle" type="button" aria-expanded="false">Register</button>
+        <div class="reg-menu">
+          <a href="/teamregistration">Hilaga Series team</a>
+          <a href="/freeagents">Free agents</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="site-panel" id="sitePanel" hidden>
+  <nav class="container" aria-label="Site menu">
+    <a href="/">Overview</a>
+    <a href="/news">News</a>
+    <a href="/tournamentpage">Event info</a>
+    <a href="/past-events">Past events</a>
+    <a href="/programs">Programs</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/about">About PSL</a>
+    <a href="/contact">Contact</a>
+  </nav>
+</div>
+<nav class="compband" aria-label="Competition">
+  <div class="container compband-in">
+    <a class="lockup" href="/tournamentpage"><strong>PSL<br>Open</strong><span>19&ndash;20 Dec<br>2026</span></a>
+    <div class="comp-links">
+      <a href="/">Overview</a>
+      <a href="/teams">Teams</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/news">News</a>
+      <a href="/rules">Rules</a>
+      <a href="/tournamentpage">Event info</a>
+      <a href="/past-events">Past events</a>
+    </div>
+  </div>
+</nav>
+
+
+<main>
+  <section class="page-head"><div class="container"><h1 id="pageTitle">Past events</h1><p id="pageSub">Results from earlier seasons and tournaments.</p></div></section>
+  <section class="section tight"><div class="container">
+    <div id="eventList" class="event-list"><div class="empty">Loading&hellip;</div></div>
+    <div id="eventView" hidden>
+      <div class="phase"><nav class="phase-tabs" aria-label="Event results" id="viewTabs"><a href="#standings" data-view="standings">Standings</a><a href="#playoffs" data-view="playoffs">Playoffs</a><a href="#schedule" data-view="schedule">Matches</a><a href="#teams" data-view="teams">Teams</a></nav><div data-division-switch></div></div>
+      <div id="eventBody"></div>
+      <div class="block-more"><a class="btn btn-outline" href="/past-events">All past events</a></div>
+    </div>
+  </div></section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-grid">
+      <div>
+        <img src="PSL%20LOGO.webp" alt="Premier Sports League">
+        <h2>Premier Sports League</h2>
+        <p>Volleyball leagues, tournaments and training in Winnipeg, Manitoba since 2017.</p>
+      </div>
+      <nav aria-label="Competition links"><h2>Competition</h2>
+        <ul>
+          <li><a href="/teams">Teams</a></li>
+          <li><a href="/schedule">Schedule</a></li>
+          <li><a href="/standings">Standings</a></li>
+          <li><a href="/rules">Rules</a></li>
+          <li><a href="/past-events">Past events</a></li>
+          <li><a href="/teamregistration">Register a team</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="PSL links"><h2>PSL</h2>
+        <ul>
+          <li><a href="/news">News</a></li>
+          <li><a href="/programs">Programs</a></li>
+          <li><a href="/gallery">Gallery</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/freeagents">Free agents</a></li>
+        </ul>
+      </nav>
+      <div><h2>Contact</h2>
+        <ul>
+          <li><a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a></li>
+          <li><a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a></li>
+          <li><a href="/contact">Send a message</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-base"><span>&copy; <span data-year>2026</span> Premier Sports League. All rights reserved.</span><a href="/admin" class="admin-link">Admin</a></div>
+  </div>
+</footer>
+
+
+<script src="site.js"></script>
+<script src="psl-core.js"></script>
+<script src="psl-live.js"></script>
+<script>
+(function () {
+  var Live = PSLLive, Core = PSLCore, esc = Live.esc, id = new URLSearchParams(location.search).get("id");
+  var $ = function (x) { return document.getElementById(x); };
+  function dates(e) { return e.start === e.end ? Core.dateLabel(e.start, true) : Core.dateLabel(e.start, true).replace(/^\w+, /, "") + " to " + Core.dateLabel(e.end, true).replace(/^\w+, /, ""); }
+  function get(url) { return fetch(url, { cache: "no-store" }).then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.error); return d; }); }); }
+  if (!id) {
+    get("api/past").then(function (d) {
+      $("eventList").innerHTML = d.events.length ? d.events.map(function (e) {
+        return '<a class="event-card" href="/past-events?id=' + encodeURIComponent(e.id) + '"><div class="winner-head"><h2>' + esc(e.name) + "</h2><span>" + (e.type === "league" ? "League" : "Tournament") + "</span></div><p>" +
+          esc(dates(e)) + (e.location ? "<br>" + esc(e.location) : "") + "</p>" + e.champions.map(function (c) {
+            return '<div class="w"><span>' + Core.DIV_LABEL[c.div] + (c.label ? " " + esc(c.label.toLowerCase()) : "") + " champions</span><strong>" + esc(c.name) + "</strong></div>";
+          }).join("") + "</a>";
+      }).join("") : '<div class="empty">Finished events will appear here.</div>';
+    }).catch(function () { $("eventList").innerHTML = '<div class="empty">Past events could not be loaded. Reload the page to try again.</div>'; });
+    return;
+  }
+  var views = { standings: Live.renderStandings, playoffs: Live.renderDay2, schedule: Live.renderDay1, teams: function (el, d) { el.innerHTML = '<div class="team-tiles"></div>'; Live.renderTeams(el.firstChild, d, true); } };
+  function draw() {
+    var v = location.hash.slice(1); if (!views[v]) v = "standings";
+    document.querySelectorAll("#viewTabs a").forEach(function (a) { a.classList.toggle("active", a.dataset.view === v); });
+    views[v]($("eventBody"), PSLDivision.get());
+  }
+  $("eventList").hidden = true;
+  get("api/past?id=" + encodeURIComponent(id)).then(function (d) {
+    Live.pastId = id;
+    Live.state = d;
+    $("pageTitle").textContent = d.event.name; document.title = d.event.name + " | PSL";
+    $("pageSub").textContent = dates(d.event) + (d.event.location ? ", " + d.event.location : "");
+    if (!Core.games(d).some(function (g) { return g.stage !== "REG"; })) document.querySelector('[data-view="playoffs"]').remove();
+    $("eventView").hidden = false;
+    PSLDivision.onChange(draw);
+    window.addEventListener("hashchange", draw);
+    document.querySelectorAll("#viewTabs a").forEach(function (a) { a.addEventListener("click", function (e) { e.preventDefault(); history.replaceState(null, "", a.getAttribute("href")); draw(); }); });
+    draw();
+  }).catch(function () { $("eventList").hidden = false; $("eventList").innerHTML = '<div class="empty">This event was not found. <a class="yellow" href="/past-events">See all past events</a></div>'; });
+})();
+</script>
+</body>
+</html>

@@ -5,51 +5,66 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>PSL | Tournaments</title>
   <link rel="icon" href="PSL%20LOGO.webp">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css"><script src="theme.js"></script>
 
 </head>
 <body>
 
-<header>
-  <div class="container navbar">
-    <a href="/" class="logo" aria-label="Pinoy Super Liga home">
-      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
-      <span>PINOY SUPER LIGA</span>
-    </a>
-    <nav class="nav-links" id="navLinks">
-        <a href="/">Home</a>
-        <a href="/tournamentpage">Tournaments</a>
-        <div class="nav-dropdown">
-          <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
-          <div class="nav-menu">
-          <a href="/rules">Rules</a>
-          <a href="/teams">Teams</a>
-          <a href="/schedule">Schedule</a>
-          <a href="/standings">Standings</a>
-          </div>
-        </div>
-        <a href="/gallery">Gallery</a>
-        <a href="/programs">Programs</a>
-        <a href="/about">About PSL</a>
-         <div class="nav-dropdown">  
-        <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Registration</button>
-          <div class="nav-menu">
-            <a href="/registration">Roster Registration</a>
-            <a href="/preregister">Pre-Register</a>
-            <a href="/freeagents">Free Agents</a>
-          </div>
-        </div>
-        <a href="/contact">Contact</a>
+<header class="topbar">
+  <div class="container topbar-in">
+    <nav class="site-nav" aria-label="About PSL">
+      <a href="/programs">Programs</a>
+      <a href="/gallery">Gallery</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
     </nav>
-    <button class="menu-button" id="menuButton" type="button" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitePanel"><span></span></button>
+    <a href="/" class="topbar-logo" aria-label="Premier Sports League home"><img src="PSL%20LOGO.webp" alt="Premier Sports League" width="60" height="44"><span>Premier Sports League</span></a>
+    <div class="topbar-right">
+      <div class="reg-drop">
+        <button class="reg-toggle" type="button" aria-expanded="false">Register</button>
+        <div class="reg-menu">
+          <a href="/teamregistration">Hilaga Series team</a>
+          <a href="/freeagents">Free agents</a>
+        </div>
+      </div>
+    </div>
   </div>
 </header>
+<div class="site-panel" id="sitePanel" hidden>
+  <nav class="container" aria-label="Site menu">
+    <a href="/">Overview</a>
+    <a href="/news">News</a>
+    <a href="/tournamentpage">Event info</a>
+    <a href="/past-events">Past events</a>
+    <a href="/programs">Programs</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/about">About PSL</a>
+    <a href="/contact">Contact</a>
+  </nav>
+</div>
+<nav class="compband" aria-label="Competition">
+  <div class="container compband-in">
+    <a class="lockup" href="/tournamentpage"><strong>PSL<br>Open</strong><span>19&ndash;20 Dec<br>2026</span></a>
+    <div class="comp-links">
+      <a href="/">Overview</a>
+      <a href="/teams">Teams</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/news">News</a>
+      <a href="/rules">Rules</a>
+      <a href="/tournamentpage">Event info</a>
+      <a href="/past-events">Past events</a>
+    </div>
+  </div>
+</nav>
+
 
 <main>
-  <section class="hero">
+  <section class="hero" style="--photo:url(images/team5.jpg)">
     <div class="container">
-      <div class="eyebrow">Pinoy Super Liga</div>
-      <h1>COMPETE.<br>PERFORM.<br><span>EARN IT.</span></h1>
+      <div class="eyebrow">Premier Sports League</div>
+      <h1>Compete.<br>Perform.<br><span>Earn it.</span></h1>
       <p>Welcome to the official PSL tournament information page. Find upcoming events, divisions, registration details, schedules and important announcements.</p>
       <div class="button-row">
         <a href="#upcoming" class="btn">View Upcoming Tournament</a>
@@ -63,34 +78,33 @@
     <div class="container">
       <div class="section-heading">
         <div class="eyebrow">The next challenge</div>
-        <h2>UPCOMING <span>TOURNAMENT.</span></h2>
+        <h2>Upcoming <span>tournament</span></h2>
         <p>Get ready for two days of competitive volleyball. Prepare your team and earn your place on the court.</p>
       </div>
       <div class="feature">
         <div class="feature-main">
-          <span class="tag">FEATURED EVENT</span>
-          <h3>PSL 2ND OPEN<br>TOURNAMENT</h3>
+          <span class="tag">Featured event</span>
+          <h3>PSL 2nd Open<br>Tournament</h3>
           <p>Two days. Every point matters. No shortcuts. No mercy.</p>
           <div class="meta-row">
-            <div><small>DATE</small><strong>DECEMBER 19&ndash;20, 2026</strong></div>
-            <div><small>VENUE</small><strong>DAKOTA FIELDHOUSE</strong></div>
+            <div><small>Date</small><strong>December 19&ndash;20, 2026</strong></div>
+            <div><small>Venue</small><strong>Dakota Fieldhouse</strong></div>
           </div>
           <div class="button-row">
             <a class="btn" href="/schedule">View Schedule</a>
             <a class="btn btn-outline" href="/teams">See Teams</a>
-            <a class="btn btn-outline" href="/registration">Player Registration</a>
           </div>
         </div>
         <div class="feature-side">
-          <h3>NO<br>MERCY.</h3>
+          <h3>No<br>mercy</h3>
           <p>Time to earn it. Bring your best game.</p>
         </div>
       </div>
       <div class="grid-4" style="margin-top:20px">
-        <div class="detail-box"><small>TOURNAMENT</small><strong>PSL 2nd Open Tournament</strong></div>
-        <div class="detail-box"><small>DATES</small><strong>December 19&ndash;20, 2026</strong></div>
-        <div class="detail-box"><small>LOCATION</small><strong>Dakota Fieldhouse, 1188 Dakota St, Winnipeg, MB R2N 3H4</strong></div>
-        <div class="detail-box"><small>FORMAT</small><strong>Two-Day Event</strong></div>
+        <div class="detail-box"><small>Tournament</small><strong>PSL 2nd Open Tournament</strong></div>
+        <div class="detail-box"><small>Dates</small><strong>December 19&ndash;20, 2026</strong></div>
+        <div class="detail-box"><small>Location</small><strong>Dakota Fieldhouse, 1188 Dakota St, Winnipeg, MB R2N 3H4</strong></div>
+        <div class="detail-box"><small>Format</small><strong>Two-Day Event</strong></div>
       </div>
     </div>
   </section>
@@ -99,12 +113,12 @@
     <div class="container">
       <div class="section-heading">
         <div class="eyebrow">Find your division</div>
-        <h2>TOURNAMENT <span>DIVISIONS.</span></h2>
+        <h2>Tournament <span>divisions</span></h2>
         <p>The PSL Open Tournament welcomes teams and athletes from all backgrounds.</p>
       </div>
       <div class="grid-2">
         <div class="card">
-          <h3>MEN'S <span class="yellow">DIVISION</span></h3>
+          <h3>Men's <span class="yellow">division</span></h3>
           <p>Competitive &amp; Intermediate Men's Volleyball.</p>
           <ul class="check-list">
             <li>18 team spots</li>
@@ -113,7 +127,7 @@
           </ul>
         </div>
         <div class="card">
-          <h3>WOMEN'S <span class="yellow">DIVISION</span></h3>
+          <h3>Women's <span class="yellow">division</span></h3>
           <p>Competitive &amp; Intermediate Women's Volleyball.</p>
           <ul class="check-list">
             <li>16 team spots</li>
@@ -129,24 +143,24 @@
     <div class="container">
       <div class="section-heading">
         <div class="eyebrow">Secure your team's spot</div>
-        <h2>REGISTRATION <span>FEES.</span></h2>
+        <h2>Registration <span>fees</span></h2>
         <p>Registration fees for the PSL 2nd Open Tournament.</p>
       </div>
       <div class="grid-2">
         <div class="card featured">
-          <span class="tag">EARLY BIRD</span>
+          <span class="tag">Early bird</span>
           <h3 style="margin-top:16px">Early Bird Registration</h3>
           <div class="price">$650</div>
           <p>Early bird team registration fee.</p>
         </div>
         <div class="card">
-          <span class="tag">REGULAR</span>
+          <span class="tag">Regular</span>
           <h3 style="margin-top:16px">Regular Registration</h3>
           <div class="price">$700</div>
           <p>Regular team registration fee.</p>
         </div>
       </div>
-      <p style="color:var(--muted);margin-top:20px;font-size:13px">Registration is subject to available team spots and confirmation by PSL. Rostered players can complete their <a class="yellow" href="/registration">individual player registration</a> here.</p>
+      <p style="color:var(--muted);margin-top:20px;font-size:13px">Registration is subject to available team spots and confirmation by PSL.</p>
     </div>
   </section>
 
@@ -154,12 +168,12 @@
     <div class="container">
       <div class="section-heading">
         <div class="eyebrow">How it works</div>
-        <h2>TOURNAMENT <span>FORMAT.</span></h2>
+        <h2>Tournament <span>format</span></h2>
         <p>Day 1 is pool play and ranking, followed by Day 2 for division placement and championship playoffs. See the full <a class="yellow" href="/schedule">Day 1</a> and <a class="yellow" href="/day2">Day 2</a> schedules.</p>
       </div>
       <div class="grid-3">
         <div class="card">
-          <div class="card-number">01 / DAY ONE</div>
+          <div class="card-number">01 / Day one</div>
           <h3>Initial Competition</h3>
           <ul class="check-list">
             <li>3 pools of 6 teams &ndash; Men's Division (Pools A&ndash;C)</li>
@@ -170,14 +184,14 @@
           </ul>
         </div>
         <div class="card">
-          <div class="card-number">02 / RANKING</div>
+          <div class="card-number">02 / Ranking</div>
           <h3>Team Placement</h3>
           <ul class="check-list">
             <li>Teams are placed into divisions according to their Day 1 performance and ranking</li>
           </ul>
         </div>
         <div class="card">
-          <div class="card-number">03 / DAY TWO</div>
+          <div class="card-number">03 / Day two</div>
           <h3>Play-Offs</h3>
           <ul class="check-list">
             <li><strong>Women's Division</strong>
@@ -205,12 +219,12 @@
     <div class="container">
       <div class="section-heading">
         <div class="eyebrow">Mark your calendar</div>
-        <h2>IMPORTANT <span>DATES.</span></h2>
+        <h2>Important <span>dates</span></h2>
       </div>
       <div class="timeline">
-        <div class="timeline-item"><small>AUGUST 29, 2026 &middot; 12:00 PM</small><h3>Registration Opens</h3><p>Team registration officially opens.</p></div>
-        <div class="timeline-item"><small>NOVEMBER 20, 2026 &middot; 12:00 PM</small><h3>Final Rosters Due</h3><p>All final team rosters must be submitted.</p></div>
-        <div class="timeline-item"><small>DECEMBER 19&ndash;20, 2026</small><h3>PSL 2nd Open Tournament</h3><p>Dakota Fieldhouse, Winnipeg, Manitoba.</p></div>
+        <div class="timeline-item"><small>August 29, 2026 &middot; 12:00 pm</small><h3>Registration Opens</h3><p>Team registration officially opens.</p></div>
+        <div class="timeline-item"><small>November 20, 2026 &middot; 12:00 pm</small><h3>Final Rosters Due</h3><p>All final team rosters must be submitted.</p></div>
+        <div class="timeline-item"><small>December 19&ndash;20, 2026</small><h3>PSL 2nd Open Tournament</h3><p>Dakota Fieldhouse, Winnipeg, Manitoba.</p></div>
       </div>
     </div>
   </section>
@@ -219,7 +233,7 @@
     <div class="container">
       <div class="section-heading">
         <div class="eyebrow">Important information</div>
-        <h2>RULES &amp; <span>ANNOUNCEMENTS.</span></h2>
+        <h2>Rules &amp; <span>announcements</span></h2>
       </div>
       <div class="card">
         <h3>Official Tournament Information</h3>
@@ -239,7 +253,7 @@
     <div class="container">
       <div class="section-heading">
         <div class="eyebrow">Need more information?</div>
-        <h2>TOURNAMENT <span>FAQ.</span></h2>
+        <h2>Tournament <span>FAQ</span></h2>
       </div>
       <div class="faq-list">
       <div class="faq-item">
@@ -279,40 +293,69 @@
       <div class="cta-box">
         <div>
           <div class="eyebrow">Questions about the tournament?</div>
-          <h2>LET'S <span class="yellow">TALK.</span></h2>
+          <h2>Let's <span class="yellow">talk</span></h2>
           <p>For registration, tournament details or general inquiries, contact the PSL organizing team.</p>
           <a class="email" href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a>
         </div>
-        <a class="btn" href="/contact">Contact PSL &#8599;</a>
+        <a class="btn" href="/contact">Contact PSL</a>
       </div>
     </div>
   </section>
 </main>
+<script>
+/* The text above describes the PSL 2nd Open Tournament. For events made in the admin page, show their own details. */
+(function () {
+  var e = (window.PSL_SITE || {}).event;
+  if (!e || e.builtin) return;
+  function esc(v) { return String(v || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function day(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }); }
+  var when = day(e.start) + (e.end !== e.start ? " to " + day(e.end) : "");
+  document.title = e.name + " | PSL";
+  document.querySelector("main").innerHTML = '<section class="hero" style="--photo:url(images/team5.jpg)"><div class="container"><h1>' + esc(e.name) + "</h1><p>" + esc(when) + (e.location ? "<br>" + esc(e.location) : "") +
+    '</p><div class="button-row"><a class="btn" href="/schedule">Schedule</a><a class="btn btn-outline" href="/standings">Standings</a><a class="btn btn-outline" href="/teams">Teams</a></div></div></section>' +
+    '<section class="section"><div class="container post">' + (e.description ? '<div class="post-body">' + e.description.split(/\n\s*\n/).map(function (p) { return "<p>" + esc(p.trim()).replace(/\n/g, "<br>") + "</p>"; }).join("") + "</div>" : "<p>More details are coming soon.</p>") + "</div></section>";
+})();
+</script>
 
-<footer>
-  <div class="container footer-content">
-    <div class="footer-brand-block">
-      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-grid">
       <div>
-        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
-        <p>Winnipeg, Manitoba &middot; Established 2017</p>
-        <div class="footer-links">
-          <a href="/tournamentpage">Tournaments</a>
-          <a href="/schedule">Schedule</a>
-          <a href="/standings">Standings</a>
-          <a href="/registration">Register</a>
-          <a href="/contact">Contact</a>
-          <a href="/admin" class="admin-link">Admin</a>
-        </div>
+        <img src="PSL%20LOGO.webp" alt="Premier Sports League">
+        <h2>Premier Sports League</h2>
+        <p>Volleyball leagues, tournaments and training in Winnipeg, Manitoba since 2017.</p>
+      </div>
+      <nav aria-label="Competition links"><h2>Competition</h2>
+        <ul>
+          <li><a href="/teams">Teams</a></li>
+          <li><a href="/schedule">Schedule</a></li>
+          <li><a href="/standings">Standings</a></li>
+          <li><a href="/rules">Rules</a></li>
+          <li><a href="/past-events">Past events</a></li>
+          <li><a href="/teamregistration">Register a team</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="PSL links"><h2>PSL</h2>
+        <ul>
+          <li><a href="/news">News</a></li>
+          <li><a href="/programs">Programs</a></li>
+          <li><a href="/gallery">Gallery</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/freeagents">Free agents</a></li>
+        </ul>
+      </nav>
+      <div><h2>Contact</h2>
+        <ul>
+          <li><a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a></li>
+          <li><a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a></li>
+          <li><a href="/contact">Send a message</a></li>
+        </ul>
       </div>
     </div>
-    <div class="footer-right">
-      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
-      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
-      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
-    </div>
+    <div class="foot-base"><span>&copy; <span data-year>2026</span> Premier Sports League. All rights reserved.</span><a href="/admin" class="admin-link">Admin</a></div>
   </div>
 </footer>
+
 
 <script src="site.js"></script>
 

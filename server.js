@@ -19,7 +19,10 @@ const DATA_FILE = path.join(DATA_DIR, "scores.json");
 const SECRET_FILE = path.join(DATA_DIR, ".secret");
 const TOKEN_HOURS = 12;
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
+const UPLOAD_DIR = path.join(DATA_DIR, "uploads");
+const BACKUP_DIR = path.join(DATA_DIR, "backups");
+fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+fs.mkdirSync(BACKUP_DIR, { recursive: true });
 
 // ---------- password + signing secret ----------
 let ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
@@ -124,6 +127,131 @@ try {
   const savedFA = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")).freeagents;
   if (Array.isArray(savedFA)) state.freeagents = savedFA;
 } catch (e) { /* first run */ }
+
+// ---------- Events, past events, news, photos, partners, website settings ----------
+// All saved in the same scores.json. Uploaded pictures are files in DATA_DIR/uploads.
+//   event    = the current season or tournament (null = the one written in psl-core.js)
+//   past     = finished events, each with its own schedule, results, names and rosters
+state.event = null; state.past = []; state.news = []; state.photos = []; state.partners = [];
+state.settings = { off: [], reg: { title: "Hilaga Series 2027 team registration is open", deadline: "2027-01-30" } };
+try {
+  const s = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+  if (s.event) state.event = s.event;
+  ["past", "news", "photos", "partners"].forEach(k => { if (Array.isArray(s[k])) state[k] = s[k]; });
+  if (s.settings) state.settings = Object.assign(state.settings, s.settings);
+} catch (e) { /* first run */ }
+
+// Pages an admin can switch off. key -> page names (without .html)
+const TABS = {
+  teams: ["teams", "team"], schedule: ["schedule", "day2"], standings: ["standings"], news: ["news"], rules: ["rules"],
+  event: ["tournamentpage"], past: ["past-events"], programs: ["programs"], gallery: ["gallery"], about: ["about"],
+  contact: ["contact"], register: ["teamregistration"], freeagents: ["freeagents"]
+};
+const isOff = key => state.settings.off.indexOf(key) !== -1;
+const newId = () => crypto.randomBytes(6).toString("hex");
+const text = (v, max) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, max);
+const isDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v + "T00:00:00Z"));
+const UPLOAD_URL = /^\/uploads\/[a-f0-9]{24}\.(jpg|png|webp)$/;
+const webLink = v => { v = text(v, 300); if (v && !/^https?:\/\//i.test(v)) v = "https://" + v; try { return v ? new URL(v).href : ""; } catch (e) { return ""; } };
+
+function snapshot() {
+  return { id: Core.eventOf(state).id, event: Object.assign({}, Core.eventOf(state)), results: state.results, names: state.names, rosters: state.rosters, archived: Date.now() };
+}
+function isBlank() { return !Core.isBuiltin(state) && !state.event.games.length && !Object.keys(state.results).length; }
+function backup() { // keeps the last 10 copies made before big changes
+  try {
+    fs.writeFileSync(path.join(BACKUP_DIR, "scores-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json"), JSON.stringify(state));
+    fs.readdirSync(BACKUP_DIR).filter(f => /^scores-.*\.json$/.test(f)).sort().slice(0, -10).forEach(f => fs.unlinkSync(path.join(BACKUP_DIR, f)));
+  } catch (e) { console.log("Backup failed: " + e.message); }
+}
+function dropUnused(urls) { // delete picture files nothing on the site uses any more
+  const all = JSON.stringify(state);
+  urls.forEach(u => { if (UPLOAD_URL.test(u) && all.indexOf(u) === -1) fs.unlink(path.join(UPLOAD_DIR, path.basename(u)), () => {}); });
+}
+function readEvent(body, base) {
+  const e = Object.assign({}, base, {
+    name: text(body.name, 80), short: text(body.short, 24) || text(body.name, 24), type: body.type === "league" ? "league" : "tournament",
+    start: String(body.start || ""), end: String(body.end || body.start || ""), location: text(body.location, 80),
+    description: String(body.description == null ? "" : body.description).trim().slice(0, 4000)
+  });
+  if (!e.name) throw new Error("Please enter a name.");
+  if (!isDate(e.start) || !isDate(e.end)) throw new Error("Please choose the start and end dates.");
+  if (e.end < e.start) throw new Error("The end date is before the start date.");
+  return e;
+}
+function readSchedule(body) {
+  if (!Array.isArray(body.teams) || !Array.isArray(body.games)) throw new Error("Schedule missing.");
+  if (body.teams.length > 120) throw new Error("At most 120 teams.");
+  if (body.games.length > 800) throw new Error("At most 800 games.");
+  const teams = [], names = {}, div = {}, seen = {};
+  body.teams.forEach(t => {
+    const code = String(t.code || ""), name = text(t.name, 40);
+    if (!/^[MW]\d{1,3}$/.test(code) || div[code]) throw new Error("Team list has a bad code. Reload the page and try again.");
+    if (!name) throw new Error("Every team needs a name.");
+    const d = t.div === "W" ? "W" : "M", key = d + name.toLowerCase();
+    if (seen[key]) throw new Error(name + " is in the " + Core.DIV_LABEL[d] + " team list twice.");
+    seen[key] = true; div[code] = d; names[code] = name;
+    teams.push({ code: code, div: d, pool: text(t.pool, 14) });
+  });
+  const nums = {}, ids = {};
+  body.games.forEach(g => { nums[g.num] = (nums[g.num] || 0) + 1; });
+  const games = body.games.map(g => {
+    const at = "Game " + g.num + ": ";
+    if (!Number.isInteger(g.num) || g.num < 1 || g.num > 9999 || nums[g.num] > 1) throw new Error(at + "game numbers must be different whole numbers.");
+    if (!/^[\w-]{4,24}$/.test(g.id || "") || ids[g.id]) throw new Error(at + "bad id. Reload the page and try again.");
+    ids[g.id] = true;
+    const o = { id: g.id, num: g.num, div: g.div === "W" ? "W" : "M", date: String(g.date || ""), time: String(g.time || ""), location: text(g.location, 80), court: text(g.court, 24),
+      stage: Core.STAGE_LABEL[g.stage] ? g.stage : "REG", group: text(g.group, 30), home: String(g.home || ""), away: String(g.away || ""), official: text(g.official, 40) };
+    if (!isDate(o.date)) throw new Error(at + "please set the date.");
+    const min = Core.minutesOf(o.time);
+    if (o.time && (min === null || min > 1439)) throw new Error(at + "the time is not valid.");
+    [o.home, o.away].forEach(ref => {
+      if (ref === "") return;
+      const p = ref.match(/^([WLS]):(\d{1,4})$/);
+      if (p ? (p[1] !== "S" && (!nums[p[2]] || Number(p[2]) === o.num)) : div[ref] !== o.div) throw new Error(at + "please choose the teams again.");
+      if (p && o.stage === "REG") throw new Error(at + "regular games need two actual teams.");
+    });
+    if (o.home && o.home === o.away) throw new Error(at + "a team cannot play itself.");
+    return o;
+  });
+  return { teams: teams, games: games, names: names };
+}
+const newsOut = n => ({ id: n.id, title: n.title, body: n.body, date: n.date, images: n.images, published: n.published });
+function publicNews() { return state.news.filter(n => n.published).sort((a, b) => b.date.localeCompare(a.date) || b.time - a.time).map(newsOut); }
+function pastSummary(p) {
+  const list = [];
+  ["M", "W"].forEach(d => Core.champions(p, d).forEach(c => { if (c.code) list.push({ div: d, label: c.label, name: p.names[c.code] || c.code }); }));
+  const e = p.event;
+  return { id: p.id, name: e.name, type: e.type, start: e.start, end: e.end, location: e.location, champions: list };
+}
+// Small facts every page needs, written into the page itself so menus never flicker
+function siteInfo() {
+  const e = Core.eventOf(state);
+  return {
+    event: { id: e.id, builtin: Core.isBuiltin(state), name: e.name, short: e.short, type: e.type, start: e.start, end: e.end, location: e.location, description: e.description,
+      playoffs: Core.isBuiltin(state) || e.games.some(g => g.stage !== "REG") },
+    off: state.settings.off, reg: state.settings.reg, news: publicNews().length, past: state.past.length,
+    partners: state.partners.map(p => ({ name: p.name, url: p.url, logo: p.logo }))
+  };
+}
+function lockupHtml() {
+  const e = Core.eventOf(state), h = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const d = iso => { const x = new Date(iso + "T12:00:00Z"); return { d: x.getUTCDate(), m: x.toLocaleDateString("en-CA", { month: "short", timeZone: "UTC" }).replace(".", ""), y: x.getUTCFullYear() }; };
+  const a = d(e.start), b = d(e.end);
+  const when = e.start === e.end ? a.d + " " + a.m + "<br>" + a.y : a.m === b.m && a.y === b.y ? a.d + "&ndash;" + b.d + " " + a.m + "<br>" + a.y : a.d + " " + a.m + " &ndash;<br>" + b.d + " " + b.m + " " + b.y;
+  return '<a class="lockup" href="' + (isOff("event") ? "/" : "/tournamentpage") + '"><strong>' + h(e.short) + "</strong><span>" + when + "</span></a>";
+}
+// Is DATA_DIR on its own disk? On Render, anything else is erased by the next deploy.
+function storageOk() {
+  if (!process.env.RENDER) return true;
+  try { return fs.statSync(DATA_DIR).dev !== fs.statSync(ROOT).dev; } catch (e) { return false; }
+}
+function adminSite() {
+  return { event: Core.eventOf(state), blank: isBlank(), settings: state.settings, news: state.news.map(newsOut), photos: state.photos, partners: state.partners,
+    past: state.past.map(pastSummary), storageOk: storageOk(),
+    regTeams: state.teamregs.filter(t => t.status !== "Withdrawn").map(t => ({ name: t.team, div: /^W/.test(t.division) ? "W" : "M" })) };
+}
+
 const FA_STATUSES = ["Available", "Placed", "Hidden"];
 
 // ---------- Hilaga Series team registrations (added) ----------
@@ -180,13 +308,13 @@ function send(res, status, obj, extra) {
   }, extra || {}));
   res.end(body);
 }
-function readJson(req) {
+function readJson(req, max) {
   return new Promise(function (resolve, reject) {
     let size = 0;
     const chunks = [];
     req.on("data", function (c) {
       size += c.length;
-      if (size > 50000) { reject(new Error("Request too large.")); req.destroy(); return; }
+      if (size > (max || 50000)) { reject(new Error("Request too large.")); req.destroy(); return; }
       chunks.push(c);
     });
     req.on("end", function () {
@@ -196,22 +324,47 @@ function readJson(req) {
     req.on("error", reject);
   });
 }
-function publicState() { return { results: state.results, names: state.names, rosters: state.rosters, updated: state.updated }; }
-
-// A Day 2 match can only be scored once both teams are known; store them so later edits upstream flag it as stale.
-function day2Teams(id) {
-  const def = Core.ALL_IDS[id];
-  const b = Core.day2Bracket(state, def.div, def.level);
-  const m = b.matches.filter(function (x) { return x.id === id; })[0];
-  if (!m.homeSide.code || !m.awaySide.code) return null;
-  return [m.homeSide.code, m.awaySide.code];
+function readImage(req) { // raw picture bytes; the type is checked from the bytes, not the file name
+  return new Promise(function (resolve, reject) {
+    let size = 0; const chunks = [];
+    req.on("data", function (c) {
+      size += c.length;
+      if (size > 8000000) { reject(new Error("That picture is too large (8 MB at most).")); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on("end", function () {
+      const b = Buffer.concat(chunks);
+      const ext = b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? "jpg" : b.slice(0, 8).toString("hex") === "89504e470d0a1a0a" ? "png"
+        : b.slice(0, 4).toString() === "RIFF" && b.slice(8, 12).toString() === "WEBP" ? "webp" : "";
+      ext ? resolve({ bytes: b, ext: ext }) : reject(new Error("Please choose a JPG, PNG or WebP picture."));
+    });
+    req.on("error", reject);
+  });
 }
+function publicState() { return { results: state.results, names: state.names, rosters: state.rosters, updated: state.updated, event: state.event }; }
 
 // ---------- API ----------
 async function api(req, res, url) {
   const route = req.method + " " + url.pathname;
 
   if (route === "GET /api/state") return send(res, 200, publicState());
+  if (route === "GET /api/news") return send(res, 200, { news: isOff("news") ? [] : publicNews() });
+  if (route === "GET /api/photos") {
+    const albums = [];
+    state.photos.forEach(p => {
+      let a = albums.find(x => x.name.toLowerCase() === p.album.toLowerCase());
+      if (!a) albums.push(a = { name: p.album, photos: [] });
+      a.photos.push(p.url);
+    });
+    return send(res, 200, { albums: albums });
+  }
+  if (route === "GET /api/past") {
+    if (isOff("past")) return send(res, 404, { error: "Not found." });
+    const id = url.searchParams.get("id");
+    if (!id) return send(res, 200, { events: state.past.map(pastSummary) });
+    const p = state.past.find(x => x.id === id);
+    return p ? send(res, 200, { results: p.results, names: p.names, rosters: p.rosters, updated: p.archived, event: p.event }) : send(res, 404, { error: "Event not found." });
+  }
   if (route === "GET /api/me") return send(res, 200, { admin: isAdmin(req) });
 
   if (route === "POST /api/login") {
@@ -233,7 +386,7 @@ async function api(req, res, url) {
     const body = await readJson(req);
     if (body.website) return send(res, 200, { ok: true }); // bot filled the hidden spam trap: pretend success, save nothing
     if (regLimited(clientIp(req))) return send(res, 429, { error: "Too many registrations from this device. Please try again later." });
-    if (!Core.ALL_TEAM_CODES[body.code]) return send(res, 400, { error: "Please choose your team." });
+    if (!Core.divOf(state, body.code)) return send(res, 400, { error: "Please choose your team." });
     const clean = (v, max) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, max);
     const firstName = clean(body.firstName, 30);
     const lastName = clean(body.lastName, 30);
@@ -265,7 +418,7 @@ async function api(req, res, url) {
       id: crypto.randomBytes(6).toString("hex"),
       time: Date.now(),
       tournament: clean(body.tournament, 100),
-      division: ((Core.TEAMS && Core.TEAMS.W) || []).some(t => t.code === body.code) ? "Women's" : "Men's",
+      division: Core.divOf(state, body.code) === "W" ? "Women's" : "Men's",
       code: body.code,
       team: state.names[body.code] || body.code,
       firstName: firstName, lastName: lastName,
@@ -288,6 +441,7 @@ async function api(req, res, url) {
 
   // A player signs up as a free agent
   if (route === "POST /api/freeagent") {
+    if (isOff("freeagents")) return send(res, 403, { error: "Free agent sign-up is closed right now." });
     const body = await readJson(req);
     if (body.website) return send(res, 200, { ok: true }); // bot filled the hidden spam trap
     if (regLimited(clientIp(req))) return send(res, 429, { error: "Too many sign-ups from this device. Please try again later." });
@@ -327,6 +481,7 @@ async function api(req, res, url) {
   // ---------- Hilaga Series team registration (added): public ----------
   // A captain registers a whole team (team, division, captain, 6-12 players, terms).
   if (route === "POST /api/team-registration") {
+    if (isOff("register")) return send(res, 403, { error: "Team registration is closed right now." });
     const body = await readJson(req);
     if (body.website) return send(res, 200, { ok: true }); // bot filled the hidden spam trap: pretend success, save nothing
     if (regLimited(clientIp(req))) return send(res, 429, { error: "Too many registrations from this device. Please try again later." });
@@ -381,26 +536,24 @@ async function api(req, res, url) {
 
   if (route === "PUT /api/result") {
     const body = await readJson(req);
-    const def = Core.ALL_IDS[body.id];
-    if (!def) return send(res, 400, { error: "Unknown match." });
+    const game = Core.games(state).find(g => g.id === body.id);
+    if (!game) return send(res, 400, { error: "Unknown match." });
     const c = Core.cleanSets(body.sets);
     if (!c.ok) return send(res, 400, { error: c.error });
     if (c.sets.length === 0) return send(res, 400, { error: "Enter at least one set score (or use Clear)." });
+    if (!game.ready) return send(res, 400, { error: "This game's teams are not decided yet. Finish the earlier games first." });
     const entry = { sets: c.sets, updated: Date.now() };
-    if (def.day === 2) {
-      const teams = day2Teams(def.id);
-      if (!teams) return send(res, 400, { error: "This game's teams are not decided yet. Finish the earlier games (and all Day 1 matches) first." });
-      entry.teams = teams;
-    }
+    // Remember who played, so a later change to the matchup is flagged instead of silently kept
+    if (game.stage !== "REG" || !Core.isBuiltin(state)) entry.teams = [game.home.code, game.away.code];
     if (Core.summarize(c.sets).winner === null) return send(res, 400, { error: "The match is tied on sets. One team must win more sets." });
-    state.results[def.id] = entry;
+    state.results[game.id] = entry;
     save();
     return send(res, 200, publicState());
   }
 
   if (route === "DELETE /api/result") {
     const id = url.searchParams.get("id");
-    if (!Core.ALL_IDS[id]) return send(res, 400, { error: "Unknown match." });
+    if (!state.results[id]) return send(res, 400, { error: "That result is already cleared." });
     delete state.results[id];
     save();
     return send(res, 200, publicState());
@@ -412,14 +565,141 @@ async function api(req, res, url) {
     if (!names || typeof names !== "object") return send(res, 400, { error: "Names missing." });
     const next = {};
     for (const code of Object.keys(names)) {
-      if (!Core.ALL_TEAM_CODES[code]) return send(res, 400, { error: "Unknown team code " + code + "." });
+      if (!Core.divOf(state, code)) return send(res, 400, { error: "Unknown team code " + code + "." });
       const n = String(names[code] || "").trim().replace(/\s+/g, " ");
       if (n.length > 40) return send(res, 400, { error: code + ": name is too long (40 characters max)." });
       if (n && n !== code) next[code] = n;
+      if (!n && !Core.isBuiltin(state)) return send(res, 400, { error: "Every team needs a name." });
     }
     state.names = next;
     save();
     return send(res, 200, publicState());
+  }
+
+  // ---------- events and schedule ----------
+  if (route === "GET /api/admin/site") return send(res, 200, adminSite());
+  if (route === "GET /api/backup") return send(res, 200, state, { "Content-Disposition": "attachment" });
+
+  // Start a new season or tournament. The current one moves to Past events.
+  if (route === "POST /api/event") {
+    const body = await readJson(req);
+    const next = readEvent(body, { id: "e" + newId(), teams: [], games: [] });
+    let names = {}, rosters = {};
+    if (body.keepTeams === true) {
+      const map = { M: 0, W: 0 };
+      ["M", "W"].forEach(d => Core.teamsOf(state, d).forEach(t => {
+        const code = d + (++map[d]);
+        next.teams.push({ code: code, div: d, pool: t.pool || "" });
+        names[code] = state.names[t.code] || t.code;
+        if (state.rosters[t.code]) rosters[code] = JSON.parse(JSON.stringify(state.rosters[t.code]));
+      }));
+    }
+    backup();
+    if (!isBlank()) state.past.unshift(snapshot());
+    state.event = next; state.results = {}; state.names = names; state.rosters = rosters;
+    save();
+    return send(res, 200, { site: adminSite(), state: publicState() });
+  }
+  if (route === "PUT /api/event") {
+    state.event = readEvent(await readJson(req), Core.eventOf(state));
+    save();
+    return send(res, 200, { site: adminSite(), state: publicState() });
+  }
+  if (route === "PUT /api/schedule") {
+    if (Core.isBuiltin(state)) return send(res, 400, { error: "This tournament's schedule is built in. Start a new season or tournament first." });
+    const s = readSchedule(await readJson(req, 1000000));
+    state.event = Object.assign({}, state.event, { teams: s.teams, games: s.games });
+    state.names = s.names;
+    const ids = {}; s.games.forEach(g => { ids[g.id] = true; });
+    Object.keys(state.results).forEach(id => { if (!ids[id]) delete state.results[id]; });
+    Object.keys(state.rosters).forEach(c => { if (!s.names[c]) delete state.rosters[c]; });
+    save();
+    return send(res, 200, { site: adminSite(), state: publicState() });
+  }
+  // Swap: bring a past event back as the current one
+  if (route === "POST /api/event/restore") {
+    const id = (await readJson(req)).id;
+    const p = state.past.find(x => x.id === id);
+    if (!p) return send(res, 404, { error: "Event not found." });
+    backup();
+    state.past = state.past.filter(x => x !== p);
+    if (!isBlank()) state.past.unshift(snapshot());
+    state.event = p.event; state.results = p.results; state.names = p.names; state.rosters = p.rosters;
+    save();
+    return send(res, 200, { site: adminSite(), state: publicState() });
+  }
+  if (route === "DELETE /api/event") {
+    const id = url.searchParams.get("id");
+    if (!state.past.some(x => x.id === id)) return send(res, 404, { error: "Event not found." });
+    backup();
+    state.past = state.past.filter(x => x.id !== id);
+    save();
+    return send(res, 200, { site: adminSite() });
+  }
+
+  // ---------- website: tabs, news, photos, partners ----------
+  if (route === "PUT /api/settings") {
+    const body = await readJson(req);
+    if (Array.isArray(body.off)) state.settings.off = Object.keys(TABS).filter(k => body.off.indexOf(k) !== -1);
+    if (body.reg) state.settings.reg = { title: text(body.reg.title, 90), deadline: isDate(body.reg.deadline) ? body.reg.deadline : "" };
+    save();
+    return send(res, 200, { site: adminSite() });
+  }
+  if (route === "POST /api/upload") {
+    const img = await readImage(req);
+    const name = crypto.randomBytes(12).toString("hex") + "." + img.ext;
+    fs.writeFileSync(path.join(UPLOAD_DIR, name), img.bytes);
+    return send(res, 200, { url: "/uploads/" + name });
+  }
+  if (route === "PUT /api/news") { // new post, or changes when id is given
+    const body = await readJson(req);
+    const old = body.id ? state.news.find(n => n.id === body.id) : null;
+    if (body.id && !old) return send(res, 404, { error: "Post not found." });
+    const n = { id: old ? old.id : newId(), time: old ? old.time : Date.now(), title: text(body.title, 140), body: String(body.body == null ? "" : body.body).trim().slice(0, 20000),
+      date: String(body.date || ""), images: (Array.isArray(body.images) ? body.images : []).filter(u => UPLOAD_URL.test(u)).slice(0, 20), published: body.published !== false };
+    if (!n.title) return send(res, 400, { error: "Please enter a headline." });
+    if (!isDate(n.date)) return send(res, 400, { error: "Please choose a date." });
+    if (old) state.news[state.news.indexOf(old)] = n; else state.news.unshift(n);
+    save();
+    if (old) dropUnused(old.images);
+    return send(res, 200, { site: adminSite() });
+  }
+  if (route === "DELETE /api/news") {
+    const n = state.news.find(x => x.id === url.searchParams.get("id"));
+    if (!n) return send(res, 404, { error: "Post not found." });
+    state.news = state.news.filter(x => x !== n);
+    save(); dropUnused(n.images);
+    return send(res, 200, { site: adminSite() });
+  }
+  if (route === "POST /api/photos") {
+    const body = await readJson(req);
+    const album = text(body.album, 80);
+    if (!album) return send(res, 400, { error: "Please enter an album name." });
+    (Array.isArray(body.photos) ? body.photos : []).filter(u => UPLOAD_URL.test(u)).forEach(u => state.photos.push({ id: newId(), album: album, url: u, time: Date.now() }));
+    save();
+    return send(res, 200, { site: adminSite() });
+  }
+  if (route === "DELETE /api/photos") {
+    const p = state.photos.find(x => x.id === url.searchParams.get("id"));
+    if (!p) return send(res, 404, { error: "Photo not found." });
+    state.photos = state.photos.filter(x => x !== p);
+    save(); dropUnused([p.url]);
+    return send(res, 200, { site: adminSite() });
+  }
+  if (route === "PUT /api/partners") {
+    const body = await readJson(req);
+    if (!Array.isArray(body.partners)) return send(res, 400, { error: "Partners missing." });
+    const old = state.partners.map(p => p.logo), next = [];
+    for (const p of body.partners.slice(0, 40)) {
+      const name = text(p.name, 80);
+      if (!name) return send(res, 400, { error: "Please enter the partner's name." });
+      if (!UPLOAD_URL.test(p.logo)) return send(res, 400, { error: name + ": please add a logo." });
+      if (p.url && !webLink(p.url)) return send(res, 400, { error: name + ": that website address is not valid." });
+      next.push({ id: /^[a-f0-9]{12}$/.test(p.id) ? p.id : newId(), name: name, url: webLink(p.url), logo: p.logo });
+    }
+    state.partners = next;
+    save(); dropUnused(old);
+    return send(res, 200, { site: adminSite() });
   }
 
   // PRIVATE: full registration details for the Admin > Registrations tab
@@ -437,7 +717,7 @@ async function api(req, res, url) {
   // Roster for one team: players = [{name, number, role}]
   if (route === "PUT /api/roster") {
     const body = await readJson(req);
-    if (!Core.ALL_TEAM_CODES[body.code]) return send(res, 400, { error: "Unknown team." });
+    if (!Core.divOf(state, body.code)) return send(res, 400, { error: "Unknown team." });
     if (!Array.isArray(body.players)) return send(res, 400, { error: "Players missing." });
     if (body.players.length > 40) return send(res, 400, { error: "A roster can have at most 40 players." });
     const clean = (v, max) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, max);
@@ -507,7 +787,7 @@ async function api(req, res, url) {
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-  ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8"
+  ".gif": "image/gif", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8"
 };
 const PRIVATE = new Set(["server.js", "package.json", "package-lock.json", "readme.txt"]);
 
@@ -521,11 +801,25 @@ function serveStatic(req, res, url) {
     res.writeHead(301, { Location: clean + url.search });
     return res.end();
   }
+  if (rel.startsWith("/uploads/")) {
+    if (!UPLOAD_URL.test(rel)) { res.writeHead(404); return res.end("Not found"); }
+    const up = path.join(UPLOAD_DIR, path.basename(rel));
+    return fs.stat(up, function (err, st) {
+      if (err) { res.writeHead(404); return res.end("Not found"); }
+      res.writeHead(200, { "Content-Type": TYPES[path.extname(up)], "Content-Length": st.size, "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" });
+      if (req.method === "HEAD") return res.end();
+      fs.createReadStream(up).pipe(res);
+    });
+  }
+  // A page the admin switched off goes back to the home page
+  const offPage = rel.replace(/^\/|\/$/g, "").toLowerCase();
+  if (Object.keys(TABS).some(k => isOff(k) && TABS[k].indexOf(offPage) !== -1)) { res.writeHead(302, { Location: "/", "Cache-Control": "no-store" }); return res.end(); }
   if (rel === "/") rel = "/index.html";
   else if (!path.extname(rel)) rel = rel.replace(/\/$/, "") + ".html";
   const file = path.normalize(path.join(ROOT, rel));
   const inside = path.relative(ROOT, file);
   const first = inside.split(path.sep)[0];
+  if (file === DATA_DIR || file.startsWith(DATA_DIR + path.sep)) { res.writeHead(404); return res.end("Not found"); } // saved data is never public
   if (inside.startsWith("..") || path.isAbsolute(inside) || first.startsWith(".") ||
       first === "data" || first === "node_modules" || PRIVATE.has(inside.toLowerCase())) {
     res.writeHead(404); return res.end("Not found");
@@ -534,10 +828,18 @@ function serveStatic(req, res, url) {
     if (err || !st.isFile()) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end("Page not found"); }
     const type = TYPES[path.extname(file).toLowerCase()] || "application/octet-stream";
     const html = type.startsWith("text/html");
+    if (html) {
+      const info = JSON.stringify(siteInfo()).replace(/</g, "\\u003c").replace(/\u2028|\u2029/g, " ");
+      const page = Buffer.from(fs.readFileSync(file, "utf8")
+        .replace('<script src="theme.js"></script>', () => "<script>window.PSL_SITE=" + info + '</script><script src="theme.js"></script>')
+        .replace(/<a class="lockup"[\s\S]*?<\/a>/, () => lockupHtml()));
+      res.writeHead(200, { "Content-Type": type, "Content-Length": page.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
+      return res.end(req.method === "HEAD" ? undefined : page);
+    }
     res.writeHead(200, {
       "Content-Type": type,
       "Content-Length": st.size,
-      "Cache-Control": html || file.endsWith(".js") || file.endsWith(".css") ? "no-cache" : "public, max-age=86400",
+      "Cache-Control": file.endsWith(".js") || file.endsWith(".css") ? "no-cache" : "public, max-age=86400",
       "X-Content-Type-Options": "nosniff"
     });
     if (req.method === "HEAD") return res.end();

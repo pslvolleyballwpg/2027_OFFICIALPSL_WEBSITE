@@ -13,7 +13,9 @@
   const TOKEN_KEY = "pslAdminToken";
   let token = null;
   try { token = sessionStorage.getItem(TOKEN_KEY); } catch (e) { /* private mode */ }
-  let tab = "d1M";
+  let tab = "scores";
+  let scoreDiv = "M", scoreShow = "all";
+  const loginJobs = [];
   const drafts = {}; // unsaved typing, kept across redraws
 
   function say(msg) {
@@ -39,7 +41,7 @@
     adminBox.hidden = true; loginBox.hidden = false;
     loginError.textContent = msg || "";
   }
-  function showAdmin() { loginBox.hidden = true; adminBox.hidden = false; draw(); }
+  function showAdmin() { loginBox.hidden = true; adminBox.hidden = false; draw(); loginJobs.forEach(function (fn) { fn(); }); }
   function logout(expired) {
     token = null;
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
@@ -66,6 +68,7 @@
       tab = b.dataset.tab;
       if (tab === "rosters") { rosterRows = null; Live.refresh().then(draw, draw); return; }
       if (tab === "registrations") regs = null;
+      if (tab === "scores") Live.refresh().then(function () { draw(); });
       draw();
     });
   });
@@ -84,22 +87,19 @@
     return html;
   }
 
-  function entryRow(m, home, away, stale, locked) {
-    const stored = Live.state.results[m.id];
+  function entryRow(g) {
+    const stored = Live.state.results[g.id];
     const sets = stored ? stored.sets : [];
     const o = Core.summarize(sets);
-    const status = stale ? '<span class="badge stale">Re-enter</span>' : stored ? '<span class="badge done">Saved</span>' : "";
-    const homeCell = home ? Live.teamHtml(home) : '<span class="tbd" style="color:var(--muted);font-style:italic">' + esc(m.homeLabel || "") + "</span>";
-    const awayCell = away ? Live.teamHtml(away) : '<span class="tbd" style="color:var(--muted);font-style:italic">' + esc(m.awayLabel || "") + "</span>";
-    return '<tr data-id="' + m.id + '" class="' + (stale ? "stale" : "") + '">' +
-      '<td class="' + (m.day === 2 ? "bracket" : "time") + '">' + (m.day === 2 ? "#" + m.num : m.time) + "</td>" +
-      '<td class="' + (m.day === 2 ? "time" : "court") + '">' + (m.day === 2 ? m.time : m.court) + "</td>" +
-      (m.day === 2 ? '<td class="court">' + m.court + '</td><td class="type">' + m.bracket + "</td>" : "") +
-      '<td class="team">' + homeCell + '</td><td class="team">' + awayCell + "</td>" +
-      "<td>" + setInputs(m.id, sets, locked) + "</td>" +
+    const status = g.stale ? '<span class="badge stale">Re-enter</span>' : stored ? '<span class="badge done">Saved</span>' : "";
+    const cell = function (x) { return x.code ? Live.teamHtml(x.code) : '<span class="tbd" style="color:var(--muted)">' + esc(x.label || "To be decided") + "</span>"; };
+    return '<tr data-id="' + g.id + '" class="' + (g.stale ? "stale" : "") + '">' +
+      '<td class="time">' + (g.num ? "#" + g.num + "<br>" : "") + Core.clock(g.min) + '</td><td class="court">' + esc(g.court || "") + "</td>" +
+      '<td class="team">' + cell(g.home) + '</td><td class="team">' + cell(g.away) + "</td>" +
+      "<td>" + setInputs(g.id, sets, !g.ready) + "</td>" +
       '<td class="score" data-result>' + (o.played ? o.hs + " &ndash; " + o.as : "&ndash;") + "</td>" +
       "<td>" + status + '<div class="row-actions" style="margin-top:' + (status ? 6 : 0) + 'px">' +
-      '<button class="btn small" type="button" data-save' + (locked ? " disabled" : "") + '>Save</button>' +
+      '<button class="btn small" type="button" data-save' + (g.ready ? "" : " disabled") + '>Save</button>' +
       '<button class="btn btn-outline small" type="button" data-clear' + (stored ? "" : " disabled") + '>Clear</button></div>' +
       '<span class="row-msg" data-msg></span></td></tr>';
   }
@@ -145,35 +145,27 @@
   }
 
   // ---------- tabs ----------
-  function d1View(div) {
-    const pools = {};
-    Core.DAY1.filter(function (m) { return m.div === div; }).forEach(function (m) { (pools[m.pool] = pools[m.pool] || []).push(m); });
-    const st = Core.day1Standings(Live.state, div);
-    return '<p class="progress"><strong>' + st.played + "</strong> of <strong>" + st.total + "</strong> Day 1 matches scored.</p>" +
-      Object.keys(pools).sort().map(function (p) {
-        const rows = pools[p].slice().sort(function (a, b) { return Core.timeValue(a.time) - Core.timeValue(b.time) || a.court.localeCompare(b.court); })
-          .map(function (m) { return entryRow(m, m.home, m.away, false, false); }).join("");
-        return '<article class="standings-block"><div class="table-heading"><h3>Pool ' + p + "</h3><p>ENTER POINTS FOR EACH SET &middot; HOME : AWAY</p></div>" +
-          '<div class="table-scroll"><table><thead><tr><th>Time</th><th>Court</th><th>Home</th><th>Away</th><th>Set scores</th><th>Sets</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>";
-      }).join("");
-  }
-
-  function d2View(div) {
-    return ["COMP", "INTER"].map(function (level) {
-      const b = Core.day2Bracket(Live.state, div, level);
-      const rows = b.matches.slice().sort(function (x, y) { return Core.timeValue(x.time) - Core.timeValue(y.time) || x.num - y.num; }).map(function (m) {
-        const ready = m.homeSide.code && m.awaySide.code;
-        const mm = Object.assign({}, m, { homeLabel: m.homeSide.label, awayLabel: m.awaySide.label });
-        return entryRow(mm, m.homeSide.code, m.awaySide.code, m.stale, !ready);
-      }).join("");
-      const warn = b.day1Complete ? "" : '<p class="rule-note">Games unlock once every Day 1 match in this division is scored (use a forfeit score such as 25:0 if a match is not played).</p>';
-      return '<h3 class="sub-heading">' + Core.LEVEL_LABEL[level] + "</h3>" + warn +
-        '<article class="standings-block"><div class="table-heading"><h3>' + Core.DIV_LABEL[div] + " " + Core.LEVEL_LABEL[level] + "</h3><p>A GAME UNLOCKS WHEN BOTH TEAMS ARE KNOWN</p></div>" +
-        '<div class="table-scroll"><table><thead><tr><th>Game</th><th>Time</th><th>Court</th><th>Bracket</th><th>Home</th><th>Away</th><th>Set scores</th><th>Sets</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>";
-    }).join("") + '<p class="rule-note">If you change an earlier game so that different teams advance, later games that depended on it are marked <strong>Re-enter</strong> and must be scored again.</p>';
+  function scoresView() {
+    const all = Core.games(Live.state, scoreDiv), builtin = Core.isBuiltin(Live.state);
+    const need = all.filter(function (g) { return !(g.outcome && g.outcome.played); });
+    const groups = [], at = {};
+    (scoreShow === "need" ? need : all).forEach(function (g) {
+      const k = (builtin ? (g.stage === "REG" ? "Day 1, " : "Day 2, ") + g.group : Core.dateLabel(g.date, true) + (g.location ? ", " + g.location : "") + (g.stage === "REG" ? "" : ", " + g.detail.toLowerCase()));
+      if (!at[k]) groups.push(at[k] = { key: k, list: [] });
+      at[k].list.push(g);
+    });
+    if (builtin) groups.sort(function (a, b) { return a.key.localeCompare(b.key); });
+    return '<div class="score-bar"><div class="division-switch" role="group" aria-label="Division">' + ["M", "W"].map(function (d) { return '<button type="button" data-score-div="' + d + '" aria-checked="' + (d === scoreDiv) + '" aria-pressed="' + (d === scoreDiv) + '">' + (d === "M" ? "Men" : "Women") + "</button>"; }).join("") + "</div>" +
+      '<select id="scoreShow" class="search-select" aria-label="Games to show"><option value="all">All games</option><option value="need"' + (scoreShow === "need" ? " selected" : "") + ">Games without a score</option></select>" +
+      '<p class="progress">' + (all.length - need.length) + " of " + all.length + " games scored</p></div>" +
+      (groups.length ? groups.map(function (x) {
+        return '<article class="standings-block"><div class="table-heading"><h3>' + esc(x.key) + '</h3><p>Points for each set, home : away</p></div><div class="table-scroll"><table><thead><tr><th>Time</th><th>Court</th><th>Home</th><th>Away</th><th>Set scores</th><th>Sets</th><th></th></tr></thead><tbody>' + x.list.map(entryRow).join("") + "</tbody></table></div></article>";
+      }).join("") : '<div class="empty">' + (all.length ? "Every game has a score." : "No games in this division yet. Add them in the Schedule tab.") + "</div>") +
+      '<p class="rule-note">Playoff games unlock when both teams are known. For a forfeit, enter a score such as 25 : 0. If you change an earlier game so that different teams advance, later games are marked <strong>Re-enter</strong>.</p>';
   }
 
   function namesView() {
+    if (!Core.isBuiltin(Live.state)) return '<div class="empty">Team names for ' + esc(Core.eventOf(Live.state).name) + " are in the Schedule tab.</div>";
     return ["M", "W"].map(function (div) {
       const inputs = Core.TEAMS[div].map(function (t) {
         const v = drafts["name-" + t.code] !== undefined ? drafts["name-" + t.code] : (Live.state.names[t.code] || "");
@@ -187,18 +179,20 @@
   }
 
   // ---------- rosters ----------
-  let rosterTeam = Core.TEAMS.M[0].code;
+  let rosterTeam = "";
   let rosterRows = null; // unsaved rows for rosterTeam
   function loadRows(code) {
     rosterRows = (Live.state.rosters[code] || []).map(function (p) { return { name: p.name, number: p.number, role: p.role }; });
     if (!rosterRows.length) for (let i = 0; i < 8; i++) rosterRows.push({ name: "", number: "", role: "" });
   }
   function rostersView() {
+    if (!Core.divOf(Live.state, rosterTeam)) { const t = Core.teamsOf(Live.state, "M").concat(Core.teamsOf(Live.state, "W"))[0]; rosterTeam = t ? t.code : ""; rosterRows = null; }
+    if (!rosterTeam) return '<div class="empty">Add teams in the Schedule tab first.</div>';
     if (rosterRows === null) loadRows(rosterTeam);
     const opts = ["M", "W"].map(function (div) {
-      return '<optgroup label="' + Core.DIV_LABEL[div] + '">' + Core.TEAMS[div].map(function (t) {
+      return '<optgroup label="' + Core.DIV_LABEL[div] + '">' + Core.teamsOf(Live.state, div).map(function (t) {
         const n = (Live.state.rosters[t.code] || []).length;
-        return '<option value="' + t.code + '"' + (t.code === rosterTeam ? " selected" : "") + ">" + esc(Live.nameOf(t.code)) + (Live.state.names[t.code] ? " (" + t.code + ")" : "") + " \u2013 " + n + " players</option>";
+        return '<option value="' + t.code + '"' + (t.code === rosterTeam ? " selected" : "") + ">" + esc(Live.nameOf(t.code)) + (Core.isBuiltin(Live.state) && Live.state.names[t.code] ? " (" + t.code + ")" : "") + " \u2013 " + n + " players</option>";
       }).join("") + "</optgroup>";
     }).join("");
     const rows = rosterRows.map(function (p, i) {
@@ -219,6 +213,7 @@
     });
   }
   function wireRosters() {
+    if (!document.getElementById("rosterTeam")) return;
     document.getElementById("rosterTeam").addEventListener("change", function (e) {
       rosterTeam = e.target.value; loadRows(rosterTeam); draw();
     });
@@ -317,12 +312,13 @@
   function draw(keepId) {
     if (adminBox.hidden) return;
     const y = window.scrollY;
-    view.innerHTML = tab === "registrations" ? registrationsView() : tab === "rosters" ? rostersView() : tab === "d1M" ? d1View("M") : tab === "d1W" ? d1View("W") : tab === "d2M" ? d2View("M") : tab === "d2W" ? d2View("W") : namesView();
+    view.innerHTML = tab === "registrations" ? registrationsView() : tab === "rosters" ? rostersView() : tab === "scores" ? scoresView() : namesView();
     if (tab === "registrations") {
       wireRegistrations();
     } else if (tab === "rosters") {
       wireRosters();
     } else if (tab === "names") {
+      if (!Core.isBuiltin(Live.state)) return;
       view.querySelectorAll(".name-grid input").forEach(function (i) { i.addEventListener("input", function () { drafts["name-" + i.dataset.code] = i.value; }); });
       document.getElementById("bulkFill").addEventListener("click", function () {
         const lines = document.getElementById("bulkNames").value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
@@ -341,10 +337,15 @@
       });
     } else {
       wireRows(view);
+      view.querySelectorAll("[data-score-div]").forEach(function (b) { b.addEventListener("click", function () { scoreDiv = b.dataset.scoreDiv; draw(); }); });
+      document.getElementById("scoreShow").addEventListener("change", function (e) { scoreShow = e.target.value; draw(); });
       if (keepId) { const tr = view.querySelector('tr[data-id="' + keepId + '"]'); if (tr) tr.classList.add("saved"); }
     }
     window.scrollTo(0, y);
   }
+
+  // used by admin-site.js
+  window.PSLAdmin = { api: api, say: say, token: function () { return token || ""; }, onLogin: function (fn) { loginJobs.push(fn); } };
 
   // ---------- start ----------
   Live.refresh().then(function () {

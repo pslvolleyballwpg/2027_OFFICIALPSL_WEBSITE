@@ -213,6 +213,120 @@
     return outcome.sets.map(function (s) { return s.h + "-" + s.a; }).join(", ");
   }
 
+  // ---------- EVENTS ----------
+  // state.event is empty (or has builtin: true) for the tournament written in this file.
+  // Every other season or tournament is made in the admin page and stored as:
+  //   { id, name, short, type, start, end, location, description,
+  //     teams: [{ code, div, pool }],
+  //     games: [{ id, num, div, date, time, location, court, stage, group, home, away, official }] }
+  // stage: REG (counts in the standings), PO (playoffs), FINAL (its winner is a champion)
+  // home / away: a team code, or W:5 / L:5 (winner / loser of game 5), S:3 (3rd in the standings), or "" (to be decided)
+  const BUILTIN_EVENT = {
+    id: "psl-open-2026", builtin: true, name: "PSL 2nd Open Tournament", short: "PSL Open", type: "tournament",
+    start: "2026-12-19", end: "2026-12-20", location: "Dakota Fieldhouse", description: ""
+  };
+  const BRACKET_LABEL = { WINNER: "Winners bracket", LOSER: "Losers bracket", "SEMI-WINNER": "Winners semifinal", "SEMI-LOSER": "Losers semifinal", FINALS: "Final" };
+  const STAGE_LABEL = { REG: "Regular / pool play", PO: "Playoffs", FINAL: "Final" };
+  function isBuiltin(state) { return !state || !state.event || !!state.event.builtin; }
+  function eventOf(state) { return (state && state.event) || BUILTIN_EVENT; }
+  function teamsOf(state, div) {
+    return isBuiltin(state) ? TEAMS[div] : state.event.teams.filter(function (t) { return t.div === div; });
+  }
+  function divOf(state, code) {
+    return ["M", "W"].filter(function (d) { return teamsOf(state, d).some(function (t) { return t.code === code; }); })[0] || null;
+  }
+  function minutesOf(t) { // "19:30" -> 1170, "" -> null
+    const p = String(t || "").match(/^(\d{1,2}):(\d{2})$/);
+    return p ? Number(p[1]) * 60 + Number(p[2]) : null;
+  }
+  function clock(min) {
+    if (min === null) return "Time to be set";
+    const h = Math.floor(min / 60);
+    return (h % 12 || 12) + ":" + String(min % 60).padStart(2, "0") + (h < 12 ? " AM" : " PM");
+  }
+  function dateLabel(iso, long) {
+    const d = new Date(iso + "T12:00:00Z");
+    if (isNaN(d)) return "Date to be set";
+    return d.toLocaleDateString("en-CA", long ? { weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC" } : { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  }
+  function courtLabel(c) {
+    c = String(c || "").trim();
+    return /^\d+$/.test(c) ? "Court " + c : c.replace(/^COURT/, "Court");
+  }
+  function ordinal(n) { const v = n % 100; return n + (v > 10 && v < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"); }
+
+  // Every game of the event in one shape, whichever way the event was made. div is optional.
+  function games(state, div) {
+    const results = (state && state.results) || {};
+    const out = [];
+    if (isBuiltin(state)) {
+      const ev = eventOf(state);
+      DAY1.forEach(function (m) {
+        const o = summarize((results[m.id] || {}).sets);
+        out.push({ id: m.id, num: null, div: m.div, date: BUILTIN_EVENT.start, min: timeValue(m.time), location: ev.location, court: courtLabel(m.court),
+          stage: "REG", group: "Pool " + m.pool, detail: "Pool " + m.pool, home: { code: m.home }, away: { code: m.away },
+          official: m.official === "VOLUNTEER" ? "Volunteer" : m.official, outcome: o, stale: false, ready: true });
+      });
+      ["M", "W"].forEach(function (d) {
+        if (div && d !== div) return;
+        ["COMP", "INTER"].forEach(function (level) {
+          day2Bracket(state, d, level).matches.forEach(function (m) {
+            out.push({ id: m.id, num: m.num, div: d, date: BUILTIN_EVENT.end, min: timeValue(m.time), location: ev.location, court: courtLabel(m.court),
+              stage: m.bracket === "FINALS" ? "FINAL" : "PO", group: LEVEL_LABEL[level], detail: BRACKET_LABEL[m.bracket] || "", home: m.homeSide, away: m.awaySide,
+              official: "", outcome: m.outcome, stale: m.stale, ready: !!(m.homeSide.code && m.awaySide.code) });
+          });
+        });
+      });
+    } else {
+      const byNum = {}, done = {}, tables = {};
+      state.event.games.forEach(function (g) { byNum[g.num] = g; });
+      const codes = {};
+      state.event.teams.forEach(function (t) { codes[t.code] = t.div; });
+      const table = function (d) { return tables[d] || (tables[d] = day1Standings(state, d)); };
+      const side = function (ref, g) {
+        if (codes[ref]) return { code: ref };
+        const p = String(ref || "").match(/^([WLS]):(\d+)$/);
+        if (!p) return { code: null, label: "To be decided" };
+        const n = Number(p[2]);
+        if (p[1] === "S") {
+          const st = table(g.div);
+          const row = st.complete ? st.combined[n - 1] : null;
+          return { code: row ? row.code : null, label: ordinal(n) + " in the standings" };
+        }
+        const src = byNum[n] ? resolve(byNum[n]) : null;
+        const w = src && src.outcome && src.outcome.winner;
+        const pick = w ? ((w === "H") === (p[1] === "W") ? src.home.code : src.away.code) : null;
+        return { code: pick, label: (p[1] === "W" ? "Winner" : "Loser") + " of game " + n };
+      };
+      const resolve = function (g) {
+        if (done[g.id]) return done[g.id];
+        const rec = done[g.id] = { id: g.id, num: g.num, div: g.div, date: g.date, min: minutesOf(g.time), location: g.location || state.event.location || "", court: courtLabel(g.court),
+          stage: g.stage, group: g.group || "", detail: g.stage === "FINAL" ? "Final" : g.stage === "PO" ? "Playoffs" : "", home: { code: null }, away: { code: null },
+          official: g.official || "", outcome: null, stale: false, ready: false };
+        rec.home = side(g.home, g); rec.away = side(g.away, g);
+        rec.ready = !!(rec.home.code && rec.away.code && rec.home.code !== rec.away.code);
+        const saved = results[g.id];
+        if (saved) {
+          if (rec.ready && saved.teams && saved.teams[0] === rec.home.code && saved.teams[1] === rec.away.code) rec.outcome = summarize(saved.sets);
+          else rec.stale = true;
+        }
+        return rec;
+      };
+      state.event.games.forEach(function (g) { out.push(resolve(g)); });
+    }
+    return out.filter(function (g) { return !div || g.div === div; }).sort(function (a, b) {
+      return a.date.localeCompare(b.date) || (a.min === null ? 9999 : a.min) - (b.min === null ? 9999 : b.min) ||
+        a.court.localeCompare(b.court, undefined, { numeric: true }) || (a.num || 0) - (b.num || 0);
+    });
+  }
+  // [{ label, code }] for one division; code is null until that final is played
+  function champions(state, div) {
+    return games(state, div).filter(function (g) { return g.stage === "FINAL"; }).map(function (g) {
+      const w = g.outcome && g.outcome.winner;
+      return { label: g.group, code: w ? (w === "H" ? g.home.code : g.away.code) : null };
+    });
+  }
+
   // ---------- DAY 1 STANDINGS ----------
   // Order: 1) sets won  2) point ratio  3) head-to-head (match wins against each other among the tied teams).
   // Teams still level after that (e.g. never played each other) are listed by team code.
@@ -243,16 +357,18 @@
   function day1Standings(state, div) {
     const results = (state && state.results) || {};
     const rows = {};
-    TEAMS[div].forEach(function (t) {
-      rows[t.code] = { code: t.code, pool: t.pool, GP: 0, W: 0, L: 0, SW: 0, SL: 0, PW: 0, PL: 0, PR: 0 };
+    const custom = !isBuiltin(state);
+    teamsOf(state, div).forEach(function (t) {
+      rows[t.code] = { code: t.code, pool: t.pool || "", GP: 0, W: 0, L: 0, SW: 0, SL: 0, PW: 0, PL: 0, PR: 0 };
     });
     const h2h = {};
     let total = 0, played = 0;
-    DAY1.forEach(function (m) {
-      if (m.div !== div) return;
+    (custom ? state.event.games.filter(function (g) { return g.stage === "REG"; }) : DAY1).forEach(function (m) {
+      if (m.div !== div || !rows[m.home] || !rows[m.away]) return;
       total++;
       const r = results[m.id];
       if (!r) return;
+      if (custom && r.teams && (r.teams[0] !== m.home || r.teams[1] !== m.away)) return; // matchup changed after scoring
       const o = summarize(r.sets);
       if (!o.played) return;
       played++;
@@ -325,6 +441,8 @@
     MAX_SETS: MAX_SETS, RANK_RULES: RANK_RULES, DIV_LABEL: DIV_LABEL, LEVEL_OFFSET: LEVEL_OFFSET, LEVEL_LABEL: LEVEL_LABEL,
     DAY1: DAY1, DAY2: DAY2, TEAMS: TEAMS, ALL_IDS: ALL_IDS, ALL_TEAM_CODES: ALL_TEAM_CODES,
     timeValue: timeValue, cleanSets: cleanSets, summarize: summarize, resultText: resultText,
-    formatRatio: formatRatio, day1Standings: day1Standings, day2Bracket: day2Bracket
+    formatRatio: formatRatio, day1Standings: day1Standings, day2Bracket: day2Bracket,
+    BUILTIN_EVENT: BUILTIN_EVENT, STAGE_LABEL: STAGE_LABEL, isBuiltin: isBuiltin, eventOf: eventOf, teamsOf: teamsOf, divOf: divOf,
+    games: games, champions: champions, minutesOf: minutesOf, clock: clock, dateLabel: dateLabel, courtLabel: courtLabel
   };
 });

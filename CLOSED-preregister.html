@@ -3,47 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>2027 Hilaga Series Pre-Registration | Pinoy Super Liga</title>
-  <meta name="description" content="Pre-register your team for the Pinoy Super Liga 2027 Hilaga Series.">
-  <link rel="stylesheet" href="styles.css">
+  <title>2027 Hilaga Series Pre-Registration | Premier Sports League</title>
+  <meta name="description" content="Pre-register your team for the Premier Sports League 2027 Hilaga Series.">
+  <link rel="stylesheet" href="styles.css"><script src="theme.js"></script>
 </head>
 <body>
 
   <!-- ============ HEADER ============
-       Replace this whole <header> with the header from your other pages
-       so the logo and nav links match exactly. -->
-  <header>
-  <div class="container navbar">
-    <a href="/" class="logo" aria-label="Pinoy Super Liga home">
-      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
-      <span>PINOY SUPER LIGA</span>
-    </a>
-    <nav class="nav-links" id="navLinks">
-        <a href="/">Home</a>
-        <a href="/tournamentpage">Tournaments</a>
-        <div class="nav-dropdown">
-          <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Competition</button>
-          <div class="nav-menu">
-          <a href="/rules">Rules</a>
-          <a href="/teams">Teams</a>
-          <a href="/schedule">Schedule</a>
-          <a href="/standings">Standings</a>
-          </div>
-        </div>
-        <a href="/gallery">Gallery</a>
-        <a href="/programs">Programs</a>
-        <a href="/about">About PSL</a>
-         <div class="nav-dropdown">  
-        <button class="nav-drop-toggle" type="button" aria-haspopup="true" aria-expanded="false">Registration</button>
-          <div class="nav-menu">
-            <a href="/teamregistration">Hilaga Series</a>
-            <a href="/preregister">Pre-Register</a>
-            <a href="/freeagents">Free Agents</a>
-          </div>
-        </div>
-        <a href="/contact">Contact</a>
+       Replace this whole <header class="topbar">
+  <div class="container topbar-in">
+    <nav class="site-nav" aria-label="About PSL">
+      <a href="/programs">Programs</a>
+      <a href="/gallery">Gallery</a>
+      <a href="/about">About</a>
+      <a href="/contact">Contact</a>
     </nav>
-  </header>
+    <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="sitePanel"><span></span></button>
+    <a href="/" class="topbar-logo" aria-label="Premier Sports League home"><img src="PSL%20LOGO.webp" alt="Premier Sports League" width="60" height="44"><span>Premier Sports League</span></a>
+    <div class="topbar-right">
+      <div class="reg-drop">
+        <button class="reg-toggle" type="button" aria-expanded="false">Register</button>
+        <div class="reg-menu">
+          <a href="/teamregistration">Hilaga Series team</a>
+          <a href="/freeagents">Free agents</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="site-panel" id="sitePanel" hidden>
+  <nav class="container" aria-label="Site menu">
+    <a href="/">Overview</a>
+    <a href="/news">News</a>
+    <a href="/tournamentpage">Event info</a>
+    <a href="/past-events">Past events</a>
+    <a href="/programs">Programs</a>
+    <a href="/gallery">Gallery</a>
+    <a href="/about">About PSL</a>
+    <a href="/contact">Contact</a>
+  </nav>
+</div>
+<nav class="compband" aria-label="Competition">
+  <div class="container compband-in">
+    <a class="lockup" href="/tournamentpage"><strong>PSL<br>Open</strong><span>19&ndash;20 Dec<br>2026</span></a>
+    <div class="comp-links">
+      <a href="/">Overview</a>
+      <a href="/teams">Teams</a>
+      <a href="/schedule">Schedule</a>
+      <a href="/standings">Standings</a>
+      <a href="/news">News</a>
+      <a href="/rules">Rules</a>
+      <a href="/tournamentpage">Event info</a>
+      <a href="/past-events">Past events</a>
+    </div>
+  </div>
+</nav>
+
 
   <!-- ============ HERO ============ -->
   <section class="hero compact">
@@ -51,7 +66,7 @@
       <p class="eyebrow">2027 Season</p>
       <h1>Hilaga Series <span>Pre-Registration</span></h1>
       <p>Secure your team's spot early. Pre-register in about a minute, and your captain will be the first to get the full registration packet, requirements and schedule once official registration opens.</p>
-      <span class="tag">PRE-REGISTRATION NOW OPEN</span>
+      <span class="tag">Pre-registration now open</span>
     </div>
     <div class="hero-watermark">2027</div>
   </section>
@@ -68,17 +83,17 @@
 
           <div class="timeline">
             <div class="timeline-item">
-              <small>STEP 1</small>
+              <small>Step 1</small>
               <h3>Pre-register</h3>
               <p>Send us your team name, division and captain's details.</p>
             </div>
             <div class="timeline-item">
-              <small>STEP 2</small>
+              <small>Step 2</small>
               <h3>Get your reference number</h3>
               <p>You'll see it as soon as you submit. Keep it for your records.</p>
             </div>
             <div class="timeline-item">
-              <small>STEP 3</small>
+              <small>Step 3</small>
               <h3>Official registration</h3>
               <p>When registration opens, your captain gets the full packet and deadlines by email.</p>
             </div>
@@ -152,7 +167,7 @@
 
             <label class="terms">
               <input type="checkbox" id="agree" name="agree">
-              <span>I confirm I'm authorized to register this team and agree to be contacted by Pinoy Super Liga about the 2027 Hilaga Series.</span>
+              <span>I confirm I'm authorized to register this team and agree to be contacted by Premier Sports League about the 2027 Hilaga Series.</span>
             </label>
 
             <p class="form-error" id="form-error" role="alert"></p>
@@ -168,30 +183,45 @@
 
   <!-- ============ FOOTER ============
        Replace with the footer from your other pages. -->
- <footer>
-  <div class="container footer-content">
-    <div class="footer-brand-block">
-      <img src="PSL%20LOGO.webp" alt="Pinoy Super Liga logo">
+ <footer class="site-footer">
+  <div class="container">
+    <div class="foot-grid">
       <div>
-        <div class="footer-brand">PINOY <span>SUPER LIGA</span></div>
-        <p>Winnipeg, Manitoba &middot; Established 2017</p>
-        <div class="footer-links">
-          <a href="/tournamentpage">Tournaments</a>
-          <a href="/schedule">Schedule</a>
-          <a href="/standings">Standings</a>
-          <a href="/registration">Register</a>
-          <a href="/contact">Contact</a>
-          <a href="/admin" class="admin-link">Admin</a>
-        </div>
+        <img src="PSL%20LOGO.webp" alt="Premier Sports League">
+        <h2>Premier Sports League</h2>
+        <p>Volleyball leagues, tournaments and training in Winnipeg, Manitoba since 2017.</p>
+      </div>
+      <nav aria-label="Competition links"><h2>Competition</h2>
+        <ul>
+          <li><a href="/teams">Teams</a></li>
+          <li><a href="/schedule">Schedule</a></li>
+          <li><a href="/standings">Standings</a></li>
+          <li><a href="/rules">Rules</a></li>
+          <li><a href="/past-events">Past events</a></li>
+          <li><a href="/teamregistration">Register a team</a></li>
+        </ul>
+      </nav>
+      <nav aria-label="PSL links"><h2>PSL</h2>
+        <ul>
+          <li><a href="/news">News</a></li>
+          <li><a href="/programs">Programs</a></li>
+          <li><a href="/gallery">Gallery</a></li>
+          <li><a href="/about">About</a></li>
+          <li><a href="/freeagents">Free agents</a></li>
+        </ul>
+      </nav>
+      <div><h2>Contact</h2>
+        <ul>
+          <li><a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a></li>
+          <li><a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a></li>
+          <li><a href="/contact">Send a message</a></li>
+        </ul>
       </div>
     </div>
-    <div class="footer-right">
-      <p>&copy; <span data-year>2026</span> Pinoy Super Liga. All rights reserved.</p>
-      <a href="mailto:psl.volleyball.wpg@gmail.com">psl.volleyball.wpg@gmail.com</a><br>
-      <a href="https://www.instagram.com/psl.pinoysuperliga/" target="_blank" rel="noopener">@psl.pinoysuperliga</a>
-    </div>
+    <div class="foot-base"><span>&copy; <span data-year>2026</span> Premier Sports League. All rights reserved.</span><a href="/admin" class="admin-link">Admin</a></div>
   </div>
 </footer>
+
 
   <script src="preregister.js?v=2"></script>
 </body>
