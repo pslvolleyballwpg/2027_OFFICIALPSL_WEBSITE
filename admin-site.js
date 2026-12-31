@@ -6,7 +6,7 @@
   "use strict";
   const Core = window.PSLCore, Live = window.PSLLive, Admin = window.PSLAdmin, esc = Live.esc, api = Admin.api, say = Admin.say;
   const view = document.getElementById("adminView");
-  const VIEWS = { event: eventView, schedule: scheduleView, news: newsView, gallery: galleryView, partners: partnersView, website: websiteView };
+  const VIEWS = { event: eventView, schedule: scheduleView, news: newsView, gallery: galleryView, partners: partnersView, website: websiteView, captains: captainsView };
   let site = null, open = "";
   const $ = function (s) { return view.querySelector(s); };
   const $$ = function (s) { return Array.prototype.slice.call(view.querySelectorAll(s)); };
@@ -113,7 +113,7 @@
     name = name.trim().replace(/\s+/g, " ").slice(0, 40);
     const old = findTeam(div, name);
     if (old) return old;
-    let n = 1; while (teamBy(div + n)) n++;
+    let n = 1; while (teamBy(div + n) || site.event.teams.some(function (t) { return t.code === div + n; })) n++; // never reuse a code before saving
     const t = { code: div + n, div: div, name: name, pool: pool || "" };
     draft.teams.push(t); dirty = true;
     return t;
@@ -163,13 +163,14 @@
   }
 
   function teamsHtml() {
+    const waiting = site.regTeams.filter(function (t) { const x = findTeam(t.div, t.name); return !x || !x.reg; });
     return '<h2 class="pool-title">Teams</h2><div class="team-cols">' + DIVS.map(function (d) {
       const list = draft.teams.filter(function (t) { return t.div === d[0]; });
       return '<div class="form-card admin-form"><h3>' + d[1] + "</h3>" + (list.length ? '<div class="team-edit"><span>Team name</span><span>Pool or group</span><span></span>' + list.map(function (t) {
         return '<input type="text" aria-label="Team name" maxlength="40" value="' + esc(t.name) + '" data-team="' + t.code + '" data-k="name"><input type="text" aria-label="Pool" maxlength="14" value="' + esc(t.pool) + '" placeholder="A" data-team="' + t.code + '" data-k="pool"><button type="button" class="x-btn" data-drop="' + t.code + '" aria-label="Remove ' + esc(t.name) + '">&times;</button>';
       }).join("") + "</div>" : '<p class="form-intro">No teams yet.</p>') +
         '<label class="paste">Add teams, one per line<textarea rows="3" data-paste="' + d[0] + '" placeholder="Team one&#10;Team two"></textarea></label><button class="btn btn-outline small" type="button" data-add-teams="' + d[0] + '">Add teams</button></div>';
-    }).join("") + "</div>" + (site.regTeams.some(function (t) { return !findTeam(t.div, t.name); }) ? '<p class="save-row"><button class="btn btn-outline small" type="button" id="useReg">Add the ' + site.regTeams.filter(function (t) { return !findTeam(t.div, t.name); }).length + " teams from Team registrations</button></p>" : "");
+    }).join("") + "</div>" + (waiting.length ? '<p class="save-row"><button class="btn btn-outline small" type="button" id="useReg">Add the ' + waiting.length + " teams from Team registrations</button></p>" : "");
   }
 
   // a team, or a place filled in later by a result
@@ -445,7 +446,7 @@
     $$("[data-add-teams]").forEach(function (b) { b.addEventListener("click", function () {
       const d = b.dataset.addTeams; $('[data-paste="' + d + '"]').value.split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean).forEach(function (n) { addTeam(d, n); }); scheduleView();
     }); });
-    if ($("#useReg")) $("#useReg").addEventListener("click", function () { site.regTeams.forEach(function (t) { addTeam(t.div, t.name); }); scheduleView(); });
+    if ($("#useReg")) $("#useReg").addEventListener("click", function () { site.regTeams.forEach(function (t) { const x = addTeam(t.div, t.name); if (!x.reg) { x.reg = t.reg; dirty = true; } }); scheduleView(); });
     $$("[data-how]").forEach(function (b) { b.addEventListener("click", function () { how = b.dataset.how; editing = null; scheduleView(); }); });
     $("#listDiv").addEventListener("change", function (e) { listDiv = e.target.value; scheduleView(); });
     $$("[data-edit]").forEach(function (b) { b.addEventListener("click", function () { editing = b.dataset.edit; how = "add"; scheduleView(); $("#howBox").scrollIntoView({ block: "center" }); }); });
@@ -491,6 +492,54 @@
   function download(name, type, data) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: type })); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  /* =====================================================
+     CAPTAINS: deadline, who has submitted, private links
+     ===================================================== */
+  const linkOf = function (key) { return location.origin + "/captain#" + key; };
+  function when(ms) { return new Date(ms).toLocaleString("en-CA", { timeZone: "America/Winnipeg", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+  function lastDay(c) { return Core.dateLabel(c.day, true) + " at " + Core.clock(Core.minutesOf(c.time)); }
+  function copy(t) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
+    const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); const ok = document.execCommand("copy"); a.remove();
+    return ok ? Promise.resolve() : Promise.reject(new Error("Copying did not work."));
+  }
+  function captainsView() {
+    const c = site.captain, list = c.teams, done = list.filter(function (t) { return t.done; }), left = list.filter(function (t) { return !t.done; });
+    const mails = Array.from(new Set(left.filter(function (t) { return t.reg; }).map(function (t) { return t.reg.email; })));
+    const body = "Hi captain,\n\nPlease finalize your roster for " + site.event.name + (c.day ? " by " + lastDay(c) + " (Winnipeg time)" : "") + ".\n\n1. Open " + location.origin + "/captain\n2. Sign in with the email and registration number (PSL27-...) from your team registration.\n3. Check your players, jersey numbers and positions, then press Submit roster.\n\nYou can keep making changes until the deadline. After that, rosters are locked.\n\nPremier Sports League";
+    view.innerHTML = '<form class="form-card admin-form" id="capForm"><h2>Roster deadline</h2><p class="form-intro">Captains can change their own roster until this moment. Then it locks by itself. ' + (c.open ? "<strong>Rosters are open now.</strong>" : c.day ? "<strong>Rosters are locked now.</strong>" : "<strong>Choose a date to open rosters.</strong>") + '</p><div class="form-grid">' +
+      field("Last day to edit", '<input type="date" name="day" value="' + esc(c.day) + '">') + field("Closing time (Winnipeg)", '<input type="time" name="time" required value="' + esc(c.time) + '">') +
+      field("Fewest players", '<input type="number" name="min" min="1" max="40" required value="' + c.min + '">') + field("Most players", '<input type="number" name="max" min="1" max="40" required value="' + c.max + '">') + "</div>" +
+      field("Note to captains (optional)", '<textarea name="note" rows="2" maxlength="600">' + esc(c.note) + "</textarea>", "Shown at the top of their roster page, for example your league's roster rules.") +
+      '<div class="save-row"><button class="btn" type="submit">Save</button></div></form>' +
+      '<div class="block-head list-head"><h2>' + done.length + " of " + list.length + ' rosters submitted</h2><div class="row-actions">' +
+      (mails.length ? '<a class="btn btn-outline small" href="mailto:?bcc=' + encodeURIComponent(mails.join(",")) + "&subject=" + encodeURIComponent("Finalize your roster: " + site.event.name) + "&body=" + encodeURIComponent(body) + '">Email captains who have not submitted</a>' : "") +
+      '<button class="btn btn-outline small" type="button" id="capCsv"' + (list.length ? "" : " disabled") + ">Download rosters (CSV)</button></div></div>" +
+      (site.regTeams.length && !site.event.builtin ? '<div class="notice">' + site.regTeams.length + (site.regTeams.length === 1 ? " registered team is" : " registered teams are") + ' not in this event yet. Add them in <button type="button" class="text-btn" id="goRegs">Team registrations</button>.</div>' : "") +
+      (list.length ? '<div class="sheet table-scroll"><table class="games-table cap-table"><thead><tr><th>Team</th><th>Captain</th><th>Players</th><th>Roster</th><th></th></tr></thead><tbody>' + list.map(function (t) {
+        const over = t.count > c.max || t.count < c.min;
+        return '<tr data-code="' + t.code + '"><td class="who"><strong>' + esc(t.name) + "</strong><small>" + Core.DIV_LABEL[t.div] + '</small></td><td class="who">' + (t.reg ? esc(t.reg.captain) + '<small><a class="yellow" href="mailto:' + esc(t.reg.email) + '">' + esc(t.reg.email) + "</a><br>" + esc(t.reg.phone) + "<br>" + esc(t.reg.ref) + (t.reg.status === "Withdrawn" ? ", withdrawn" : "") + "</small>" : '<small>No registration. Send them the private link.</small>') + "</td><td>" + t.count + (over && t.count ? '<small class="warn">' + (t.count > c.max ? "Too many" : "Too few") + "</small>" : "") + "</td><td>" +
+          (t.done ? '<span class="badge done">Submitted</span><small>' + when(t.done) + (t.draft ? "<br>Has newer changes, not submitted" : "") + "</small>" : t.draft ? '<span class="badge">Started</span><small>' + when(t.saved) + "</small>" : '<span class="badge">Not started</span>') +
+          '</td><td><div class="row-actions"><button class="btn small" type="button" data-copy>Copy private link</button>' + (!t.done || t.draft ? '<button class="btn btn-outline small" type="button" data-accept' + (t.count ? "" : " disabled") + ">Accept as is</button>" : "") + (t.key ? '<button class="btn btn-outline small" type="button" data-fresh>New link</button>' : "") + "</div></td></tr>";
+      }).join("") + '</tbody></table></div><p class="rule-note">Captains sign in at ' + esc(location.host) + "/captain with their email and registration number. The private link opens their roster without signing in, so send it only to that captain. New link stops the old one. Accept as is publishes the list the team has now. You can still change any roster in the Rosters tab after the deadline.</p>" : '<div class="empty">Add teams first, in Team registrations or Schedule.</div>');
+    $("#capForm").addEventListener("submit", function (e) { e.preventDefault(); run($("#capForm button"), function () { return api("PUT", "api/captain-settings", values(e.target)); }, function (d) { took(d); say(site.captain.open ? "Saved. Rosters are open." : site.captain.day ? "Saved. That date has passed, so rosters are locked." : "Saved. Rosters are closed."); captainsView(); }); });
+    if ($("#goRegs")) $("#goRegs").addEventListener("click", function () { document.querySelector('#adminTabs [data-tab="teamregs"]').click(); });
+    $("#capCsv").addEventListener("click", function () {
+      const cell = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+      const rows = [["Team", "Division", "Roster", "Number", "Player", "Position", "Captain"]];
+      list.forEach(function (t) { t.players.forEach(function (p) { rows.push([t.name, Core.DIV_LABEL[t.div], t.done && !t.draft ? "Submitted" : "Not submitted", p.number, p.name, p.position, p.captain ? "Yes" : ""]); }); });
+      download("PSL-rosters-" + today() + ".csv", "text/csv", "\ufeff" + rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n"));
+    });
+    const team = function (b) { return list.filter(function (t) { return t.code === b.closest("tr").dataset.code; })[0]; };
+    $$("[data-copy]").forEach(function (b) { b.addEventListener("click", function () {
+      const t = team(b); (t.key ? Promise.resolve(t.key) : api("POST", "api/captain-link", { code: t.code }).then(function (d) { took(d); return d.key; })).then(function (k) {
+        return copy(linkOf(k)).then(function () { say("Link for " + t.name + " copied."); }, function () { window.prompt("Copy this link for " + t.name + ":", linkOf(k)); });
+      }).then(captainsView).catch(function (e) { say(e.message); });
+    }); });
+    $$("[data-fresh]").forEach(function (b) { b.addEventListener("click", function () { const t = team(b); if (confirm("Make a new link for " + t.name + "? The old link will stop working.")) api("POST", "api/captain-link", { code: t.code, fresh: true }).then(function (d) { took(d); say("New link made. Press Copy private link."); captainsView(); }).catch(function (e) { say(e.message); }); }); });
+    $$("[data-accept]").forEach(function (b) { b.addEventListener("click", function () { const t = team(b); if (confirm("Publish " + t.name + "'s current list of " + t.count + " players as their roster?")) api("POST", "api/captain-accept", { code: t.code }).then(function (d) { took(d); say(t.name + "'s roster is published."); captainsView(); }).catch(function (e) { say(e.message); }); }); });
   }
 
   /* =====================================================
@@ -646,7 +695,7 @@
   /* =====================================================
      WEBSITE: tabs on and off, registration headline, backup
      ===================================================== */
-  const TABS = [["teams", "Teams"], ["schedule", "Schedule and playoffs"], ["standings", "Standings"], ["news", "News", "Appears after the first post"], ["rules", "Rules"], ["event", "Event info"], ["past", "Past events", "Appears after the first finished event"], ["programs", "Programs"], ["gallery", "Gallery"], ["about", "About"], ["contact", "Contact"], ["register", "Team registration", "Off also stops new team sign-ups"], ["freeagents", "Free agents", "Off also stops new free agent sign-ups"]];
+  const TABS = [["teams", "Teams"], ["schedule", "Schedule and playoffs"], ["standings", "Standings"], ["news", "News", "Appears after the first post"], ["rules", "Rules"], ["event", "Event info"], ["past", "Past events", "Appears after the first finished event"], ["programs", "Programs"], ["gallery", "Gallery"], ["about", "About"], ["contact", "Contact"], ["register", "Team registration", "Off also stops new team sign-ups"], ["captain", "Captain rosters", "Appears after you set a roster deadline"], ["freeagents", "Free agents", "Off also stops new free agent sign-ups"]];
   function websiteView() {
     const off = site.settings.off, r = site.settings.reg;
     view.innerHTML = '<div class="form-card admin-form"><h2>Tabs</h2><p class="form-intro">Turn a tab off to hide it from the menus. Nothing is deleted. Changes save right away.</p><div class="switches">' + TABS.map(function (t) {

@@ -62,6 +62,13 @@ function isAdmin(req) {
   return h.startsWith("Bearer ") && tokenOk(h.slice(7));
 }
 
+// ---------- private address of the admin page ----------
+// Set ADMIN_PATH on Render, e.g. ADMIN_PATH = courtside-7k2m9x  ->  yoursite/courtside-7k2m9x
+// Then /admin shows "not found". Without ADMIN_PATH the admin page stays at /admin.
+const ADMIN_PATH = (process.env.ADMIN_PATH || "").trim().replace(/^.*\//, "").toLowerCase();
+const ADMIN_HIDDEN = /^[a-z0-9-]{8,60}$/.test(ADMIN_PATH) && !fs.existsSync(path.join(ROOT, ADMIN_PATH + ".html"));
+if (process.env.ADMIN_PATH && !ADMIN_HIDDEN) console.log("ADMIN_PATH was ignored: use 8 to 60 letters, numbers or dashes. The admin page is still at /admin.");
+
 // ---------- login throttling (per IP) ----------
 const fails = new Map();
 const MAX_FAILS = 6, WINDOW_MS = 10 * 60 * 1000;
@@ -145,7 +152,7 @@ try {
 const TABS = {
   teams: ["teams", "team"], schedule: ["schedule", "day2"], standings: ["standings"], news: ["news"], rules: ["rules"],
   event: ["tournamentpage"], past: ["past-events"], programs: ["programs"], gallery: ["gallery"], about: ["about"],
-  contact: ["contact"], register: ["teamregistration"], freeagents: ["freeagents"]
+  contact: ["contact"], register: ["teamregistration"], freeagents: ["freeagents"], captain: ["captain"]
 };
 const isOff = key => state.settings.off.indexOf(key) !== -1;
 const newId = () => crypto.randomBytes(6).toString("hex");
@@ -155,7 +162,7 @@ const UPLOAD_URL = /^\/uploads\/[a-f0-9]{24}\.(jpg|png|webp)$/;
 const webLink = v => { v = text(v, 300); if (v && !/^https?:\/\//i.test(v)) v = "https://" + v; try { return v ? new URL(v).href : ""; } catch (e) { return ""; } };
 
 function snapshot() {
-  return { id: Core.eventOf(state).id, event: Object.assign({}, Core.eventOf(state)), results: state.results, names: state.names, rosters: state.rosters, archived: Date.now() };
+  return { id: Core.eventOf(state).id, event: Object.assign({}, Core.eventOf(state)), results: state.results, names: state.names, rosters: state.rosters, captain: state.captain, archived: Date.now() };
 }
 function isBlank() { return !Core.isBuiltin(state) && !state.event.games.length && !Object.keys(state.results).length; }
 function backup() { // keeps the last 10 copies made before big changes
@@ -230,7 +237,7 @@ function siteInfo() {
   return {
     event: { id: e.id, builtin: Core.isBuiltin(state), name: e.name, short: e.short, type: e.type, start: e.start, end: e.end, location: e.location, description: e.description,
       playoffs: Core.isBuiltin(state) || e.games.some(g => g.stage !== "REG") },
-    off: state.settings.off, reg: state.settings.reg, news: publicNews().length, past: state.past.length,
+    off: state.settings.off, captain: !!state.captain.day, reg: state.settings.reg, news: publicNews().length, past: state.past.length,
     partners: state.partners.map(p => ({ name: p.name, url: p.url, logo: p.logo }))
   };
 }
@@ -249,7 +256,8 @@ function storageOk() {
 function adminSite() {
   return { event: Core.eventOf(state), blank: isBlank(), settings: state.settings, news: state.news.map(newsOut), photos: state.photos, partners: state.partners,
     past: state.past.map(pastSummary), storageOk: storageOk(),
-    regTeams: state.teamregs.filter(t => t.status !== "Withdrawn").map(t => ({ name: t.team, div: /^W/.test(t.division) ? "W" : "M" })) };
+    captain: captainAdmin(),
+    regTeams: state.teamregs.filter(t => t.status !== "Withdrawn" && !codeOfReg(t.id)).map(t => ({ reg: t.id, name: t.team.slice(0, 40), div: /^W/.test(t.division) ? "W" : "M" })) };
 }
 
 const FA_STATUSES = ["Available", "Placed", "Hidden"];
@@ -289,6 +297,122 @@ function adminFreeAgents() {
     positions: f.positions, experience: f.experience, height: f.height, notes: f.notes,
     status: f.status, public: f.public ? "Yes" : "No"
   }));
+}
+
+// ---------- Captains finalize their own rosters ----------
+// state.captain = { day, time, min, max, note, teams: { code: { key, reg, draft, saved, done } } }   PRIVATE, never sent to the public site.
+//   key  = secret part of the team's private link      reg  = the team registration it belongs to
+//   draft = saved for later, not public yet            done = when the captain submitted the roster (then it is in state.rosters)
+function newCaptain(old) {
+  return { day: "", time: "23:59", min: old ? old.min : TR_MIN, max: old ? old.max : TR_MAX, note: "", teams: {} };
+}
+state.captain = newCaptain();
+try {
+  const c = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")).captain;
+  if (c && c.teams) state.captain = Object.assign(state.captain, c);
+} catch (e) { /* first run */ }
+const CAPTAIN_TZ = "America/Winnipeg";
+function captainCloses() { // the deadline as a real moment, in Winnipeg time
+  if (!state.captain.day) return 0;
+  const wall = Date.parse(state.captain.day + "T" + state.captain.time + ":00Z");
+  const offset = ms => {
+    const p = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: CAPTAIN_TZ, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(ms)).forEach(x => { p[x.type] = x.value; });
+    return Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - ms;
+  };
+  return wall - offset(wall - offset(wall)) + 59999; // to the end of that minute
+}
+const captainOpen = () => !isOff("captain") && Date.now() <= captainCloses();
+function captainTeam(code) {
+  const t = state.captain.teams[code] || (state.captain.teams[code] = {});
+  if (!t.key) t.key = crypto.randomBytes(16).toString("hex");
+  return t;
+}
+const codeOfReg = id => Object.keys(state.captain.teams).find(c => state.captain.teams[c].reg === id) || "";
+const regOf = code => { const t = state.captain.teams[code]; return (t && t.reg && state.teamregs.find(r => r.id === t.reg)) || null; };
+function linkCaptain(code, reg) {
+  if (!state.teamregs.some(r => r.id === reg)) return;
+  const old = codeOfReg(reg);
+  if (old && old !== code) return;
+  const t = captainTeam(code);
+  if (t.reg !== reg) { t.reg = reg; t.key = crypto.randomBytes(16).toString("hex"); delete t.draft; }
+}
+// The list a captain starts from: saved for later, else the public roster, else the registration
+function workingRoster(code) {
+  const t = state.captain.teams[code] || {}, reg = regOf(code);
+  if (t.draft) return t.draft;
+  if (state.rosters[code]) return state.rosters[code].map(p => {
+    const cap = /^Captain\b,?\s*/i.test(p.role || "");
+    return { name: p.name, number: p.number || "", position: (p.role || "").replace(/^Captain\b,?\s*/i, ""), captain: cap };
+  });
+  return reg ? reg.players.map((p, i) => ({ name: p.first + " " + p.last, number: "", position: p.position, captain: i === 0 })) : [];
+}
+function readPlayers(list, final) {
+  if (!Array.isArray(list) || list.length > 60) throw new Error("Players missing.");
+  const out = [], names = {}, nums = {};
+  let captains = 0;
+  list.forEach(p => {
+    p = p || {};
+    const name = text(p.name, 50), number = text(p.number, 3), position = TR_POSITIONS.indexOf(p.position) !== -1 ? p.position : "";
+    if (!name && !number && !position) return; // skip empty rows
+    if (!name) throw new Error("One player has no name. Add a name or remove the row.");
+    if (number && !/^\d{1,3}$/.test(number)) throw new Error(name + ": the jersey number must be 0 to 999.");
+    if (final) {
+      if (!position) throw new Error(name + ": please choose a position.");
+      if (names[name.toLowerCase()]) throw new Error(name + " is on the list twice.");
+      if (number && nums[Number(number)]) throw new Error(name + " and " + nums[Number(number)] + " both have number " + number + ".");
+      names[name.toLowerCase()] = true;
+      if (number) nums[Number(number)] = name;
+    }
+    if (p.captain === true) captains++;
+    out.push({ name: name, number: number, position: position, captain: p.captain === true && captains === 1 });
+  });
+  if (out.length > state.captain.max) throw new Error("Rosters can have at most " + state.captain.max + " players.");
+  if (final && out.length < state.captain.min) throw new Error("Your roster needs at least " + state.captain.min + " players. You have " + out.length + ".");
+  if (final && !captains) throw new Error("Please choose the team captain.");
+  return out;
+}
+function publishRoster(code, players) {
+  const t = captainTeam(code);
+  state.rosters[code] = players.map(p => ({ name: p.name, number: p.number, role: (p.captain ? "Captain, " : "") + p.position }));
+  delete t.draft; t.saved = t.done = Date.now();
+}
+function captainView(code) {
+  const t = state.captain.teams[code], team = Core.teamsOf(state, Core.divOf(state, code)).find(x => x.code === code);
+  return {
+    team: state.names[code] || code, code: code, division: Core.DIV_LABEL[Core.divOf(state, code)], pool: team.pool || "", event: Core.eventOf(state).name,
+    open: captainOpen(), closes: captainCloses(), min: state.captain.min, max: state.captain.max, note: state.captain.note, positions: TR_POSITIONS,
+    players: workingRoster(code), draft: !!t.draft, saved: t.saved || 0, done: t.done || 0
+  };
+}
+function captainAdmin() {
+  const c = state.captain, list = [];
+  ["M", "W"].forEach(d => Core.teamsOf(state, d).forEach(x => {
+    const t = c.teams[x.code] || {}, r = regOf(x.code);
+    list.push({ code: x.code, div: d, name: state.names[x.code] || x.code, key: t.key || "", done: t.done || 0, saved: t.saved || 0, draft: !!t.draft, count: workingRoster(x.code).length, players: workingRoster(x.code),
+      reg: r ? { ref: r.ref, status: r.status, captain: r.captain.first + " " + r.captain.last, email: r.captain.email, phone: r.captain.phone } : null });
+  }));
+  return { day: c.day, time: c.time, min: c.min, max: c.max, note: c.note, open: captainOpen(), closes: captainCloses(), teams: list };
+}
+const teamRegs = () => state.teamregs.map(t => Object.assign({ inEvent: !!codeOfReg(t.id) }, t));
+// wrong sign-ins, counted per device and per email address
+const captainFails = new Map();
+function captainBlocked(keys, fail) {
+  return keys.map(k => {
+    let f = captainFails.get(k);
+    if (!f || Date.now() - f.first > 30 * 60 * 1000) { f = { first: Date.now(), count: 0 }; if (fail) captainFails.set(k, f); }
+    if (fail) f.count++;
+    return f.count >= 10;
+  }).some(Boolean);
+}
+function captainCode(req) { // which team the private key belongs to
+  const m = (req.headers.authorization || "").match(/^Captain ([a-f0-9]{32})$/);
+  if (!m) return "";
+  const given = Buffer.from(m[1]);
+  const code = Object.keys(state.captain.teams).find(c => { const k = Buffer.from(state.captain.teams[c].key || ""); return k.length === given.length && crypto.timingSafeEqual(k, given); });
+  const reg = code && regOf(code);
+  return code && Core.divOf(state, code) && !(reg && reg.status === "Withdrawn") ? code : "";
 }
 
 function save() {
@@ -531,6 +655,35 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true, ref: record.ref });
   }
 
+  // ---------- captains ----------
+  if (route === "POST /api/captain/login") {
+    if (isOff("captain")) return send(res, 403, { error: "Roster editing is not available right now." });
+    const body = await readJson(req);
+    const email = text(body.email, 100).toLowerCase(), ref = text(body.ref, 20).toUpperCase().replace(/\s/g, "");
+    const who = ["ip " + clientIp(req), "mail " + email];
+    if (captainBlocked(who)) return send(res, 429, { error: "Too many tries. Please wait 30 minutes, or use the private link from PSL." });
+    const r = state.teamregs.find(x => x.ref === ref && x.captain.email === email && x.status !== "Withdrawn");
+    if (!r) { captainBlocked(who, true); return send(res, 401, { error: "That email and registration number do not match a team. Check both and try again." }); }
+    const code = codeOfReg(r.id);
+    if (!code || !Core.divOf(state, code)) return send(res, 409, { error: r.team + " is registered but has not been added to " + Core.eventOf(state).name + " yet. PSL will let you know when rosters open." });
+    return send(res, 200, { key: captainTeam(code).key });
+  }
+  if (route === "GET /api/captain" || route === "PUT /api/captain") {
+    const code = isOff("captain") ? "" : captainCode(req);
+    if (!code) return send(res, 401, { error: "This link no longer works. Sign in below, or ask PSL for a new link." });
+    if (req.method === "PUT") {
+      const body = await readJson(req);
+      if (!captainOpen()) return send(res, 403, { error: state.captain.day ? "Rosters are locked. The deadline has passed. Contact PSL if you need a change." : "Rosters are not open for changes yet.", locked: true });
+      let players;
+      try { players = readPlayers(body.players, body.submit === true); } catch (e) { return send(res, 400, { error: e.message }); }
+      const t = captainTeam(code);
+      if (body.submit === true) publishRoster(code, players);
+      else { t.draft = players; t.saved = Date.now(); }
+      save();
+    }
+    return send(res, 200, captainView(code));
+  }
+
   // everything below needs the admin token
   if (!isAdmin(req)) return send(res, 401, { error: "Please log in again." });
 
@@ -596,7 +749,7 @@ async function api(req, res, url) {
     }
     backup();
     if (!isBlank()) state.past.unshift(snapshot());
-    state.event = next; state.results = {}; state.names = names; state.rosters = rosters;
+    state.event = next; state.results = {}; state.names = names; state.rosters = rosters; state.captain = newCaptain(state.captain);
     save();
     return send(res, 200, { site: adminSite(), state: publicState() });
   }
@@ -607,12 +760,16 @@ async function api(req, res, url) {
   }
   if (route === "PUT /api/schedule") {
     if (Core.isBuiltin(state)) return send(res, 400, { error: "This tournament's schedule is built in. Start a new season or tournament first." });
-    const s = readSchedule(await readJson(req, 1000000));
+    const sent = await readJson(req, 1000000);
+    const s = readSchedule(sent);
     state.event = Object.assign({}, state.event, { teams: s.teams, games: s.games });
     state.names = s.names;
     const ids = {}; s.games.forEach(g => { ids[g.id] = true; });
     Object.keys(state.results).forEach(id => { if (!ids[id]) delete state.results[id]; });
     Object.keys(state.rosters).forEach(c => { if (!s.names[c]) delete state.rosters[c]; });
+    Object.keys(state.captain.teams).forEach(c => { if (!s.names[c]) delete state.captain.teams[c]; });
+    // teams added from Team registrations keep the link to their captain
+    sent.teams.forEach(t => { if (t.reg && s.names[t.code]) linkCaptain(t.code, String(t.reg)); });
     save();
     return send(res, 200, { site: adminSite(), state: publicState() });
   }
@@ -624,7 +781,7 @@ async function api(req, res, url) {
     backup();
     state.past = state.past.filter(x => x !== p);
     if (!isBlank()) state.past.unshift(snapshot());
-    state.event = p.event; state.results = p.results; state.names = p.names; state.rosters = p.rosters;
+    state.event = p.event; state.results = p.results; state.names = p.names; state.rosters = p.rosters; state.captain = p.captain || newCaptain();
     save();
     return send(res, 200, { site: adminSite(), state: publicState() });
   }
@@ -635,6 +792,58 @@ async function api(req, res, url) {
     state.past = state.past.filter(x => x.id !== id);
     save();
     return send(res, 200, { site: adminSite() });
+  }
+
+  // Move registered teams into the current event
+  if (route === "POST /api/event/add-teams") {
+    const ids = (await readJson(req)).ids;
+    if (Core.isBuiltin(state)) return send(res, 400, { error: "This tournament's teams are built in. Start a new season or tournament in the Event tab first." });
+    const added = [];
+    (Array.isArray(ids) ? ids : []).forEach(id => {
+      const r = state.teamregs.find(x => x.id === id);
+      if (!r || r.status === "Withdrawn" || codeOfReg(id) || state.event.teams.length >= 120) return;
+      const div = /^W/.test(r.division) ? "W" : "M", name = r.team.slice(0, 40);
+      // a team typed in earlier with the same name is linked instead of added twice
+      let t = state.event.teams.find(x => x.div === div && (state.names[x.code] || "").toLowerCase() === name.toLowerCase());
+      if (t && regOf(t.code)) return;
+      if (!t) {
+        let n = 1; while (Core.divOf(state, div + n)) n++;
+        t = { code: div + n, div: div, pool: "" };
+        state.event.teams.push(t); state.names[t.code] = name;
+      }
+      linkCaptain(t.code, id); added.push(name);
+    });
+    if (!added.length) return send(res, 400, { error: "No team was added. It may already be in the event." });
+    save();
+    return send(res, 200, { added: added, registrations: teamRegs(), site: adminSite(), state: publicState() });
+  }
+  if (route === "PUT /api/captain-settings") {
+    const b = await readJson(req), min = Number(b.min), max = Number(b.max);
+    if (b.day && !isDate(b.day)) return send(res, 400, { error: "Please choose a valid date." });
+    if (Core.minutesOf(b.time) === null || Core.minutesOf(b.time) > 1439 || !/^\d\d:/.test(b.time)) return send(res, 400, { error: "Please choose a valid time." });
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max > 40 || min > max) return send(res, 400, { error: "Check the player limits. The minimum cannot be more than the maximum, and 40 is the most." });
+    Object.assign(state.captain, { day: b.day || "", time: b.time, min: min, max: max, note: String(b.note || "").trim().slice(0, 600) });
+    save();
+    return send(res, 200, { site: adminSite() });
+  }
+  // The team's private link. fresh: true makes a new one and stops the old one.
+  if (route === "POST /api/captain-link") {
+    const b = await readJson(req);
+    if (!Core.divOf(state, b.code)) return send(res, 400, { error: "Unknown team." });
+    const t = captainTeam(b.code);
+    if (b.fresh === true) t.key = crypto.randomBytes(16).toString("hex");
+    save();
+    return send(res, 200, { key: t.key, site: adminSite() });
+  }
+  // Accept the list a team has now, for a captain who did not submit
+  if (route === "POST /api/captain-accept") {
+    const b = await readJson(req);
+    if (!Core.divOf(state, b.code)) return send(res, 400, { error: "Unknown team." });
+    const list = workingRoster(b.code).filter(p => p.name);
+    if (!list.length) return send(res, 400, { error: "This team has no players yet." });
+    publishRoster(b.code, list);
+    save();
+    return send(res, 200, { site: adminSite(), state: publicState() });
   }
 
   // ---------- website: tabs, news, photos, partners ----------
@@ -727,9 +936,10 @@ async function api(req, res, url) {
       if (!name) continue; // skip empty rows
       const number = clean(p.number, 3);
       if (number && !/^\d{1,3}$/.test(number)) return send(res, 400, { error: name + ": jersey number must be 0-999." });
-      players.push({ name: name, number: number, role: clean(p.role, 24) });
+      players.push({ name: name, number: number, role: clean(p.role, 40) });
     }
     if (players.length) state.rosters[body.code] = players; else delete state.rosters[body.code];
+    if (state.captain.teams[body.code]) delete state.captain.teams[body.code].draft; // the admin's version is now the current one
     save();
     return send(res, 200, publicState());
   }
@@ -759,7 +969,7 @@ async function api(req, res, url) {
   }
 
   // ---------- Hilaga Series team registrations (added): admin only ----------
-  if (route === "GET /api/team-registrations") return send(res, 200, { registrations: state.teamregs });
+  if (route === "GET /api/team-registrations") return send(res, 200, { registrations: teamRegs(), event: Core.eventOf(state).name, builtin: Core.isBuiltin(state) });
 
   if (route === "PUT /api/team-registration-status") {
     const body = await readJson(req);
@@ -777,7 +987,7 @@ async function api(req, res, url) {
     state.teamregs = state.teamregs.filter(x => x.id !== id);
     if (state.teamregs.length === before) return send(res, 404, { error: "Team not found. Press Refresh." });
     save();
-    return send(res, 200, { registrations: state.teamregs });
+    return send(res, 200, { registrations: teamRegs(), event: Core.eventOf(state).name, builtin: Core.isBuiltin(state) });
   }
 
   return send(res, 404, { error: "Not found." });
@@ -814,9 +1024,13 @@ function serveStatic(req, res, url) {
   // A page the admin switched off goes back to the home page
   const offPage = rel.replace(/^\/|\/$/g, "").toLowerCase();
   if (Object.keys(TABS).some(k => isOff(k) && TABS[k].indexOf(offPage) !== -1)) { res.writeHead(302, { Location: "/", "Cache-Control": "no-store" }); return res.end(); }
+  const secret = ADMIN_HIDDEN && rel.replace(/^\/|\/$/g, "").toLowerCase() === ADMIN_PATH;
+  if (secret) rel = "/admin";
   if (rel === "/") rel = "/index.html";
   else if (!path.extname(rel)) rel = rel.replace(/\/$/, "") + ".html";
-  const file = path.normalize(path.join(ROOT, rel));
+  let file = path.normalize(path.join(ROOT, rel));
+  const isAdminPage = file.toLowerCase() === path.join(ROOT, "admin.html").toLowerCase();
+  if (isAdminPage && ADMIN_HIDDEN && !secret) file = path.join(ROOT, "no-such-page.html"); // answers like any other missing page
   const inside = path.relative(ROOT, file);
   const first = inside.split(path.sep)[0];
   if (file === DATA_DIR || file.startsWith(DATA_DIR + path.sep)) { res.writeHead(404); return res.end("Not found"); } // saved data is never public
@@ -833,7 +1047,8 @@ function serveStatic(req, res, url) {
       const page = Buffer.from(fs.readFileSync(file, "utf8")
         .replace('<script src="theme.js"></script>', () => "<script>window.PSL_SITE=" + info + '</script><script src="theme.js"></script>')
         .replace(/<a class="lockup"[\s\S]*?<\/a>/, () => lockupHtml()));
-      res.writeHead(200, { "Content-Type": type, "Content-Length": page.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff" });
+      res.writeHead(200, { "Content-Type": type, "Content-Length": page.length, "Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff",
+        ...(isAdminPage ? { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" } : {}) });
       return res.end(req.method === "HEAD" ? undefined : page);
     }
     res.writeHead(200, {

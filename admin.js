@@ -145,6 +145,26 @@
   }
 
   // ---------- tabs ----------
+  // Both divisions, one row per game. The first columns match Schedule > Import a file.
+  function downloadScores() {
+    const cell = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const side = function (x) { return x.code ? Live.nameOf(x.code) : x.label || "To be decided"; };
+    const head = ["Date", "Time", "Location", "Court", "Division", "Type", "Pool", "Home", "Away", "Officials", "Game number", "Home sets", "Away sets", "Winner"];
+    for (let i = 1; i <= Core.MAX_SETS; i++) head.push("Set " + i + " home", "Set " + i + " away");
+    const rows = Core.games(Live.state).map(function (g) {
+      const o = !g.stale && g.outcome && g.outcome.played ? g.outcome : null;
+      const row = [g.date, g.min === null ? "" : Core.clock(g.min), g.location, g.court.replace(/^Court /, ""), Core.DIV_LABEL[g.div], g.stage === "REG" ? "Regular" : g.stage === "FINAL" ? "Final" : "Playoffs", g.group,
+        side(g.home), side(g.away), g.official ? Live.nameOf(g.official) : "", g.num || "", o ? o.hs : "", o ? o.as : "", o && o.winner ? side(o.winner === "H" ? g.home : g.away) : ""];
+      for (let i = 0; i < Core.MAX_SETS; i++) row.push(o && o.sets[i] ? o.sets[i].h : "", o && o.sets[i] ? o.sets[i].a : "");
+      return row;
+    });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + [head].concat(rows).map(function (r) { return r.map(cell).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    a.download = "PSL-schedule-scores-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
   function scoresView() {
     const all = Core.games(Live.state, scoreDiv), builtin = Core.isBuiltin(Live.state);
     const need = all.filter(function (g) { return !(g.outcome && g.outcome.played); });
@@ -157,7 +177,7 @@
     if (builtin) groups.sort(function (a, b) { return a.key.localeCompare(b.key); });
     return '<div class="score-bar"><div class="division-switch" role="group" aria-label="Division">' + ["M", "W"].map(function (d) { return '<button type="button" data-score-div="' + d + '" aria-checked="' + (d === scoreDiv) + '" aria-pressed="' + (d === scoreDiv) + '">' + (d === "M" ? "Men" : "Women") + "</button>"; }).join("") + "</div>" +
       '<select id="scoreShow" class="search-select" aria-label="Games to show"><option value="all">All games</option><option value="need"' + (scoreShow === "need" ? " selected" : "") + ">Games without a score</option></select>" +
-      '<p class="progress">' + (all.length - need.length) + " of " + all.length + " games scored</p></div>" +
+      '<p class="progress">' + (all.length - need.length) + " of " + all.length + " games scored</p>" + '<button class="btn btn-outline small" id="scoreCsv" type="button"' + (Core.games(Live.state).length ? "" : " disabled") + ">Download schedule and scores (CSV)</button></div>" +
       (groups.length ? groups.map(function (x) {
         return '<article class="standings-block"><div class="table-heading"><h3>' + esc(x.key) + '</h3><p>Points for each set, home : away</p></div><div class="table-scroll"><table><thead><tr><th>Time</th><th>Court</th><th>Home</th><th>Away</th><th>Set scores</th><th>Sets</th><th></th></tr></thead><tbody>' + x.list.map(entryRow).join("") + "</tbody></table></div></article>";
       }).join("") : '<div class="empty">' + (all.length ? "Every game has a score." : "No games in this division yet. Add them in the Schedule tab.") + "</div>") +
@@ -198,7 +218,7 @@
     const rows = rosterRows.map(function (p, i) {
       return '<tr data-i="' + i + '"><td><input class="num" data-f="number" inputmode="numeric" maxlength="3" placeholder="#" value="' + esc(p.number) + '"></td>' +
         '<td><input data-f="name" maxlength="50" placeholder="Player name" value="' + esc(p.name) + '"></td>' +
-        '<td><input data-f="role" maxlength="24" placeholder="Role (Captain, Setter...)" value="' + esc(p.role) + '"></td>' +
+        '<td><input data-f="role" maxlength="40" placeholder="Role (Captain, Setter...)" value="' + esc(p.role) + '"></td>' +
         '<td><button class="btn btn-outline small" type="button" data-remove="' + i + '">Remove</button></td></tr>';
     }).join("");
     return '<div class="roster-pick"><div><label class="sub-heading" for="rosterTeam" style="display:block;margin-bottom:6px">Team</label><select id="rosterTeam">' + opts + "</select></div></div>" +
@@ -338,6 +358,7 @@
     } else {
       wireRows(view);
       view.querySelectorAll("[data-score-div]").forEach(function (b) { b.addEventListener("click", function () { scoreDiv = b.dataset.scoreDiv; draw(); }); });
+      document.getElementById("scoreCsv").addEventListener("click", downloadScores);
       document.getElementById("scoreShow").addEventListener("change", function (e) { scoreShow = e.target.value; draw(); });
       if (keepId) { const tr = view.querySelector('tr[data-id="' + keepId + '"]'); if (tr) tr.classList.add("saved"); }
     }
@@ -576,7 +597,7 @@
   if (!tabBtn || !view) return;
 
   const STATUSES = ["New", "Deposit paid", "Paid in full", "Withdrawn"];
-  let teams = null, loading = false, loadError = "";
+  let teams = null, loading = false, loadError = "", eventName = "", builtin = false;
   let q = "", fStatus = "", fDiv = "";
 
   function adminToken() {
@@ -614,7 +635,7 @@
     if (loading) return;
     loading = true; loadError = "";
     call("GET", "api/team-registrations").then(function (out) {
-      teams = out.registrations || [];
+      teams = out.registrations || []; eventName = out.event || ""; builtin = !!out.builtin;
     }).catch(function (err) {
       loadError = err.message;
     }).then(function () {
@@ -637,6 +658,13 @@
     });
   }
 
+  // teams in the current filter that can still be moved into the event
+  function addable() { return builtin ? [] : shown().filter(function (t) { return !t.inEvent && t.status !== "Withdrawn"; }); }
+  function addTeams(ids) {
+    call("POST", "api/event/add-teams", { ids: ids }).then(function (d) {
+      teams = d.registrations; say(d.added.length === 1 ? d.added[0] + " is in " + eventName + "." : d.added.length + " teams added to " + eventName + "."); render();
+    }).catch(function (err) { say(err.message); });
+  }
   function listView() {
     const all = teams || [];
     const list = shown();
@@ -657,7 +685,8 @@
         '<td><select class="search-select" data-tr-status aria-label="Payment status for ' + esc(t.team) + '">' +
           STATUSES.map(function (s) { return "<option" + (s === st ? " selected" : "") + ">" + s + "</option>"; }).join("") + "</select>" +
           '<span class="row-msg" data-tr-msg></span></td>' +
-        '<td><button class="btn btn-outline small" type="button" data-tr-del>Delete</button></td></tr>';
+        '<td><div class="row-actions">' + (t.inEvent ? '<span class="badge done">In the event</span>' : st === "Withdrawn" || builtin ? "" : '<button class="btn small" type="button" data-tr-add>Add to event</button>') +
+          '<button class="btn btn-outline small" type="button" data-tr-del>Delete</button></div></td></tr>';
     }).join("");
 
     return '<div class="fa-filters fa-admin-filters">' +
@@ -668,9 +697,11 @@
           ["Men's Open", "Women's Open"].map(function (d) { return "<option" + (d === fDiv ? " selected" : "") + ">" + esc(d) + "</option>"; }).join("") + "</select></div>" +
       "</div>" +
       '<div class="button-row" style="margin-bottom:16px">' +
-        '<button class="btn small" id="trCsv" type="button">Download spreadsheet (CSV)</button>' +
+        (addable().length ? '<button class="btn small" id="trAddAll" type="button">Add ' + addable().length + (addable().length === 1 ? " team" : " teams") + " to " + esc(eventName) + "</button>" : "") +
+        '<button class="btn btn-outline small" id="trCsv" type="button">Download spreadsheet (CSV)</button>' +
         '<button class="btn btn-outline small" id="trReload" type="button">Refresh</button>' +
       "</div>" +
+      (builtin && all.length ? '<div class="notice">To move these teams into a league or tournament, first start it in the Event tab.</div>' : "") +
       '<p class="progress"><strong>' + all.length + "</strong> teams registered &middot; <strong>" + count("New") + "</strong> waiting on deposit &middot; <strong>" +
         count("Deposit paid") + "</strong> deposit paid &middot; <strong>" + count("Paid in full") + "</strong> paid in full &middot; <strong>" +
         count("Withdrawn") + "</strong> withdrawn. Showing " + list.length + ", newest first.</p>" +
@@ -742,6 +773,12 @@
         });
       });
     });
+    view.querySelectorAll("[data-tr-add]").forEach(function (b) { b.addEventListener("click", function () { b.disabled = true; addTeams([b.closest("tr").dataset.trId]); }); });
+    const addAll = document.getElementById("trAddAll");
+    if (addAll) addAll.addEventListener("click", function () {
+      const list = addable(), unpaid = list.filter(function (t) { return (t.status || "New") === "New"; }).length;
+      if (confirm("Add " + list.length + " teams to " + eventName + "?" + (unpaid ? "\n\n" + unpaid + " of them have no deposit marked yet." : ""))) addTeams(list.map(function (t) { return t.id; }));
+    });
     view.querySelectorAll("[data-tr-del]").forEach(function (b) {
       b.addEventListener("click", function () {
         const tr = b.closest("tr");
@@ -761,6 +798,7 @@
     e.stopImmediatePropagation();
     e.preventDefault();
     document.querySelectorAll("#adminTabs .tab").forEach(function (x) { x.classList.toggle("active", x === b); });
+    teams = null;
     render();
   }, true);
 })();

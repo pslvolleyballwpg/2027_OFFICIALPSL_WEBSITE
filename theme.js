@@ -9,10 +9,11 @@
   // Written into each page by server.js: current event, tabs that are off, partners
   var SITE = window.PSL_SITE || { off: [], partners: [], news: 0, past: 0 };
   var PATHS = { teams: ["/teams"], schedule: ["/schedule", "/day2"], standings: ["/standings"], news: ["/news"], rules: ["/rules"], event: ["/tournamentpage"],
-    past: ["/past-events"], programs: ["/programs"], gallery: ["/gallery"], about: ["/about"], contact: ["/contact"], register: ["/teamregistration"], freeagents: ["/freeagents"] };
+    past: ["/past-events"], programs: ["/programs"], gallery: ["/gallery"], about: ["/about"], contact: ["/contact"], register: ["/teamregistration"], freeagents: ["/freeagents"], captain: ["/captain"] };
   var off = SITE.off.slice();
   if (!SITE.news) off.push("news");   // nothing to show yet
   if (!SITE.past) off.push("past");
+  if (!SITE.captain) off.push("captain"); // no roster deadline set
   var hide = [];
   off.forEach(function (k) {
     (PATHS[k] || []).forEach(function (p) {
@@ -23,7 +24,7 @@
       });
     });
   });
-  if (off.indexOf("register") > -1 && off.indexOf("freeagents") > -1) hide.push(".reg-drop");
+  if (off.indexOf("register") > -1 && off.indexOf("freeagents") > -1 && off.indexOf("captain") > -1) hide.push(".reg-drop");
   if (SITE.event && !SITE.event.playoffs) hide.push('.phase-tabs a[href="/day2"]');
   if (hide.length) { var st = document.createElement("style"); st.textContent = hide.map(function (h) { return h + "{display:none!important}"; }).join(""); document.head.appendChild(st); }
   var KEY = "pslDivision", listeners = [];
@@ -90,7 +91,7 @@
 
     // active links
     var page = pageName(location.pathname);
-    if (page === "admin") document.body.classList.add("admin-page");
+    if (document.getElementById("adminTabs")) document.body.classList.add("admin-page");
     document.querySelectorAll(".comp-links a, .site-nav a, .site-panel a").forEach(function (a) {
       if (pageName(a.getAttribute("href")) === page) {
         a.classList.add("active");

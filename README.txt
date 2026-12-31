@@ -57,12 +57,18 @@ IMPORTANT: scores are saved in data/scores.json, so the host needs a persistent 
 (set DATA_DIR to its path). Plain static hosting (GitHub Pages, etc.) shows the site and schedule
 but cannot save or share scores. Use HTTPS so the password is encrypted in transit.
 
-ADMIN PAGE (yoursite/admin)
+ADMIN PAGE
+There is no public link to it. On Render, add the environment variable ADMIN_PATH (8 to 60 letters, numbers or
+dashes, e.g. courtside-7k2m9x). The admin page is then only at yoursite/courtside-7k2m9x and /admin shows
+"not found". Without ADMIN_PATH it stays at yoursite/admin. The password is needed either way.
 - Scores: enter set scores for the current event.
 - Event: change the event's details, start a new season or tournament (the current one moves to Past events),
   or bring a past event back.
 - Schedule: add teams, then add games one at a time, import a spreadsheet (.xlsx or CSV), or make a round robin
   automatically. Every game has a date, time, location and court. Nothing is public until you press Save schedule.
+- Team registrations: "Add to event" moves a registered team into the current season or tournament.
+- Captains: set the last day captains can edit their rosters, see who has submitted, copy private links.
+  Captains use yoursite/captain with their email and registration number (captain.html, captain.js).
 - News, Gallery, Partners: add posts, photos and logos. Logos are turned black in the browser before upload.
 - Website: switch tabs on or off, set the registration headline and closing date, download a backup.
 The PSL 2nd Open Tournament stays written in psl-core.js; every later event is saved in data/scores.json.

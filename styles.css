@@ -1120,7 +1120,7 @@ td.time, td.court, td.bracket { color: var(--white); font-weight: 500; }
 .partners li, .partners li a { display: flex; padding: 0; }
 .partners img { height: 44px; width: auto; max-width: 210px; object-fit: contain; margin: 0; }
 .comp-links { gap: 28px; }
-.lockup strong { width: min-content; }
+.lockup strong { width: max-content; max-width: 9em; text-wrap: balance; }
 .story time, .post time { display: block; margin-top: 6px; color: var(--muted); font-size: 14px; }
 .story.no-image { grid-template-columns: 1fr; padding: 18px 20px; background: #fff; border-radius: 10px; }
 .news-page h1 { font-size: clamp(28px, 4vw, 38px); margin-bottom: 24px; }
@@ -1184,6 +1184,28 @@ td.time, td.court, td.bracket { color: var(--white); font-weight: 500; }
 .score-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; } .score-bar .progress { margin: 0; } .score-bar .search-select { width: auto; min-height: 48px; }
 .notice.storage { margin: 0 0 20px; background: #fbe4e4; color: #7a0c12; } .notice.storage strong { display: block; }
 @media (max-width: 800px) { .team-cols { grid-template-columns: 1fr; } .admin-form { padding: 18px 16px; } }
+
+/* ---------- CAPTAIN ROSTER PAGE ---------- */
+.cap-wrap > * { max-width: 860px; }
+.cap-wrap > .cap-login { max-width: 480px; } .cap-login h2 { margin-bottom: 18px; } .cap-login .form-note { margin-top: 14px; }
+.cap-status { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; padding: 18px 22px; border-radius: 12px; background: #131316; color: #fff; margin-bottom: 14px; }
+.cap-status strong { display: block; font-size: 18px; } .cap-status span { color: #d3d4da; font-size: 15px; } .cap-status b { padding: 6px 14px; border-radius: 99px; background: var(--yellow); color: #131316; font-size: 14px; white-space: nowrap; }
+.cap-status.locked { background: #ebebee; color: #131316; } .cap-status.locked span { color: var(--muted); }
+.cap-note { margin: 0 0 14px; }
+.cap-form { padding: 24px; } .cap-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; } .cap-head h2 { font-size: 21px; margin: 0; } .cap-head span { color: var(--muted); font-size: 15px; }
+.cap-row { display: grid; grid-template-columns: 68px 1fr 210px auto 40px; gap: 10px; align-items: end; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.cap-row label { font-size: 13px; color: var(--muted); } .cap-row input[type=text], .cap-row select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; font: inherit; font-size: 16px; color: var(--white); background: #fff; border: 1px solid var(--field-border); border-radius: 8px; }
+.cap-row .cap-c { display: flex; align-items: center; gap: 7px; min-height: 46px; color: var(--white); font-size: 15px; cursor: pointer; } .cap-c input { width: 20px; height: 20px; accent-color: #131316; } .cap-row .x-btn { min-height: 46px; }
+#capAdd { margin-top: 14px; } .cap-msg { min-height: 22px; margin: 14px 0 8px; font-weight: 600; font-size: 15px; } .cap-msg.err, .cap-head .err { color: var(--red); } .cap-msg.ok { color: #137a3f; } .cap-login .cap-msg { margin: 0 0 10px; }
+.cap-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.cap-final th, .cap-final td { text-align: left; } .cap-final th:first-child, .cap-final td:first-child { width: 70px; }
+.text-btn { border: 0; background: none; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; padding: 6px 0; }
+.cap-table td { vertical-align: top; } .cap-table td small { display: block; color: var(--muted); font-size: 13px; margin-top: 3px; } .cap-table td small.warn { color: var(--red); } .cap-table .row-actions { flex-wrap: wrap; justify-content: flex-start; }
+@media (max-width: 700px) {
+  .cap-form { padding: 18px 16px; }
+  .cap-row { grid-template-columns: 68px 1fr 40px; } .cap-name { grid-column: 2 / 4; } .cap-pos { grid-column: 1 / 3; grid-row: 2; } .cap-row .x-btn { grid-column: 3; grid-row: 2; } .cap-row .cap-c { grid-column: 1 / 4; min-height: 36px; }
+  .cap-actions .btn { width: 100%; }
+}
 
 /* ---------- NAME IN THE LOGO AREA ---------- */
 .intro-name { color: #fff; font-size: clamp(20px, 5vw, 30px); font-weight: 700; font-stretch: 125%; text-align: center; animation: nameIn .8s .9s ease both; }
