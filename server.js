@@ -152,7 +152,7 @@ try {
 const TABS = {
   teams: ["teams", "team"], schedule: ["schedule", "day2"], standings: ["standings"], news: ["news"], rules: ["rules"],
   event: ["tournamentpage"], past: ["past-events"], programs: ["programs"], gallery: ["gallery"], about: ["about"],
-  contact: ["contact"], register: ["teamregistration"], freeagents: ["freeagents"], captain: ["captain"]
+  contact: ["contact"], register: ["teamregistration"], freeagents: ["freeagents"], captain: ["captain"], waiver: ["waiver"]
 };
 // Team logos: { team code: "/uploads/..." }, added by captains or the admin
 state.logos = {};
@@ -171,7 +171,7 @@ const UPLOAD_URL = /^\/uploads\/[a-f0-9]{24}\.(jpg|png|webp)$/;
 const webLink = v => { v = text(v, 300); if (v && !/^https?:\/\//i.test(v)) v = "https://" + v; try { return v ? new URL(v).href : ""; } catch (e) { return ""; } };
 
 function snapshot() {
-  return { id: Core.eventOf(state).id, event: Object.assign({}, Core.eventOf(state)), results: state.results, names: state.names, rosters: state.rosters, logos: state.logos, captain: state.captain, archived: Date.now() };
+  return { id: Core.eventOf(state).id, event: Object.assign({}, Core.eventOf(state)), results: state.results, names: state.names, rosters: state.rosters, logos: state.logos, waivers: state.waivers, captain: state.captain, archived: Date.now() };
 }
 function isBlank() { return !Core.isBuiltin(state) && !state.event.games.length && !Object.keys(state.results).length; }
 function backup() { // keeps the last 10 copies made before big changes
@@ -320,7 +320,9 @@ try {
   const c = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")).captain;
   if (c && c.teams) state.captain = Object.assign(state.captain, c);
 } catch (e) { /* first run */ }
-const CAPTAIN_TZ = "America/Winnipeg";
+// Winnipeg time. Manitoba stays on UTC-5 all year since Nov 1, 2026. "Etc/GMT+5" means UTC-5 and works even on
+// servers and phones that have not been updated for that change. The other files use the same zone.
+const CAPTAIN_TZ = "Etc/GMT+5";
 function captainCloses() { // the deadline as a real moment, in Winnipeg time
   if (!state.captain.day) return 0;
   const wall = Date.parse(state.captain.day + "T" + state.captain.time + ":00Z");
@@ -336,6 +338,8 @@ const captainOpen = () => !isOff("captain") && Date.now() <= captainCloses();
 function captainTeam(code) {
   const t = state.captain.teams[code] || (state.captain.teams[code] = {});
   if (!t.key) t.key = crypto.randomBytes(16).toString("hex");
+  if (!t.tid) t.tid = newId();                                    // stays with this team, so signatures can never move to another one
+  if (!t.sign) t.sign = crypto.randomBytes(16).toString("hex");   // secret part of the players' waiver link (cannot edit the roster)
   return t;
 }
 const codeOfReg = id => Object.keys(state.captain.teams).find(c => state.captain.teams[c].reg === id) || "";
@@ -388,11 +392,13 @@ function publishRoster(code, players) {
   delete t.draft; t.saved = t.done = Date.now();
 }
 function captainView(code) {
+  if (!state.captain.teams[code].sign || !state.captain.teams[code].tid) { captainTeam(code); save(); }
   const t = state.captain.teams[code], team = Core.teamsOf(state, Core.divOf(state, code)).find(x => x.code === code);
   return {
     team: state.names[code] || code, code: code, division: Core.DIV_LABEL[Core.divOf(state, code)], pool: team.pool || "", event: Core.eventOf(state).name,
     open: captainOpen(), closes: captainCloses(), min: state.captain.min, max: state.captain.max, note: state.captain.note, positions: TR_POSITIONS,
-    players: workingRoster(code), logo: state.logos[code] || "", draft: !!t.draft, saved: t.saved || 0, done: t.done || 0
+    players: workingRoster(code), logo: state.logos[code] || "", draft: !!t.draft, saved: t.saved || 0, done: t.done || 0,
+    sign: isOff("waiver") ? "" : t.sign, signed: signedFor(code).map(w => w.name)
   };
 }
 function captainAdmin() {
@@ -422,6 +428,72 @@ function captainCode(req) { // which team the private key belongs to
   const code = Object.keys(state.captain.teams).find(c => { const k = Buffer.from(state.captain.teams[c].key || ""); return k.length === given.length && crypto.timingSafeEqual(k, given); });
   const reg = code && regOf(code);
   return code && Core.divOf(state, code) && !(reg && reg.status === "Withdrawn") ? code : "";
+}
+
+// ---------- Player waivers ----------
+// Every player signs for themselves at /waiver#<team's sign key>.   PRIVATE: only the admin sees the details.
+//   state.waivers    = signatures for the current event (past events keep their own)
+//   state.waiverText = the text in use; {event} and {dates} are filled in
+//   state.waiverDocs = { id: { waiver, terms } }, the exact words behind every signature, kept even if the text changes
+state.waivers = []; state.waiverDocs = {};
+state.waiverText = {
+  waiver: `I acknowledge and agree to the terms and conditions set forth in this waiver form and media permission document for my participation in {event} ({dates}).
+Acknowledgment of Risks: I understand that participation in volleyball involves certain inherent risks, including but not limited to physical injury, property damage, and other losses that may arise due to the nature of the sport.
+Assumption of Responsibility: I voluntarily assume all risks associated with my participation in {event}, and I agree to hold harmless the organizers, sponsors, and affiliates of {event} from any liability arising from my participation.
+Medical Attention: In the event of any injury or medical emergency during {event}, I authorize the officials to seek medical attention and treatment as deemed necessary.
+Media Release: I grant permission to the organizers of {event} and their affiliates to use my name, likeness, voice, and any photographs, videos, or other media recordings of me captured during the event for promotional and marketing purposes, without any compensation to me.
+Compliance with Rules: I agree to abide by all rules, regulations, and instructions provided by the league officials and organizers throughout the duration of the event.
+Participants under 18: The parent or legal guardian's signature confirms their acknowledgment and agreement to this waiver and the terms and conditions on behalf of the minor participant.`,
+  terms: `I agree to follow PSL rules, respect officials, opponents and venues, and accept the league's decisions on scheduling and conduct.
+A maximum of 2 non-Filipino players are allowed on the court and on the roster.
+My name, jersey number and position appear on my team's page on the PSL website.
+Participation is at my own risk. The details I submit are used only for PSL league communication and records.
+The information I provide is accurate.`
+};
+try {
+  const w = JSON.parse(fs.readFileSync(DATA_FILE, "utf8"));
+  if (Array.isArray(w.waivers)) state.waivers = w.waivers;
+  if (w.waiverDocs) state.waiverDocs = w.waiverDocs;
+  if (w.waiverText) state.waiverText = w.waiverText;
+} catch (e) { /* first run */ }
+const sameName = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function waiverDoc() { // the text as a player of the current event reads it
+  const e = Core.eventOf(state), day = d => new Date(d + "T12:00:00Z").toLocaleDateString("en-CA", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const fill = t => t.replace(/\{event\}/g, () => e.name).replace(/\{dates\}/g, () => day(e.start) + (e.end !== e.start ? " to " + day(e.end) : ""));
+  const d = { waiver: fill(state.waiverText.waiver), terms: fill(state.waiverText.terms) };
+  d.id = crypto.createHash("sha256").update(JSON.stringify([d.waiver, d.terms])).digest("hex").slice(0, 16);
+  return d;
+}
+function waiverTeam(req) {
+  const m = (req.headers.authorization || "").match(/^Waiver ([a-f0-9]{32})$/);
+  if (!m || isOff("waiver")) return "";
+  const given = Buffer.from(m[1]);
+  const code = Object.keys(state.captain.teams).find(c => { const k = Buffer.from(state.captain.teams[c].sign || ""); return k.length === given.length && crypto.timingSafeEqual(k, given); });
+  return code && Core.divOf(state, code) ? code : "";
+}
+const signedFor = code => { const t = state.captain.teams[code]; return t && t.tid ? state.waivers.filter(w => w.tid === t.tid) : []; };
+function waiverView(code) {
+  const done = {}; signedFor(code).forEach(w => { done[sameName(w.name)] = true; });
+  const d = waiverDoc();
+  return { event: Core.eventOf(state).name, team: state.names[code] || code, division: Core.DIV_LABEL[Core.divOf(state, code)], logo: state.logos[code] || "", waiver: d.waiver, terms: d.terms, doc: d.id,
+    players: workingRoster(code).filter(p => p.name).map(p => ({ name: p.name, signed: !!done[sameName(p.name)] })) };
+}
+function waiverAdmin(pastId) { // who signed, who did not; for the current or a past event
+  const p = pastId ? state.past.find(x => x.id === pastId) : null, src = p || state;
+  if (pastId && !p) return null;
+  const teams = [], used = {};
+  let made = false;
+  ["M", "W"].forEach(d => Core.teamsOf(src, d).forEach(x => {
+    let t = ((src.captain || {}).teams || {})[x.code];
+    if (!p && (!t || !t.sign || !t.tid)) { t = captainTeam(x.code); made = true; }
+    const sigs = (src.waivers || []).filter(w => t && w.tid === t.tid), by = {};
+    sigs.forEach(w => { by[sameName(w.name)] = w.id; used[w.id] = true; });
+    const names = (p ? src.rosters[x.code] || [] : workingRoster(x.code)).map(r => r.name).filter(Boolean), on = {};
+    names.forEach(n => { on[sameName(n)] = true; });
+    teams.push({ code: x.code, div: d, name: src.names[x.code] || x.code, sign: p || !t ? "" : t.sign, players: names.map(n => ({ name: n, id: by[sameName(n)] || "" })), extra: sigs.filter(w => !on[sameName(w.name)]).map(w => w.id) });
+  }));
+  if (made) save();
+  return { teams: teams, removed: (src.waivers || []).filter(w => !used[w.id]).map(w => w.id), waivers: src.waivers || [], docs: state.waiverDocs, text: state.waiverText, on: !isOff("waiver"), event: Core.eventOf(src).name, past: state.past.map(x => ({ id: x.id, name: x.event.name })) };
 }
 
 function save() {
@@ -704,6 +776,33 @@ async function api(req, res, url) {
     return send(res, 200, captainView(code));
   }
 
+  // ---------- player waivers ----------
+  if (route === "GET /api/waiver" || route === "POST /api/waiver") {
+    const code = waiverTeam(req);
+    if (!code) return send(res, 401, { error: isOff("waiver") ? "Waiver signing is not available right now." : "This waiver link does not work. Ask your captain for the link to your team's waiver." });
+    if (req.method === "GET") return send(res, 200, waiverView(code));
+    const b = await readJson(req), d = waiverDoc(), mail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const w = { id: newId(), time: Date.now(), tid: state.captain.teams[code].tid, team: state.names[code] || code, division: Core.DIV_LABEL[Core.divOf(state, code)], event: Core.eventOf(state).name,
+      reg: (regOf(code) || {}).ref || "", name: text(b.name, 60), email: text(b.email, 100).toLowerCase(), phone: text(b.phone, 30), minor: b.minor === true,
+      guardian: b.minor === true ? text(b.guardian, 60) : "", signature: text(b.signature, 60), doc: d.id };
+    if (w.name.length < 3 || !/\s/.test(w.name)) return send(res, 400, { error: "Please enter the player's first and last name." });
+    if (typeof b.minor !== "boolean") return send(res, 400, { error: "Please choose whether the player is 18 or older." });
+    if (!mail.test(w.email)) return send(res, 400, { error: "Please enter a valid email address." });
+    if (w.phone.replace(/\D/g, "").length < 7) return send(res, 400, { error: "Please enter a valid phone number." });
+    if (w.minor && (w.guardian.length < 3 || !/\s/.test(w.guardian))) return send(res, 400, { error: "Please enter the parent or legal guardian's first and last name." });
+    if (w.minor && sameName(w.guardian) === sameName(w.name)) return send(res, 400, { error: "A parent or legal guardian must sign for a player under 18." });
+    if (b.agreeWaiver !== true || b.agreeTerms !== true) return send(res, 400, { error: "Please read and check both the waiver and the terms and conditions." });
+    if (sameName(w.signature) !== sameName(w.minor ? w.guardian : w.name)) return send(res, 400, { error: "The signature must match " + (w.minor ? "the parent or guardian's" : "the player's") + " full name: " + (w.minor ? w.guardian : w.name) + "." });
+    if (b.doc !== d.id) return send(res, 409, { error: "The waiver was updated while you had it open. Please read it again and sign.", changed: true });
+    const mine = signedFor(code);
+    if (mine.some(x => sameName(x.name) === sameName(w.name))) return send(res, 409, { error: w.name + " has already signed for " + w.team + ". If this was not you, contact PSL." });
+    if (mine.length >= 80) return send(res, 400, { error: "This team has too many signatures. Please contact PSL." });
+    state.waiverDocs[d.id] = { waiver: d.waiver, terms: d.terms };
+    state.waivers.push(w);
+    save();
+    return send(res, 200, { id: w.id, time: w.time, name: w.name, team: w.team, event: w.event });
+  }
+
   // everything below needs the admin token
   if (!isAdmin(req)) return send(res, 401, { error: "Please log in again." });
 
@@ -770,7 +869,7 @@ async function api(req, res, url) {
     }
     backup();
     if (!isBlank()) state.past.unshift(snapshot());
-    state.event = next; state.results = {}; state.names = names; state.rosters = rosters; state.logos = logos; state.captain = newCaptain(state.captain);
+    state.event = next; state.results = {}; state.names = names; state.rosters = rosters; state.logos = logos; state.waivers = []; state.captain = newCaptain(state.captain);
     save();
     return send(res, 200, { site: adminSite(), state: publicState() });
   }
@@ -804,7 +903,7 @@ async function api(req, res, url) {
     backup();
     state.past = state.past.filter(x => x !== p);
     if (!isBlank()) state.past.unshift(snapshot());
-    state.event = p.event; state.results = p.results; state.names = p.names; state.rosters = p.rosters; state.logos = p.logos || {}; state.captain = p.captain || newCaptain();
+    state.event = p.event; state.results = p.results; state.names = p.names; state.rosters = p.rosters; state.logos = p.logos || {}; state.waivers = p.waivers || []; state.captain = p.captain || newCaptain();
     save();
     return send(res, 200, { site: adminSite(), state: publicState() });
   }
@@ -857,6 +956,25 @@ async function api(req, res, url) {
     if (b.fresh === true) t.key = crypto.randomBytes(16).toString("hex");
     save();
     return send(res, 200, { key: t.key, site: adminSite() });
+  }
+  if (route === "GET /api/waivers") {
+    const out = waiverAdmin(url.searchParams.get("event"));
+    return out ? send(res, 200, out) : send(res, 404, { error: "Event not found." });
+  }
+  if (route === "DELETE /api/waivers") { // so a player can sign again
+    const id = url.searchParams.get("id");
+    if (!state.waivers.some(w => w.id === id)) return send(res, 404, { error: "Signature not found." });
+    backup();
+    state.waivers = state.waivers.filter(w => w.id !== id);
+    save();
+    return send(res, 200, waiverAdmin());
+  }
+  if (route === "PUT /api/waiver-text") {
+    const b = await readJson(req, 100000), long = v => String(v == null ? "" : v).replace(/\r/g, "").trim().slice(0, 20000);
+    if (!long(b.waiver) || !long(b.terms)) return send(res, 400, { error: "The waiver and the terms cannot be empty." });
+    state.waiverText = { waiver: long(b.waiver), terms: long(b.terms) };
+    save();
+    return send(res, 200, waiverAdmin());
   }
   if (route === "PUT /api/team-logo") { // admin sets or removes any team's logo
     const b = await readJson(req);

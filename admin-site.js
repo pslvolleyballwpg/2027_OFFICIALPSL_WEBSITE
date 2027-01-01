@@ -6,7 +6,7 @@
   "use strict";
   const Core = window.PSLCore, Live = window.PSLLive, Admin = window.PSLAdmin, esc = Live.esc, api = Admin.api, say = Admin.say;
   const view = document.getElementById("adminView");
-  const VIEWS = { event: eventView, schedule: scheduleView, news: newsView, gallery: galleryView, partners: partnersView, website: websiteView, captains: captainsView };
+  const VIEWS = { event: eventView, schedule: scheduleView, news: newsView, gallery: galleryView, partners: partnersView, website: websiteView, captains: captainsView, waivers: waiversView };
   let site = null, open = "";
   const $ = function (s) { return view.querySelector(s); };
   const $$ = function (s) { return Array.prototype.slice.call(view.querySelectorAll(s)); };
@@ -498,7 +498,7 @@
      CAPTAINS: deadline, who has submitted, private links
      ===================================================== */
   const linkOf = function (key) { return location.origin + "/captain#" + key; };
-  function when(ms) { return new Date(ms).toLocaleString("en-CA", { timeZone: "America/Winnipeg", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+  function when(ms) { return new Date(ms).toLocaleString("en-CA", { timeZone: "Etc/GMT+5", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
   function lastDay(c) { return Core.dateLabel(c.day, true) + " at " + Core.clock(Core.minutesOf(c.time)); }
   function copy(t) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t);
@@ -508,7 +508,7 @@
   function captainsView() {
     const c = site.captain, list = c.teams, done = list.filter(function (t) { return t.done; }), left = list.filter(function (t) { return !t.done; });
     const mails = Array.from(new Set(left.filter(function (t) { return t.reg; }).map(function (t) { return t.reg.email; })));
-    const body = "Hi captain,\n\nPlease finalize your roster for " + site.event.name + (c.day ? " by " + lastDay(c) + " (Winnipeg time)" : "") + ".\n\n1. Open " + location.origin + "/captain\n2. Sign in with the email and registration number (PSL27-...) from your team registration.\n3. Check your players, jersey numbers and positions, then press Submit roster.\n\nYou can keep making changes until the deadline. After that, rosters are locked.\n\nPremier Sports League";
+    const body = "Hi captain,\n\nPlease finalize your roster for " + site.event.name + (c.day ? " by " + lastDay(c) + " (Winnipeg time)" : "") + ".\n\n1. Open " + location.origin + "/captain\n2. Sign in with the email and registration number (PSL27-...) from your team registration.\n3. Check your players, jersey numbers and positions, then press Submit roster.\n\n4. Send your players the waiver link shown on that page. Each player signs for themselves.\n\nYou can keep making changes until the deadline. After that, rosters are locked.\n\nPremier Sports League";
     view.innerHTML = '<form class="form-card admin-form" id="capForm"><h2>Roster deadline</h2><p class="form-intro">Captains can change their own roster until this moment. Then it locks by itself. ' + (c.open ? "<strong>Rosters are open now.</strong>" : c.day ? "<strong>Rosters are locked now.</strong>" : "<strong>Choose a date to open rosters.</strong>") + '</p><div class="form-grid">' +
       field("Last day to edit", '<input type="date" name="day" value="' + esc(c.day) + '">') + field("Closing time (Winnipeg)", '<input type="time" name="time" required value="' + esc(c.time) + '">') +
       field("Fewest players", '<input type="number" name="min" min="1" max="40" required value="' + c.min + '">') + field("Most players", '<input type="number" name="max" min="1" max="40" required value="' + c.max + '">') + "</div>" +
@@ -552,6 +552,61 @@
     }); });
     $$("[data-fresh]").forEach(function (b) { b.addEventListener("click", function () { const t = team(b); if (confirm("Make a new link for " + t.name + "? The old link will stop working.")) api("POST", "api/captain-link", { code: t.code, fresh: true }).then(function (d) { took(d); say("New link made. Press Copy private link."); captainsView(); }).catch(function (e) { say(e.message); }); }); });
     $$("[data-accept]").forEach(function (b) { b.addEventListener("click", function () { const t = team(b); if (confirm("Publish " + t.name + "'s current list of " + t.count + " players as their roster?")) api("POST", "api/captain-accept", { code: t.code }).then(function (d) { took(d); say(t.name + "'s roster is published."); captainsView(); }).catch(function (e) { say(e.message); }); }); });
+  }
+
+  /* =====================================================
+     WAIVERS: who signed, full records, the text
+     ===================================================== */
+  let waivers = null, wEvent = "", wShow = "all";
+  function waiversView() {
+    api("GET", "api/waivers" + (wEvent ? "?event=" + encodeURIComponent(wEvent) : "")).then(function (d) { waivers = d; if (open === "waivers") drawWaivers(); }).catch(function (e) { if (open === "waivers") view.innerHTML = '<p class="form-error">' + esc(e.message) + "</p>"; });
+  }
+  const sig = function (id) { return waivers.waivers.filter(function (w) { return w.id === id; })[0]; };
+  const fullTime = function (ms) { return new Date(ms).toLocaleString("en-CA", { timeZone: "Etc/GMT+5", year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+  function drawWaivers() {
+    const d = waivers, all = d.teams.reduce(function (l, t) { return l.concat(t.players); }, []), done = all.filter(function (p) { return p.id; }).length;
+    const row = function (name, id, note) {
+      const w = id && sig(id);
+      return "<tr><td class=\"who\"><strong>" + esc(name) + "</strong>" + (note ? '<small class="warn">' + note + "</small>" : "") + "</td><td>" + (w ? '<span class="badge done">Signed</span><small>' + fullTime(w.time) + "</small>" : '<span class="badge">Not signed</span>') + '</td><td class="who">' + (w ? '<small><a class="yellow" href="mailto:' + esc(w.email) + '">' + esc(w.email) + "</a><br>" + esc(w.phone) + (w.minor ? "<br>Under 18, signed by " + esc(w.guardian) : "") + "</small>" : "") + "</td><td>" + (w ? '<div class="row-actions"><button class="btn btn-outline small" type="button" data-see="' + w.id + '">View</button>' + (wEvent ? "" : '<button class="btn btn-outline small" type="button" data-unsign="' + w.id + '">Delete</button>') + "</div>" : "") + "</td></tr>";
+    };
+    const block = function (title, sub, rows, link) { return '<article class="standings-block"><div class="table-heading w-head"><div><h3>' + title + "</h3><p>" + sub + "</p></div>" + link + '</div><div class="table-scroll"><table class="games-table cap-table"><thead><tr><th>Player</th><th>Waiver</th><th>Contact</th><th></th></tr></thead><tbody>' + rows + "</tbody></table></div></article>"; };
+    view.innerHTML = '<div class="score-bar">' + (d.past.length ? '<select id="wEvent" class="search-select" aria-label="Event">' + options([["", "Current event"]].concat(d.past.map(function (p) { return [p.id, p.name]; })), wEvent) + "</select>" : "") +
+      '<select id="wShow" class="search-select" aria-label="Players to show">' + options([["all", "All players"], ["need", "Not signed yet"]], wShow) + '</select><p class="progress"><strong>' + done + " of " + all.length + "</strong> players signed</p>" +
+      '<button class="btn btn-outline small" type="button" id="wCsv"' + (all.length || d.waivers.length ? "" : " disabled") + ">Download waivers (CSV)</button></div>" + (d.on ? "" : '<div class="notice">Player waivers are off in the Website tab, so nobody can sign right now.</div>') +
+      d.teams.map(function (t) {
+        const list = t.players.filter(function (p) { return wShow === "all" || !p.id; });
+        const extra = wShow === "all" ? t.extra : [];
+        if (wShow === "need" && !list.length) return "";
+        return block(esc(t.name), Core.DIV_LABEL[t.div] + ", " + t.players.filter(function (p) { return p.id; }).length + " of " + t.players.length + " signed",
+          list.map(function (p) { return row(p.name, p.id); }).join("") + extra.map(function (id) { return row(sig(id).name, id, "Not on the roster"); }).join("") || '<tr><td colspan="4">No players on this roster yet.</td></tr>',
+          t.sign ? '<button class="btn small" type="button" data-wlink="' + t.sign + '">Copy waiver link</button>' : "");
+      }).join("") + (d.removed.length && wShow === "all" ? block("Teams no longer in this event", d.removed.length + " signatures kept", d.removed.map(function (id) { return row(sig(id).name, id, esc(sig(id).team)); }).join(""), "") : "") +
+      (!d.teams.length ? '<div class="empty">Add teams first, in Team registrations or Schedule.</div>' : "") +
+      (wEvent ? "" : '<form class="form-card admin-form" id="wText"><h2>Waiver and terms text</h2><p class="form-intro">Players who already signed keep the exact words they signed. {event} and {dates} are filled in for you. Start a line with a short title and a colon to make the title bold.</p>' +
+        field("Waiver and media permission", '<textarea name="waiver" rows="12" maxlength="20000" required>' + esc(d.text.waiver) + "</textarea>") + field("Terms and conditions", '<textarea name="terms" rows="7" maxlength="20000" required>' + esc(d.text.terms) + "</textarea>") + '<div class="save-row"><button class="btn" type="submit">Save text</button></div></form>');
+    if ($("#wEvent")) $("#wEvent").addEventListener("change", function (e) { wEvent = e.target.value; waiversView(); });
+    $("#wShow").addEventListener("change", function (e) { wShow = e.target.value; drawWaivers(); });
+    $("#wCsv").addEventListener("click", waiverCsv);
+    $$("[data-wlink]").forEach(function (b) { b.addEventListener("click", function () { const l = location.origin + "/waiver#" + b.dataset.wlink; copy(l).then(function () { say("Waiver link copied."); }, function () { window.prompt("Copy this link:", l); }); }); });
+    $$("[data-see]").forEach(function (b) { b.addEventListener("click", function () { seeWaiver(sig(b.dataset.see)); }); });
+    $$("[data-unsign]").forEach(function (b) { b.addEventListener("click", function () { const w = sig(b.dataset.unsign); if (confirm("Delete the signed waiver of " + w.name + "? They will need to sign again.")) api("DELETE", "api/waivers?id=" + w.id).then(function (x) { waivers = x; say("Deleted."); drawWaivers(); }).catch(function (e) { say(e.message); }); }); });
+    if ($("#wText")) $("#wText").addEventListener("submit", function (e) { e.preventDefault(); run($("#wText button"), function () { return api("PUT", "api/waiver-text", values(e.target)); }, function (x) { waivers = x; say("Waiver text saved."); drawWaivers(); }); });
+  }
+  function seeWaiver(w) { // one signed waiver with the exact words, ready to print
+    const doc = waivers.docs[w.doc] || { waiver: "", terms: "" }, paras = function (t) { return t.split(/\n+/).map(function (p) { return "<p>" + esc(p) + "</p>"; }).join(""); };
+    view.innerHTML = '<div class="save-row no-print"><button class="btn btn-outline small" type="button" id="wBack">Back to waivers</button><button class="btn small" type="button" id="wPrint">Print or save as PDF</button></div><article class="form-card w-record"><h2>Signed waiver</h2><dl>' +
+      [["Player", w.name], ["Team", w.team + " (" + w.division + ")"], ["Event", w.event], ["Team registration", w.reg || "None"], ["Age", w.minor ? "Under 18" : "18 or older"], ["Parent or guardian", w.guardian], ["Email", w.email], ["Phone", w.phone]].filter(function (x) { return x[1]; }).map(function (x) { return "<dt>" + x[0] + "</dt><dd>" + esc(x[1]) + "</dd>"; }).join("") +
+      "</dl><h3>Waiver and media permission</h3>" + paras(doc.waiver) + "<p><strong>Agreed</strong></p><h3>Terms and conditions</h3>" + paras(doc.terms) + '<p><strong>Agreed</strong></p><div class="w-signed"><span class="w-sign">' + esc(w.signature) + "</span><small>Signed online by typing this name, " + fullTime(w.time) + " (Winnipeg time). Confirmation " + esc(w.id.toUpperCase()) + ".</small></div></article>";
+    $("#wBack").addEventListener("click", drawWaivers); $("#wPrint").addEventListener("click", function () { window.print(); });
+    window.scrollTo(0, 0);
+  }
+  function waiverCsv() {
+    const cell = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    const rows = [["Team", "Division", "Player", "On roster", "Waiver", "Signed (Winnipeg)", "Signature", "Under 18", "Parent or guardian", "Email", "Phone", "Team registration", "Confirmation"]];
+    const add = function (team, div, name, on, id) { const w = id ? sig(id) : null; rows.push([team, div, name, on, w ? "Signed" : "Not signed"].concat(w ? [fullTime(w.time), w.signature, w.minor ? "Yes" : "No", w.guardian, w.email, w.phone, w.reg, w.id.toUpperCase()] : ["", "", "", "", "", "", "", ""])); };
+    waivers.teams.forEach(function (t) { t.players.forEach(function (p) { add(t.name, Core.DIV_LABEL[t.div], p.name, "Yes", p.id); }); t.extra.forEach(function (id) { add(t.name, Core.DIV_LABEL[t.div], sig(id).name, "No", id); }); });
+    waivers.removed.forEach(function (id) { const w = sig(id); add(w.team, w.division, w.name, "No", id); });
+    download("PSL-waivers-" + today() + ".csv", "text/csv", "\ufeff" + rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n"));
   }
 
   /* =====================================================
@@ -707,7 +762,7 @@
   /* =====================================================
      WEBSITE: tabs on and off, registration headline, backup
      ===================================================== */
-  const TABS = [["teams", "Teams"], ["schedule", "Schedule and playoffs"], ["standings", "Standings"], ["news", "News", "Appears after the first post"], ["rules", "Rules"], ["event", "Event info"], ["past", "Past events", "Appears after the first finished event"], ["programs", "Programs"], ["gallery", "Gallery"], ["about", "About"], ["contact", "Contact"], ["register", "Team registration", "Off also stops new team sign-ups"], ["captain", "Captain rosters", "Appears after you set a roster deadline"], ["freeagents", "Free agents", "Off also stops new free agent sign-ups"]];
+  const TABS = [["teams", "Teams"], ["schedule", "Schedule and playoffs"], ["standings", "Standings"], ["news", "News", "Appears after the first post"], ["rules", "Rules"], ["event", "Event info"], ["past", "Past events", "Appears after the first finished event"], ["programs", "Programs"], ["gallery", "Gallery"], ["about", "About"], ["contact", "Contact"], ["register", "Team registration", "Off also stops new team sign-ups"], ["captain", "Captain rosters", "Appears after you set a roster deadline"], ["waiver", "Player waivers", "Off stops players from signing"], ["freeagents", "Free agents", "Off also stops new free agent sign-ups"]];
   function websiteView() {
     const off = site.settings.off, r = site.settings.reg;
     view.innerHTML = '<div class="form-card admin-form"><h2>Tabs</h2><p class="form-intro">Turn a tab off to hide it from the menus. Nothing is deleted. Changes save right away.</p><div class="switches">' + TABS.map(function (t) {

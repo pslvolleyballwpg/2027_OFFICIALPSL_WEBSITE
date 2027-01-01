@@ -12,7 +12,7 @@
       return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || "Something went wrong. Please try again."); e.status = r.status; e.locked = d.locked; throw e; } return d; });
     }, function () { throw new Error("We could not reach PSL. Check your connection and try again. Your changes are still here."); });
   }
-  function moment(ms) { return new Date(ms).toLocaleString("en-CA", { timeZone: "America/Winnipeg", weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }); }
+  function moment(ms) { return new Date(ms).toLocaleString("en-CA", { timeZone: "Etc/GMT+5", weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }); }
   function left(ms) {
     var m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m / 60) % 24;
     return d ? d + (d === 1 ? " day" : " days") + (h ? " " + h + (h === 1 ? " hour" : " hours") : "") : h ? h + (h === 1 ? " hour " : " hours ") + m % 60 + " min" : Math.max(1, m) + " min";
@@ -81,6 +81,23 @@
     });
   }
 
+  // ---------- waivers ----------
+  function plain(v) { return String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim(); }
+  function drawWaivers() {
+    var el = $("#capWaiver"); if (!el) return;
+    var link = location.origin + "/waiver#" + data.sign, on = {}, has = {}, list = data.players.filter(function (p) { return p.name; });
+    data.signed.forEach(function (n) { has[plain(n)] = true; }); list.forEach(function (p) { on[plain(p.name)] = true; });
+    var extra = data.signed.filter(function (n) { return !on[plain(n)]; }), n = list.filter(function (p) { return has[plain(p.name)]; }).length;
+    el.innerHTML = '<div class="cap-head"><h2>Player waivers</h2><span>' + n + " of " + list.length + ' signed</span></div><p>Every player signs for themselves, including you. Send this link to your team.</p><div class="cap-actions"><button type="button" class="btn" id="wShare">' + (navigator.share ? "Share waiver link" : "Copy waiver link") + '</button><a class="btn btn-outline" href="/waiver#' + esc(data.sign) + '" target="_blank">Open it</a></div><p class="cap-msg ok" role="status"></p>' +
+      (list.length ? '<ul class="w-list">' + list.map(function (p) { var s = has[plain(p.name)]; return "<li><span>" + esc(p.name) + '</span><span class="badge' + (s ? " done" : "") + '">' + (s ? "Signed" : "Not signed") + "</span></li>"; }).join("") + "</ul>" : "") +
+      (extra.length ? '<p class="form-note">Signed, but not on your saved roster: ' + extra.map(esc).join(", ") + ". Add them, or match the spelling of their name.</p>" : "");
+    $("#wShare").addEventListener("click", function () {
+      var msg = el.querySelector(".cap-msg"), text = data.team + ": please sign your waiver for " + data.event + ".";
+      if (navigator.share) { navigator.share({ title: "Player waiver", text: text, url: link }).catch(function () { /* closed */ }); return; }
+      (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(function () { msg.textContent = "Link copied. Paste it in your team chat."; }, function () { window.prompt("Copy this link:", link); });
+    });
+  }
+
   // ---------- roster ----------
   function take(d) {
     data = d; dirty = false;
@@ -103,11 +120,11 @@
     var state = d.done ? (d.draft ? "You saved newer changes. Press Submit roster to make them official." : "Submitted " + moment(d.done)) : d.open ? "Not submitted yet." : "No final roster was submitted.";
     var head = '<div class="cap-status ' + (d.open ? "open" : "locked") + '"><div><strong>' + (d.open ? "You can edit until " + moment(d.closes) : d.closes ? "Rosters are locked" : "Rosters are not open yet") + "</strong><span>" + esc(state) + "</span></div>" + (d.open ? '<b id="capLeft">' + left(d.closes - Date.now()) + " left</b>" : "") + "</div>" + (d.note ? '<div class="notice cap-note">' + esc(d.note).replace(/\n/g, "<br>") + "</div>" : "");
     head += '<section class="form-card cap-logo" id="capLogo"></section>';
-    var foot = '<p class="form-note"><button type="button" class="text-btn" id="capOut">Sign out</button></p>';
+    var foot = (d.sign ? '<section class="form-card cap-waiver" id="capWaiver"></section>' : "") + '<p class="form-note"><button type="button" class="text-btn" id="capOut">Sign out</button></p>';
     if (!d.open) {
       box.innerHTML = head + (d.players.length ? '<div class="sheet table-scroll"><table class="cap-final"><thead><tr><th>No.</th><th>Player</th><th>Position</th></tr></thead><tbody>' + d.players.map(function (p) { return "<tr><td>" + esc(p.number || "\u2013") + "</td><td><strong>" + esc(p.name) + "</strong>" + (p.captain ? ' <span class="tag">Captain</span>' : "") + "</td><td>" + esc(p.position) + "</td></tr>"; }).join("") + "</tbody></table></div>" : "") +
         '<p class="rule-note">Need a change? <a class="yellow" href="/contact">Contact PSL</a>.</p>' + foot;
-      drawLogo(); $("#capOut").addEventListener("click", out); return;
+      drawLogo(); drawWaivers(); $("#capOut").addEventListener("click", out); return;
     }
     box.innerHTML = head + '<form class="form-card cap-form" novalidate><div class="cap-head"><h2>Players</h2><span id="capCount"></span></div><div class="cap-rows">' + rows.map(function (r, i) {
       var pos = r.position && d.positions.indexOf(r.position) < 0 ? "" : r.position; r.position = pos;
@@ -115,7 +132,7 @@
         d.positions.map(function (p) { return "<option" + (p === pos ? " selected" : "") + ">" + p + "</option>"; }).join("") + '</select></label><label class="cap-c"><input type="radio" name="captain" data-k="captain"' + (r.captain ? " checked" : "") + '> Captain</label><button type="button" class="x-btn" data-x aria-label="Remove player ' + (i + 1) + '">&times;</button></div>';
     }).join("") + '</div><button type="button" class="btn btn-outline small" id="capAdd">Add player</button><p class="cap-msg" id="capMsg" role="status"></p>' +
       '<div class="cap-actions"><button type="submit" class="btn" id="capSubmit">' + (d.done ? "Submit changes" : "Submit roster") + '</button><button type="button" class="btn btn-outline" id="capSave">Save for later</button></div><p class="form-note">After you submit, player names, numbers and positions show on your team\'s public page. You can still change them until the deadline.</p></form>' + foot;
-    drawLogo(); count();
+    drawLogo(); drawWaivers(); count();
     var form = $("form");
     var edit = function (e) {
       var row = e.target.closest(".cap-row"), k = e.target.dataset.k; if (!row || !k) return;

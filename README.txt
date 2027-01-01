@@ -70,6 +70,8 @@ dashes, e.g. courtside-7k2m9x). The admin page is then only at yoursite/courtsid
 - Captains: set the last day captains can edit their rosters, see who has submitted, copy private links.
   Captains can also add a team logo, which replaces the initials badge across the site. You can change or remove it.
   Captains use yoursite/captain with their email and registration number (captain.html, captain.js).
+- Waivers: each player signs for themselves at yoursite/waiver using their team's link (captains share it from
+  their roster page). You see who has signed, full records to print, a CSV, and can change the text.
 - News, Gallery, Partners: add posts, photos and logos. Logos are turned black in the browser before upload.
 - Website: switch tabs on or off, set the registration headline and closing date, download a backup.
 The PSL 2nd Open Tournament stays written in psl-core.js; every later event is saved in data/scores.json.
