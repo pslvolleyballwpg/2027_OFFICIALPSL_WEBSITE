@@ -38,7 +38,7 @@
   }
 
   Live.apply = function (data) {
-    Live.state = { results: data.results || {}, names: data.names || {}, rosters: data.rosters || {}, updated: data.updated || 0, event: data.event || null };
+    Live.state = { results: data.results || {}, names: data.names || {}, rosters: data.rosters || {}, updated: data.updated || 0, event: data.event || null, logos: data.logos || {} };
     setStatus(true);
     listeners.forEach(function (fn) { fn(Live.state); });
   };
@@ -67,8 +67,10 @@
   }
   // link to a team's page (inside a past event, to that event's version of it)
   Live.teamUrl = function (code) { return "/team?t=" + encodeURIComponent(code) + (Live.pastId ? "&event=" + encodeURIComponent(Live.pastId) : ""); };
-  // round badge with the team's initials
+  // round badge with the team's initials, or the team's logo when it has one
   Live.mark = function (code) {
+    const logo = (Live.state.logos || {})[code];
+    if (logo) return '<span class="mark logo" aria-hidden="true"><img src="' + esc(logo) + '" alt="" loading="lazy"></span>';
     const name = Live.state.names[code];
     const text = name ? name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return Array.from(w)[0]; }).join("").toUpperCase() : String(code).slice(0, 1) + String(code).slice(2);
     return '<span class="mark m' + markIndex(code) + '" aria-hidden="true">' + esc(text) + "</span>";

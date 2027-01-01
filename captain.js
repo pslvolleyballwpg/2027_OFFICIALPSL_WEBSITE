@@ -41,6 +41,46 @@
     });
   }
 
+  // ---------- logo ----------
+  // Made smaller here first. A white logo with a clear background gets a dark one so it can be seen.
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onerror = function () { URL.revokeObjectURL(url); no(new Error("That picture could not be opened. Please use a JPG or PNG.")); };
+      img.onload = function () {
+        var w = img.naturalWidth || 400, h = img.naturalHeight || 400, s = Math.min(1, 480 / Math.max(w, h)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+        var x = c.getContext("2d"); x.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        var p = x.getImageData(0, 0, c.width, c.height).data, clear = 0, seen = 0, light = 0;
+        for (var i = 0; i < p.length; i += 4) { if (p[i + 3] < 128) clear++; else { seen++; if (Math.min(p[i], p[i + 1], p[i + 2]) > 215) light++; } }
+        if (!seen) { no(new Error("That picture looks empty. Please choose another one.")); return; }
+        if (clear > p.length / 40 && light > seen * 0.9) { x.globalCompositeOperation = "destination-over"; x.fillStyle = "#131316"; x.fillRect(0, 0, c.width, c.height); }
+        c.toBlob(function (b) { b ? ok(b) : no(new Error("That picture could not be prepared. Please try another one.")); }, "image/png");
+      };
+      img.src = url;
+    });
+  }
+  function drawLogo(text, bad) { // only this box is redrawn, so roster changes that are not saved stay
+    var el = $("#capLogo"); if (!el) return;
+    el.innerHTML = '<div class="cap-logo-pic">' + (data.logo ? '<img src="' + esc(data.logo) + '" alt="Your team logo">' : "<span>No logo</span>") + "</div><div><h2>Team logo</h2>" +
+      (data.open ? '<div class="cap-actions"><label class="btn btn-outline small">' + (data.logo ? "Change logo" : "Add logo") + '<input type="file" accept="image/*" class="cap-file"></label>' + (data.logo ? '<button type="button" class="text-btn" id="logoOut">Remove</button>' : "") + "</div>" : "") +
+      '<p class="form-note">' + (data.open ? "Optional. It shows on the website as soon as you add it. A square picture looks best, and it should be your team's own logo." : data.logo ? "Shown with your team on the website." : "No logo was added.") + '</p><p class="cap-msg' + (bad ? " err" : " ok") + '" role="status">' + esc(text || "") + "</p></div>";
+    var file = el.querySelector(".cap-file"), msg = el.querySelector(".cap-msg");
+    var failed = function (e) { if (e.status === 401) { remember(""); signIn(e.message); } else drawLogo(e.message, true); };
+    if (file) file.addEventListener("change", function () {
+      if (!file.files[0]) return;
+      file.disabled = true; msg.className = "cap-msg"; msg.textContent = "Adding logo...";
+      shrink(file.files[0]).then(function (b) {
+        return fetch("api/captain/logo", { method: "POST", headers: { "Content-Type": "image/png", Authorization: "Captain " + key }, body: b }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (d) { if (!r.ok) { var e = new Error(d.error || "The logo could not be added. Please try again."); e.status = r.status; throw e; } return d; });
+        }, function () { throw new Error("We could not reach PSL. Check your connection and try again."); });
+      }).then(function (d) { data.logo = d.logo; drawLogo("Logo added."); }).catch(failed);
+    });
+    if ($("#logoOut")) $("#logoOut").addEventListener("click", function () {
+      if (confirm("Remove your team logo?")) call("DELETE", "api/captain/logo").then(function () { data.logo = ""; drawLogo("Logo removed."); }).catch(failed);
+    });
+  }
+
   // ---------- roster ----------
   function take(d) {
     data = d; dirty = false;
@@ -62,11 +102,12 @@
     document.getElementById("capSub").textContent = d.event + ", " + d.division + " division" + (d.pool ? ", " + (d.pool.length < 3 ? "Pool " : "") + d.pool : "");
     var state = d.done ? (d.draft ? "You saved newer changes. Press Submit roster to make them official." : "Submitted " + moment(d.done)) : d.open ? "Not submitted yet." : "No final roster was submitted.";
     var head = '<div class="cap-status ' + (d.open ? "open" : "locked") + '"><div><strong>' + (d.open ? "You can edit until " + moment(d.closes) : d.closes ? "Rosters are locked" : "Rosters are not open yet") + "</strong><span>" + esc(state) + "</span></div>" + (d.open ? '<b id="capLeft">' + left(d.closes - Date.now()) + " left</b>" : "") + "</div>" + (d.note ? '<div class="notice cap-note">' + esc(d.note).replace(/\n/g, "<br>") + "</div>" : "");
+    head += '<section class="form-card cap-logo" id="capLogo"></section>';
     var foot = '<p class="form-note"><button type="button" class="text-btn" id="capOut">Sign out</button></p>';
     if (!d.open) {
       box.innerHTML = head + (d.players.length ? '<div class="sheet table-scroll"><table class="cap-final"><thead><tr><th>No.</th><th>Player</th><th>Position</th></tr></thead><tbody>' + d.players.map(function (p) { return "<tr><td>" + esc(p.number || "\u2013") + "</td><td><strong>" + esc(p.name) + "</strong>" + (p.captain ? ' <span class="tag">Captain</span>' : "") + "</td><td>" + esc(p.position) + "</td></tr>"; }).join("") + "</tbody></table></div>" : "") +
         '<p class="rule-note">Need a change? <a class="yellow" href="/contact">Contact PSL</a>.</p>' + foot;
-      $("#capOut").addEventListener("click", out); return;
+      drawLogo(); $("#capOut").addEventListener("click", out); return;
     }
     box.innerHTML = head + '<form class="form-card cap-form" novalidate><div class="cap-head"><h2>Players</h2><span id="capCount"></span></div><div class="cap-rows">' + rows.map(function (r, i) {
       var pos = r.position && d.positions.indexOf(r.position) < 0 ? "" : r.position; r.position = pos;
@@ -74,7 +115,7 @@
         d.positions.map(function (p) { return "<option" + (p === pos ? " selected" : "") + ">" + p + "</option>"; }).join("") + '</select></label><label class="cap-c"><input type="radio" name="captain" data-k="captain"' + (r.captain ? " checked" : "") + '> Captain</label><button type="button" class="x-btn" data-x aria-label="Remove player ' + (i + 1) + '">&times;</button></div>';
     }).join("") + '</div><button type="button" class="btn btn-outline small" id="capAdd">Add player</button><p class="cap-msg" id="capMsg" role="status"></p>' +
       '<div class="cap-actions"><button type="submit" class="btn" id="capSubmit">' + (d.done ? "Submit changes" : "Submit roster") + '</button><button type="button" class="btn btn-outline" id="capSave">Save for later</button></div><p class="form-note">After you submit, player names, numbers and positions show on your team\'s public page. You can still change them until the deadline.</p></form>' + foot;
-    count();
+    drawLogo(); count();
     var form = $("form");
     var edit = function (e) {
       var row = e.target.closest(".cap-row"), k = e.target.dataset.k; if (!row || !k) return;

@@ -68,6 +68,7 @@ dashes, e.g. courtside-7k2m9x). The admin page is then only at yoursite/courtsid
   automatically. Every game has a date, time, location and court. Nothing is public until you press Save schedule.
 - Team registrations: "Add to event" moves a registered team into the current season or tournament.
 - Captains: set the last day captains can edit their rosters, see who has submitted, copy private links.
+  Captains can also add a team logo, which replaces the initials badge across the site. You can change or remove it.
   Captains use yoursite/captain with their email and registration number (captain.html, captain.js).
 - News, Gallery, Partners: add posts, photos and logos. Logos are turned black in the browser before upload.
 - Website: switch tabs on or off, set the registration headline and closing date, download a backup.

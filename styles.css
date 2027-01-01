@@ -197,6 +197,10 @@ a.match-team:hover span:last-child { text-decoration: underline; }
 .mark.m4 { background: #131316; color: #fff; } .mark.m5 { background: #f3e3b3; color: #131316; }
 .mark.m6 { background: #fff; color: #6f500c; box-shadow: inset 0 0 0 2px #d6a936; } .mark.m7 { background: #45454b; color: #fff; }
 
+.mark.logo { background: #fff; border-radius: 6px; box-shadow: none; overflow: hidden; }
+.mark.logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+#teamLogo .mark { width: 96px; height: 96px; margin-bottom: 16px; padding: 6px; border-radius: 12px; }
+
 /* ---------- TEAM TILES ---------- */
 .team-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .team-tile { display: flex; align-items: center; gap: 18px; min-height: 76px; padding: 12px 18px; background: #fff; border-radius: 10px; transition: box-shadow .15s; }
@@ -1192,6 +1196,12 @@ td.time, td.court, td.bracket { color: var(--white); font-weight: 500; }
 .cap-status strong { display: block; font-size: 18px; } .cap-status span { color: #d3d4da; font-size: 15px; } .cap-status b { padding: 6px 14px; border-radius: 99px; background: var(--yellow); color: #131316; font-size: 14px; white-space: nowrap; }
 .cap-status.locked { background: #ebebee; color: #131316; } .cap-status.locked span { color: var(--muted); }
 .cap-note { margin: 0 0 14px; }
+.cap-logo { display: flex; align-items: center; gap: 22px; padding: 20px 24px; margin-bottom: 14px; } .cap-logo h2 { font-size: 19px; margin: 0 0 10px; } .cap-logo .cap-actions { align-items: center; margin-bottom: 8px; } .cap-logo .cap-msg { min-height: 0; margin: 4px 0 0; } .cap-logo .cap-msg:empty { display: none; }
+.cap-logo-pic { flex: none; display: grid; place-items: center; width: 112px; height: 112px; padding: 6px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--muted); font-size: 14px; } .cap-logo-pic img { width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; }
+.cap-file { position: absolute; width: 1px; height: 1px; opacity: 0; } label:has(> .cap-file) { position: relative; cursor: pointer; } label:has(> .cap-file:focus-visible) { outline: 3px solid var(--gold-dark); outline-offset: 2px; }
+.cap-wrap > .cap-logo .form-note { text-align: left; margin: 0; } .cap-logo .cap-actions .btn { width: auto; }
+@media (max-width: 700px) { .cap-wrap > .cap-logo { align-items: flex-start; gap: 16px; padding: 18px 16px; } .cap-logo-pic { width: 88px; height: 88px; } }
+.cap-thumb { display: block; width: 48px; height: 48px; object-fit: contain; margin: 8px 0 2px; } .cap-table .text-btn { font-size: 14px; }
 .cap-form { padding: 24px; } .cap-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; } .cap-head h2 { font-size: 21px; margin: 0; } .cap-head span { color: var(--muted); font-size: 15px; }
 .cap-row { display: grid; grid-template-columns: 68px 1fr 210px auto 40px; gap: 10px; align-items: end; padding: 10px 0; border-bottom: 1px solid var(--border); }
 .cap-row label { font-size: 13px; color: var(--muted); } .cap-row input[type=text], .cap-row select { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; font: inherit; font-size: 16px; color: var(--white); background: #fff; border: 1px solid var(--field-border); border-radius: 8px; }

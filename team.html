@@ -65,7 +65,7 @@
   <section class="hero compact">
     <div class="container">
       <div class="eyebrow" id="teamEyebrow">Premier Sports League &middot; Open Tournament</div>
-      <h1 id="teamTitle">Team <span>roster</span></h1>
+      <div id="teamLogo"></div><h1 id="teamTitle">Team <span>roster</span></h1>
       <p id="teamSub">Loading team&hellip;</p>
       <div class="button-row">
         <a href="/teams" class="btn btn-outline">All Teams</a>
@@ -139,6 +139,7 @@
   }
   function draw() {
     const body = document.getElementById("teamBody");
+    document.getElementById("teamLogo").innerHTML = (Live.state.logos || {})[code] ? Live.mark(code) : "";
     div = Core.divOf(Live.state, code);
     if (!div && !Live.online) return; // still loading
     if (!div) {

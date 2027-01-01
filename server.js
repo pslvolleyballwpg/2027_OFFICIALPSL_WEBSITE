@@ -154,6 +154,15 @@ const TABS = {
   event: ["tournamentpage"], past: ["past-events"], programs: ["programs"], gallery: ["gallery"], about: ["about"],
   contact: ["contact"], register: ["teamregistration"], freeagents: ["freeagents"], captain: ["captain"]
 };
+// Team logos: { team code: "/uploads/..." }, added by captains or the admin
+state.logos = {};
+try { state.logos = JSON.parse(fs.readFileSync(DATA_FILE, "utf8")).logos || {}; } catch (e) { /* first run */ }
+function setLogo(code, url) {
+  const old = state.logos[code];
+  if (url) state.logos[code] = url; else delete state.logos[code];
+  save();
+  if (old && old !== url) dropUnused([old]);
+}
 const isOff = key => state.settings.off.indexOf(key) !== -1;
 const newId = () => crypto.randomBytes(6).toString("hex");
 const text = (v, max) => String(v == null ? "" : v).trim().replace(/\s+/g, " ").slice(0, max);
@@ -162,7 +171,7 @@ const UPLOAD_URL = /^\/uploads\/[a-f0-9]{24}\.(jpg|png|webp)$/;
 const webLink = v => { v = text(v, 300); if (v && !/^https?:\/\//i.test(v)) v = "https://" + v; try { return v ? new URL(v).href : ""; } catch (e) { return ""; } };
 
 function snapshot() {
-  return { id: Core.eventOf(state).id, event: Object.assign({}, Core.eventOf(state)), results: state.results, names: state.names, rosters: state.rosters, captain: state.captain, archived: Date.now() };
+  return { id: Core.eventOf(state).id, event: Object.assign({}, Core.eventOf(state)), results: state.results, names: state.names, rosters: state.rosters, logos: state.logos, captain: state.captain, archived: Date.now() };
 }
 function isBlank() { return !Core.isBuiltin(state) && !state.event.games.length && !Object.keys(state.results).length; }
 function backup() { // keeps the last 10 copies made before big changes
@@ -383,14 +392,14 @@ function captainView(code) {
   return {
     team: state.names[code] || code, code: code, division: Core.DIV_LABEL[Core.divOf(state, code)], pool: team.pool || "", event: Core.eventOf(state).name,
     open: captainOpen(), closes: captainCloses(), min: state.captain.min, max: state.captain.max, note: state.captain.note, positions: TR_POSITIONS,
-    players: workingRoster(code), draft: !!t.draft, saved: t.saved || 0, done: t.done || 0
+    players: workingRoster(code), logo: state.logos[code] || "", draft: !!t.draft, saved: t.saved || 0, done: t.done || 0
   };
 }
 function captainAdmin() {
   const c = state.captain, list = [];
   ["M", "W"].forEach(d => Core.teamsOf(state, d).forEach(x => {
     const t = c.teams[x.code] || {}, r = regOf(x.code);
-    list.push({ code: x.code, div: d, name: state.names[x.code] || x.code, key: t.key || "", done: t.done || 0, saved: t.saved || 0, draft: !!t.draft, count: workingRoster(x.code).length, players: workingRoster(x.code),
+    list.push({ code: x.code, div: d, name: state.names[x.code] || x.code, key: t.key || "", logo: state.logos[x.code] || "", done: t.done || 0, saved: t.saved || 0, draft: !!t.draft, count: workingRoster(x.code).length, players: workingRoster(x.code),
       reg: r ? { ref: r.ref, status: r.status, captain: r.captain.first + " " + r.captain.last, email: r.captain.email, phone: r.captain.phone } : null });
   }));
   return { day: c.day, time: c.time, min: c.min, max: c.max, note: c.note, open: captainOpen(), closes: captainCloses(), teams: list };
@@ -448,12 +457,12 @@ function readJson(req, max) {
     req.on("error", reject);
   });
 }
-function readImage(req) { // raw picture bytes; the type is checked from the bytes, not the file name
+function readImage(req, max) { // raw picture bytes; the type is checked from the bytes, not the file name
   return new Promise(function (resolve, reject) {
     let size = 0; const chunks = [];
     req.on("data", function (c) {
       size += c.length;
-      if (size > 8000000) { reject(new Error("That picture is too large (8 MB at most).")); req.destroy(); return; }
+      if (size > (max || 8000000)) { reject(new Error("That picture is too large.")); req.destroy(); return; }
       chunks.push(c);
     });
     req.on("end", function () {
@@ -465,7 +474,7 @@ function readImage(req) { // raw picture bytes; the type is checked from the byt
     req.on("error", reject);
   });
 }
-function publicState() { return { results: state.results, names: state.names, rosters: state.rosters, updated: state.updated, event: state.event }; }
+function publicState() { return { results: state.results, names: state.names, rosters: state.rosters, updated: state.updated, event: state.event, logos: state.logos }; }
 
 // ---------- API ----------
 async function api(req, res, url) {
@@ -487,7 +496,7 @@ async function api(req, res, url) {
     const id = url.searchParams.get("id");
     if (!id) return send(res, 200, { events: state.past.map(pastSummary) });
     const p = state.past.find(x => x.id === id);
-    return p ? send(res, 200, { results: p.results, names: p.names, rosters: p.rosters, updated: p.archived, event: p.event }) : send(res, 404, { error: "Event not found." });
+    return p ? send(res, 200, { results: p.results, names: p.names, rosters: p.rosters, updated: p.archived, event: p.event, logos: p.logos || {} }) : send(res, 404, { error: "Event not found." });
   }
   if (route === "GET /api/me") return send(res, 200, { admin: isAdmin(req) });
 
@@ -668,6 +677,17 @@ async function api(req, res, url) {
     if (!code || !Core.divOf(state, code)) return send(res, 409, { error: r.team + " is registered but has not been added to " + Core.eventOf(state).name + " yet. PSL will let you know when rosters open." });
     return send(res, 200, { key: captainTeam(code).key });
   }
+  if (route === "POST /api/captain/logo" || route === "DELETE /api/captain/logo") {
+    const code = isOff("captain") ? "" : captainCode(req);
+    if (!code) return send(res, 401, { error: "This link no longer works. Sign in below, or ask PSL for a new link." });
+    if (!captainOpen()) return send(res, 403, { error: "The deadline has passed, so the logo can no longer be changed. Contact PSL if you need help.", locked: true });
+    if (req.method === "DELETE") { setLogo(code, ""); return send(res, 200, { logo: "" }); }
+    const img = await readImage(req, 2000000);
+    const name = crypto.randomBytes(12).toString("hex") + "." + img.ext;
+    fs.writeFileSync(path.join(UPLOAD_DIR, name), img.bytes);
+    setLogo(code, "/uploads/" + name);
+    return send(res, 200, { logo: state.logos[code] });
+  }
   if (route === "GET /api/captain" || route === "PUT /api/captain") {
     const code = isOff("captain") ? "" : captainCode(req);
     if (!code) return send(res, 401, { error: "This link no longer works. Sign in below, or ask PSL for a new link." });
@@ -737,19 +757,20 @@ async function api(req, res, url) {
   if (route === "POST /api/event") {
     const body = await readJson(req);
     const next = readEvent(body, { id: "e" + newId(), teams: [], games: [] });
-    let names = {}, rosters = {};
+    let names = {}, rosters = {}, logos = {};
     if (body.keepTeams === true) {
       const map = { M: 0, W: 0 };
       ["M", "W"].forEach(d => Core.teamsOf(state, d).forEach(t => {
         const code = d + (++map[d]);
         next.teams.push({ code: code, div: d, pool: t.pool || "" });
         names[code] = state.names[t.code] || t.code;
+        if (state.logos[t.code]) logos[code] = state.logos[t.code];
         if (state.rosters[t.code]) rosters[code] = JSON.parse(JSON.stringify(state.rosters[t.code]));
       }));
     }
     backup();
     if (!isBlank()) state.past.unshift(snapshot());
-    state.event = next; state.results = {}; state.names = names; state.rosters = rosters; state.captain = newCaptain(state.captain);
+    state.event = next; state.results = {}; state.names = names; state.rosters = rosters; state.logos = logos; state.captain = newCaptain(state.captain);
     save();
     return send(res, 200, { site: adminSite(), state: publicState() });
   }
@@ -767,10 +788,12 @@ async function api(req, res, url) {
     const ids = {}; s.games.forEach(g => { ids[g.id] = true; });
     Object.keys(state.results).forEach(id => { if (!ids[id]) delete state.results[id]; });
     Object.keys(state.rosters).forEach(c => { if (!s.names[c]) delete state.rosters[c]; });
+    const goneLogos = Object.keys(state.logos).filter(c => !s.names[c]).map(c => { const u = state.logos[c]; delete state.logos[c]; return u; });
     Object.keys(state.captain.teams).forEach(c => { if (!s.names[c]) delete state.captain.teams[c]; });
     // teams added from Team registrations keep the link to their captain
     sent.teams.forEach(t => { if (t.reg && s.names[t.code]) linkCaptain(t.code, String(t.reg)); });
     save();
+    dropUnused(goneLogos);
     return send(res, 200, { site: adminSite(), state: publicState() });
   }
   // Swap: bring a past event back as the current one
@@ -781,7 +804,7 @@ async function api(req, res, url) {
     backup();
     state.past = state.past.filter(x => x !== p);
     if (!isBlank()) state.past.unshift(snapshot());
-    state.event = p.event; state.results = p.results; state.names = p.names; state.rosters = p.rosters; state.captain = p.captain || newCaptain();
+    state.event = p.event; state.results = p.results; state.names = p.names; state.rosters = p.rosters; state.logos = p.logos || {}; state.captain = p.captain || newCaptain();
     save();
     return send(res, 200, { site: adminSite(), state: publicState() });
   }
@@ -834,6 +857,13 @@ async function api(req, res, url) {
     if (b.fresh === true) t.key = crypto.randomBytes(16).toString("hex");
     save();
     return send(res, 200, { key: t.key, site: adminSite() });
+  }
+  if (route === "PUT /api/team-logo") { // admin sets or removes any team's logo
+    const b = await readJson(req);
+    if (!Core.divOf(state, b.code)) return send(res, 400, { error: "Unknown team." });
+    if (b.logo && !UPLOAD_URL.test(b.logo)) return send(res, 400, { error: "Please choose the picture again." });
+    setLogo(b.code, b.logo || "");
+    return send(res, 200, { site: adminSite(), state: publicState() });
   }
   // Accept the list a team has now, for a captain who did not submit
   if (route === "POST /api/captain-accept") {

@@ -520,7 +520,7 @@
       (site.regTeams.length && !site.event.builtin ? '<div class="notice">' + site.regTeams.length + (site.regTeams.length === 1 ? " registered team is" : " registered teams are") + ' not in this event yet. Add them in <button type="button" class="text-btn" id="goRegs">Team registrations</button>.</div>' : "") +
       (list.length ? '<div class="sheet table-scroll"><table class="games-table cap-table"><thead><tr><th>Team</th><th>Captain</th><th>Players</th><th>Roster</th><th></th></tr></thead><tbody>' + list.map(function (t) {
         const over = t.count > c.max || t.count < c.min;
-        return '<tr data-code="' + t.code + '"><td class="who"><strong>' + esc(t.name) + "</strong><small>" + Core.DIV_LABEL[t.div] + '</small></td><td class="who">' + (t.reg ? esc(t.reg.captain) + '<small><a class="yellow" href="mailto:' + esc(t.reg.email) + '">' + esc(t.reg.email) + "</a><br>" + esc(t.reg.phone) + "<br>" + esc(t.reg.ref) + (t.reg.status === "Withdrawn" ? ", withdrawn" : "") + "</small>" : '<small>No registration. Send them the private link.</small>') + "</td><td>" + t.count + (over && t.count ? '<small class="warn">' + (t.count > c.max ? "Too many" : "Too few") + "</small>" : "") + "</td><td>" +
+        return '<tr data-code="' + t.code + '"><td class="who"><strong>' + esc(t.name) + "</strong><small>" + Core.DIV_LABEL[t.div] + "</small>" + (t.logo ? '<img class="cap-thumb" src="' + esc(t.logo) + '" alt="Logo">' : "") + '<label class="text-btn">' + (t.logo ? "Change logo" : "Add logo") + '<input type="file" accept="image/*" class="cap-file" data-logo></label>' + (t.logo ? ' <button type="button" class="text-btn" data-nologo>Remove</button>' : "") + '</td><td class="who">' + (t.reg ? esc(t.reg.captain) + '<small><a class="yellow" href="mailto:' + esc(t.reg.email) + '">' + esc(t.reg.email) + "</a><br>" + esc(t.reg.phone) + "<br>" + esc(t.reg.ref) + (t.reg.status === "Withdrawn" ? ", withdrawn" : "") + "</small>" : '<small>No registration. Send them the private link.</small>') + "</td><td>" + t.count + (over && t.count ? '<small class="warn">' + (t.count > c.max ? "Too many" : "Too few") + "</small>" : "") + "</td><td>" +
           (t.done ? '<span class="badge done">Submitted</span><small>' + when(t.done) + (t.draft ? "<br>Has newer changes, not submitted" : "") + "</small>" : t.draft ? '<span class="badge">Started</span><small>' + when(t.saved) + "</small>" : '<span class="badge">Not started</span>') +
           '</td><td><div class="row-actions"><button class="btn small" type="button" data-copy>Copy private link</button>' + (!t.done || t.draft ? '<button class="btn btn-outline small" type="button" data-accept' + (t.count ? "" : " disabled") + ">Accept as is</button>" : "") + (t.key ? '<button class="btn btn-outline small" type="button" data-fresh>New link</button>' : "") + "</div></td></tr>";
       }).join("") + '</tbody></table></div><p class="rule-note">Captains sign in at ' + esc(location.host) + "/captain with their email and registration number. The private link opens their roster without signing in, so send it only to that captain. New link stops the old one. Accept as is publishes the list the team has now. You can still change any roster in the Rosters tab after the deadline.</p>" : '<div class="empty">Add teams first, in Team registrations or Schedule.</div>');
@@ -533,6 +533,18 @@
       download("PSL-rosters-" + today() + ".csv", "text/csv", "\ufeff" + rows.map(function (r) { return r.map(cell).join(","); }).join("\r\n"));
     });
     const team = function (b) { return list.filter(function (t) { return t.code === b.closest("tr").dataset.code; })[0]; };
+    const saveLogo = function (t, url) { return api("PUT", "api/team-logo", { code: t.code, logo: url }).then(function (d) { took(d); say(url ? "Logo saved for " + t.name + "." : "Logo removed."); captainsView(); }); };
+    $$("[data-logo]").forEach(function (i) { i.addEventListener("change", function () {
+      const t = team(i), f = i.files[0]; if (!f) return;
+      say("Adding logo...");
+      openImage(f).then(function (img) {
+        const s = Math.min(1, 480 / Math.max(img.naturalWidth || 400, img.naturalHeight || 400)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round((img.naturalWidth || 400) * s)); c.height = Math.max(1, Math.round((img.naturalHeight || 400) * s));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        return toBlob(c, "image/png");
+      }).then(sendBlob).then(function (u) { return saveLogo(t, u); }).catch(function (e) { say(e.message); });
+    }); });
+    $$("[data-nologo]").forEach(function (b) { b.addEventListener("click", function () { const t = team(b); if (confirm("Remove the logo of " + t.name + "?")) saveLogo(t, "").catch(function (e) { say(e.message); }); }); });
     $$("[data-copy]").forEach(function (b) { b.addEventListener("click", function () {
       const t = team(b); (t.key ? Promise.resolve(t.key) : api("POST", "api/captain-link", { code: t.code }).then(function (d) { took(d); return d.key; })).then(function (k) {
         return copy(linkOf(k)).then(function () { say("Link for " + t.name + " copied."); }, function () { window.prompt("Copy this link for " + t.name + ":", linkOf(k)); });
