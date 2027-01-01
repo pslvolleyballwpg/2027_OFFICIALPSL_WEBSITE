@@ -179,6 +179,7 @@ a.match-team:hover span:last-child { text-decoration: underline; }
 .match-side.win .match-team { font-weight: 700; }
 .match-team.tbd { color: var(--muted); }
 .match-set { width: 34px; display: grid; place-items: center; font-size: 14px; color: var(--muted); }
+.match.five .match-set { width: 27px; }
 .match-set.won { color: var(--white); font-weight: 600; }
 .match-total { width: 38px; margin-left: 6px; display: grid; place-items: center; background: #000; color: #a5a6ae; font-weight: 700; font-stretch: 120%; font-size: 17px; }
 .match-side.win .match-total { color: var(--yellow); }
@@ -1113,7 +1114,7 @@ td.time, td.court, td.bracket { color: var(--white); font-weight: 500; }
   .phase .division-switch { margin-bottom: 0; }
   .phase .division-switch button { flex: 1; }
   .phase-tabs a { padding: 12px 14px; flex: 1; text-align: center; font-size: 14px; }
-  .match-set { width: 28px; }
+  .match-set { width: 28px; } .match.five .match-set { width: 24px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
 
@@ -1217,6 +1218,8 @@ td.time, td.court, td.bracket { color: var(--white); font-weight: 500; }
   .cap-actions .btn { width: 100%; }
 }
 
+tr[data-best="5"] .score-input { width: 40px; } tr[data-best="5"] .set-group { margin-left: 3px; margin-right: 3px; } tr[data-best="5"] .row-actions { flex-wrap: wrap; justify-content: center; }
+.best { display: block; margin-bottom: 4px; color: var(--muted); font-size: 13px; } .games-table td > small { display: block; color: var(--muted); font-size: 13px; }
 /* ---------- PLAYER WAIVERS ---------- */
 .w-form, .w-done, .cap-waiver { padding: 24px; } .w-form h2 { font-size: 20px; margin: 30px 0 14px; } .w-form h2:first-child { margin-top: 0; } .w-form h3 { font-size: 16px; margin: 18px 0 8px; }
 .w-form fieldset { border: 0; } .w-form legend { font-size: 14px; font-weight: 600; margin-bottom: 8px; }

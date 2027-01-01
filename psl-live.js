@@ -97,7 +97,7 @@
       }).join("") + '<span class="match-total">' + (key === "h" ? o.hs : o.as) + "</span>";
       return '<div class="match-side' + (o && o.winner === key.toUpperCase() ? " win" : "") + '">' + team + score + "</div>";
     }
-    return '<article class="match' + (m.live ? " is-live" : "") + '"><header class="match-top"><span>' + (m.live ? '<span class="live">Live</span> ' : "") + esc(m.left) + "</span><span>" + esc(m.right) + "</span></header>" +
+    return '<article class="match' + (o && o.sets.length > 3 ? " five" : "") + (m.live ? " is-live" : "") + '"><header class="match-top"><span>' + (m.live ? '<span class="live">Live</span> ' : "") + esc(m.left) + "</span><span>" + esc(m.right) + "</span></header>" +
       side(m.home, "h") + side(m.away, "a") +
       (m.foot ? '<p class="match-foot' + (m.warn ? " warn" : "") + '">' + esc(m.foot) + "</p>" : "") + "</article>";
   };
@@ -112,7 +112,7 @@
       left: (opt.date ? Core.dateLabel(g.date).replace(/^\w+,? /, "").replace(".", "") + ", " : "") + time,
       right: opt.date ? [g.group, g.detail.toLowerCase()].filter(function (x, i, l) { return x && x.toLowerCase() !== (l[0] || "").toLowerCase() || (i === 0 && x); }).join(", ") : g.stage === "REG" ? (builtin ? "" : g.group) || (builtin ? g.court : "") : "Game " + g.num,
       home: g.home, away: g.away, outcome: g.stale ? null : g.outcome, live: opt.live, warn: g.stale,
-      foot: g.stale ? "Score is being corrected" : [builtin && g.stage === "REG" && !opt.date ? "" : where, g.stage === "REG" || opt.date ? "" : g.detail, opt.date ? "" : by].filter(Boolean).join(". ")
+      foot: g.stale ? "Score is being corrected" : [builtin && g.stage === "REG" && !opt.date ? "" : where, g.stage === "REG" || opt.date ? "" : g.detail, builtin ? "" : g.best === 1 ? "1 set" : "Best of " + g.best, opt.date ? "" : by].filter(Boolean).join(". ")
     });
   };
   function grid(list, opt) { return '<div class="match-grid">' + list.map(function (g) { return Live.gameCard(g, opt); }).join("") + "</div>"; }
@@ -167,13 +167,15 @@
   };
 
   // ---------- STANDINGS (one division) ----------
+  function cells(list) { return list.map(function (c) { return '<td class="num' + (c[1] ? " strong" : "") + '">' + c[0] + "</td>"; }).join(""); } // [value, used for ranking]
   function standingRows(list, withLevel, div, noPool) {
     return list.map(function (r) {
       const lvl = withLevel && Core.isBuiltin(Live.state) ? Core.LEVEL_LABEL[r.rank <= Core.LEVEL_OFFSET[div].INTER ? "COMP" : "INTER"] : null;
       return '<tr><td class="rank">' + (withLevel ? r.rank : r.poolRank) + '</td><td class="name">' + teamInCell(r.code) + "</td>" +
         (withLevel ? (noPool ? "" : "<td>" + esc(r.pool) + "</td>") + (lvl ? "<td>" + lvl + "</td>" : "") : "") +
-        '<td class="num">' + r.GP + '</td><td class="num">' + r.W + '</td><td class="num">' + r.L + "</td>" +
-        '<td class="num strong">' + r.SW + '</td><td class="num">' + r.SL + '</td><td class="num">' + r.PW + '</td><td class="num">' + r.PL + '</td><td class="num strong">' + Core.formatRatio(r.PR) + "</td></tr>";
+        (Core.isLeague(Live.state)
+          ? cells([[r.GP], [r.W, 1], [r.L], [r.SW], [r.SL], [Core.formatRatio(r.SR), 1], [r.PW], [r.PL], [Core.formatRatio(r.PR), 1]])
+          : cells([[r.GP], [r.W], [r.L], [r.SW, 1], [r.SL], [r.PW], [r.PL], [Core.formatRatio(r.PR), 1]])) + "</tr>";
     }).join("");
   }
   Live.podium = function (st) {
@@ -186,16 +188,16 @@
   Live.renderTop = function (el, div, count) {
     const st = Core.day1Standings(Live.state, div);
     const noPool = !Object.keys(st.pools).some(Boolean);
-    el.innerHTML = Live.podium(st) + '<div class="sheet">' + table(["Rank", "Team"].concat(noPool ? [] : ["Pool"], ["Won", "Lost", "Sets", "Point ratio"]),
+    el.innerHTML = Live.podium(st) + '<div class="sheet">' + table(["Rank", "Team"].concat(noPool ? [] : ["Pool"], Core.isLeague(Live.state) ? ["Won", "Lost", "Sets", "Set ratio", "Point ratio"] : ["Won", "Lost", "Sets", "Point ratio"]),
       st.combined.slice(0, count).map(function (r) {
         return '<tr><td class="rank">' + r.rank + '</td><td class="name">' + teamInCell(r.code) + "</td>" + (noPool ? "" : "<td>" + esc(r.pool) + "</td>") + '<td class="num">' + r.W + '</td><td class="num">' + r.L +
-          '</td><td class="num">' + r.SW + "&ndash;" + r.SL + '</td><td class="num strong">' + Core.formatRatio(r.PR) + "</td></tr>";
+          '</td><td class="num">' + r.SW + "&ndash;" + r.SL + "</td>" + (Core.isLeague(Live.state) ? '<td class="num strong">' + Core.formatRatio(r.SR) + "</td>" : "") + '<td class="num strong">' + Core.formatRatio(r.PR) + "</td></tr>";
       }), "standings-table") + "</div>";
   };
 
   Live.renderStandings = function (el, div) {
     const st = Core.day1Standings(Live.state, div), builtin = Core.isBuiltin(Live.state);
-    const noPool = !Object.keys(st.pools).some(Boolean), stats = ["GP", "W", "L", "SW", "SL", "PW", "PL", "PR"];
+    const noPool = !Object.keys(st.pools).some(Boolean), league = Core.isLeague(Live.state), stats = league ? ["GP", "W", "L", "SW", "SL", "SR", "PW", "PL", "PR"] : ["GP", "W", "L", "SW", "SL", "PW", "PL", "PR"];
     if (!st.combined.length) { el.innerHTML = '<div class="empty">Standings appear once teams are added.</div>'; return; }
     let html = "";
     const champs = Core.champions(Live.state, div).filter(function (c) { return c.code; }).map(function (c) { return championHtml(c.label, c.code); }).join("");
@@ -203,7 +205,7 @@
     html += '<h2 class="pool-title">Combined rankings</h2><p class="progress">' + st.played + " of " + st.total + (builtin ? " Day 1" : "") + " matches scored" +
       (st.complete && builtin ? ". Day 2 seeding is set." : ".") + "</p>" + Live.podium(st) +
       '<div class="sheet">' + table(["Rank", "Team"].concat(noPool ? [] : ["Pool"], builtin ? ["Day 2 level"] : [], stats), [standingRows(st.combined, true, div, noPool)], "standings-table") + "</div>" +
-      '<p class="rule-note">' + esc(Core.RANK_RULES) + " SW/SL = sets won/lost, PW/PL = points won/lost, GP = games played.</p>";
+      '<p class="rule-note">' + esc(league ? Core.LEAGUE_RULES : Core.RANK_RULES) + " SW/SL = sets won/lost, PW/PL = points won/lost, GP = games played.</p>";
     const pools = Object.keys(st.pools).filter(Boolean).sort();
     if (pools.length > 1) html += '<div class="pool-grid fit">' + pools.map(function (p) {
       return '<div><h2 class="pool-title">' + (p.length < 3 ? "Pool " : "") + esc(p) + '</h2><div class="sheet">' + table(["Rank", "Team"].concat(stats), [standingRows(st.pools[p], false, div)], "standings-table") + "</div></div>";

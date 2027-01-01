@@ -74,10 +74,10 @@
   });
 
   // ---------- entry rows ----------
-  function setInputs(id, sets, disabled) {
+  function setInputs(id, sets, disabled, best) {
     const d = drafts[id] || [];
     let html = "";
-    for (let i = 0; i < Core.MAX_SETS; i++) {
+    for (let i = 0; i < Math.max(best, sets.length); i++) {
       const s = sets[i] || [];
       const h = d[i * 2] !== undefined ? d[i * 2] : (s[0] !== undefined ? s[0] : "");
       const a = d[i * 2 + 1] !== undefined ? d[i * 2 + 1] : (s[1] !== undefined ? s[1] : "");
@@ -93,10 +93,10 @@
     const o = Core.summarize(sets);
     const status = g.stale ? '<span class="badge stale">Re-enter</span>' : stored ? '<span class="badge done">Saved</span>' : "";
     const cell = function (x) { return x.code ? Live.teamHtml(x.code) : '<span class="tbd" style="color:var(--muted)">' + esc(x.label || "To be decided") + "</span>"; };
-    return '<tr data-id="' + g.id + '" class="' + (g.stale ? "stale" : "") + '">' +
+    return '<tr data-id="' + g.id + '" data-best="' + g.best + '" class="' + (g.stale ? "stale" : "") + '">' +
       '<td class="time">' + (g.num ? "#" + g.num + "<br>" : "") + Core.clock(g.min) + '</td><td class="court">' + esc(g.court || "") + "</td>" +
       '<td class="team">' + cell(g.home) + '</td><td class="team">' + cell(g.away) + "</td>" +
-      "<td>" + setInputs(g.id, sets, !g.ready) + "</td>" +
+      "<td>" + (Core.isBuiltin(Live.state) ? "" : '<small class="best">' + (g.best === 1 ? "1 set" : "Best of " + g.best) + "</small>") + setInputs(g.id, sets, !g.ready, g.best) + "</td>" +
       '<td class="score" data-result>' + (o.played ? o.hs + " &ndash; " + o.as : "&ndash;") + "</td>" +
       "<td>" + status + '<div class="row-actions" style="margin-top:' + (status ? 6 : 0) + 'px">' +
       '<button class="btn small" type="button" data-save' + (g.ready ? "" : " disabled") + '>Save</button>' +
@@ -107,7 +107,7 @@
   function rowSets(tr) {
     const v = Array.prototype.map.call(tr.querySelectorAll(".score-input"), function (i) { return i.value; });
     const sets = [];
-    for (let i = 0; i < Core.MAX_SETS; i++) sets.push([v[i * 2], v[i * 2 + 1]]);
+    for (let i = 0; i < v.length / 2; i++) sets.push([v[i * 2], v[i * 2 + 1]]);
     return { raw: v, sets: sets };
   }
 
@@ -124,13 +124,15 @@
         if (!c.ok) { msg.textContent = c.error; msg.classList.add("err"); res.innerHTML = "&ndash;"; return; }
         const o = Core.summarize(c.sets);
         res.innerHTML = o.played ? o.hs + " &ndash; " + o.as : "&ndash;";
-        msg.textContent = o.played && !o.winner ? "Tied on sets" : "";
-        if (o.played && !o.winner) msg.classList.add("err");
+        const wrong = o.played ? Core.checkResult(Live.state, c.sets, Number(tr.dataset.best)) : "";
+        msg.textContent = wrong;
+        if (wrong && !/not finished yet/.test(wrong)) msg.classList.add("err");
       }
       tr.querySelectorAll(".score-input").forEach(function (inp) { inp.addEventListener("input", preview); });
       tr.querySelector("[data-save]").addEventListener("click", function () {
         const c = Core.cleanSets(rowSets(tr).sets);
-        if (!c.ok) { msg.textContent = c.error; msg.className = "row-msg err"; return; }
+        const wrong = !c.ok ? c.error : c.sets.length ? Core.checkResult(Live.state, c.sets, Number(tr.dataset.best)) : "";
+        if (wrong) { msg.textContent = wrong; msg.className = "row-msg err"; return; }
         api("PUT", "api/result", { id: id, sets: c.sets }).then(function (data) {
           delete drafts[id]; Live.apply(data); say("Saved."); draw(id);
         }).catch(function (err) { msg.textContent = err.message; msg.className = "row-msg err"; });
@@ -149,13 +151,14 @@
   function downloadScores() {
     const cell = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     const side = function (x) { return x.code ? Live.nameOf(x.code) : x.label || "To be decided"; };
-    const head = ["Date", "Time", "Location", "Court", "Division", "Type", "Pool", "Home", "Away", "Officials", "Game number", "Home sets", "Away sets", "Winner"];
-    for (let i = 1; i <= Core.MAX_SETS; i++) head.push("Set " + i + " home", "Set " + i + " away");
+    const head = ["Date", "Time", "Location", "Court", "Division", "Type", "Pool", "Home", "Away", "Officials", "Best of", "Game number", "Home sets", "Away sets", "Winner"];
+    const most = Core.games(Live.state).reduce(function (m, g) { return Math.max(m, g.best, g.outcome ? g.outcome.sets.length : 0); }, 1);
+    for (let i = 1; i <= most; i++) head.push("Set " + i + " home", "Set " + i + " away");
     const rows = Core.games(Live.state).map(function (g) {
       const o = !g.stale && g.outcome && g.outcome.played ? g.outcome : null;
       const row = [g.date, g.min === null ? "" : Core.clock(g.min), g.location, g.court.replace(/^Court /, ""), Core.DIV_LABEL[g.div], g.stage === "REG" ? "Regular" : g.stage === "FINAL" ? "Final" : "Playoffs", g.group,
-        side(g.home), side(g.away), g.official ? Live.nameOf(g.official) : "", g.num || "", o ? o.hs : "", o ? o.as : "", o && o.winner ? side(o.winner === "H" ? g.home : g.away) : ""];
-      for (let i = 0; i < Core.MAX_SETS; i++) row.push(o && o.sets[i] ? o.sets[i].h : "", o && o.sets[i] ? o.sets[i].a : "");
+        side(g.home), side(g.away), g.official ? Live.nameOf(g.official) : "", g.best, g.num || "", o ? o.hs : "", o ? o.as : "", o && o.winner ? side(o.winner === "H" ? g.home : g.away) : ""];
+      for (let i = 0; i < most; i++) row.push(o && o.sets[i] ? o.sets[i].h : "", o && o.sets[i] ? o.sets[i].a : "");
       return row;
     });
     const a = document.createElement("a");
@@ -181,7 +184,7 @@
       (groups.length ? groups.map(function (x) {
         return '<article class="standings-block"><div class="table-heading"><h3>' + esc(x.key) + '</h3><p>Points for each set, home : away</p></div><div class="table-scroll"><table><thead><tr><th>Time</th><th>Court</th><th>Home</th><th>Away</th><th>Set scores</th><th>Sets</th><th></th></tr></thead><tbody>' + x.list.map(entryRow).join("") + "</tbody></table></div></article>";
       }).join("") : '<div class="empty">' + (all.length ? "Every game has a score." : "No games in this division yet. Add them in the Schedule tab.") + "</div>") +
-      '<p class="rule-note">Playoff games unlock when both teams are known. For a forfeit, enter a score such as 25 : 0. If you change an earlier game so that different teams advance, later games are marked <strong>Re-enter</strong>.</p>';
+      '<p class="rule-note">Playoff games unlock when both teams are known. For a forfeit, enter a score such as 25 : 0 for each set the winner needs. If you change an earlier game so that different teams advance, later games are marked <strong>Re-enter</strong>.</p>';
   }
 
   function namesView() {

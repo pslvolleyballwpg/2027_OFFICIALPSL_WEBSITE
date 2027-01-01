@@ -9,8 +9,10 @@
 })(typeof self !== "undefined" ? self : this, function () {
 
   // ---------- SETTINGS YOU MAY WANT TO CHANGE ----------
-  const MAX_SETS = 3; // score boxes per match (use Set 1 only for single-set games)
+  const MAX_SETS = 5; // the longest match the site can store (best of 5)
   const RANK_RULES = "Ranked by sets won (SW), then point ratio (PR = PW ÷ PL), then head-to-head result between the tied teams.";
+  const LEAGUE_RULES = "Ranked by games won (W), then set ratio (SR = SW ÷ SL), then point ratio (PR = PW ÷ PL), then head-to-head result between the tied teams.";
+  function isLeague(state) { return !isBuiltin(state) && eventOf(state).type === "league"; }
 
   const DIV_LABEL = { M: "Men's", W: "Women's" };
   const LEVEL_LABEL = { COMP: "Competitive", INTER: "Intermediate" };
@@ -192,6 +194,29 @@
   }
 
   // sets -> {played, sets:[{h,a}], hs, as, ph, pa, winner:'H'|'A'|null}
+  // How many sets a game can have: its own setting, else the event's (regular games and playoffs separately), else 3
+  const BEST_OF = [1, 3, 5];
+  function bestOf(state, g) {
+    if (isBuiltin(state)) return 3;
+    const ev = eventOf(state), n = Number(g && g.bestOf) || Number(g && g.stage !== "REG" ? ev.bestOfPlayoffs : ev.bestOf);
+    return BEST_OF.indexOf(n) !== -1 ? n : 3;
+  }
+  // "" when the (already cleaned) sets are a finished match, else what is wrong.
+  // The built-in tournament keeps its looser rule: any result that is not tied.
+  function checkResult(state, sets, best) {
+    if (sets.length > best) return best === 1 ? "This game is one set only." : "This game is best of " + best + ", so it has at most " + best + " sets.";
+    let h = 0, a = 0;
+    if (isBuiltin(state)) {
+      sets.forEach(function (s) { if (s[0] > s[1]) h++; else a++; });
+      return h === a ? "The match is tied on sets. One team must win more sets." : "";
+    }
+    const need = (best + 1) / 2;
+    for (let i = 0; i < sets.length; i++) {
+      if (Math.max(h, a) === need) return "Best of " + best + ": the match was already won after set " + i + ". Please remove the sets after it.";
+      if (sets[i][0] > sets[i][1]) h++; else a++;
+    }
+    return Math.max(h, a) === need ? "" : "Best of " + best + ": not finished yet. One team needs to win " + need + " sets.";
+  }
   function summarize(sets) {
     const c = cleanSets(sets || []);
     const list = c.ok ? c.sets : [];
@@ -263,7 +288,7 @@
       const ev = eventOf(state);
       DAY1.forEach(function (m) {
         const o = summarize((results[m.id] || {}).sets);
-        out.push({ id: m.id, num: null, div: m.div, date: BUILTIN_EVENT.start, min: timeValue(m.time), location: ev.location, court: courtLabel(m.court),
+        out.push({ id: m.id, best: 3, num: null, div: m.div, date: BUILTIN_EVENT.start, min: timeValue(m.time), location: ev.location, court: courtLabel(m.court),
           stage: "REG", group: "Pool " + m.pool, detail: "Pool " + m.pool, home: { code: m.home }, away: { code: m.away },
           official: m.official === "VOLUNTEER" ? "Volunteer" : m.official, outcome: o, stale: false, ready: true });
       });
@@ -271,7 +296,7 @@
         if (div && d !== div) return;
         ["COMP", "INTER"].forEach(function (level) {
           day2Bracket(state, d, level).matches.forEach(function (m) {
-            out.push({ id: m.id, num: m.num, div: d, date: BUILTIN_EVENT.end, min: timeValue(m.time), location: ev.location, court: courtLabel(m.court),
+            out.push({ id: m.id, best: 3, num: m.num, div: d, date: BUILTIN_EVENT.end, min: timeValue(m.time), location: ev.location, court: courtLabel(m.court),
               stage: m.bracket === "FINALS" ? "FINAL" : "PO", group: LEVEL_LABEL[level], detail: BRACKET_LABEL[m.bracket] || "", home: m.homeSide, away: m.awaySide,
               official: "", outcome: m.outcome, stale: m.stale, ready: !!(m.homeSide.code && m.awaySide.code) });
           });
@@ -300,7 +325,7 @@
       };
       const resolve = function (g) {
         if (done[g.id]) return done[g.id];
-        const rec = done[g.id] = { id: g.id, num: g.num, div: g.div, date: g.date, min: minutesOf(g.time), location: g.location || state.event.location || "", court: courtLabel(g.court),
+        const rec = done[g.id] = { id: g.id, best: bestOf(state, g), num: g.num, div: g.div, date: g.date, min: minutesOf(g.time), location: g.location || state.event.location || "", court: courtLabel(g.court),
           stage: g.stage, group: g.group || "", detail: g.stage === "FINAL" ? "Final" : g.stage === "PO" ? "Playoffs" : "", home: { code: null }, away: { code: null },
           official: g.official || "", outcome: null, stale: false, ready: false };
         rec.home = side(g.home, g); rec.away = side(g.away, g);
@@ -328,16 +353,23 @@
   }
 
   // ---------- DAY 1 STANDINGS ----------
-  // Order: 1) sets won  2) point ratio  3) head-to-head (match wins against each other among the tied teams).
+  // Tournament order: 1) sets won  2) point ratio  3) head-to-head
+  // League order:     1) games won  2) set ratio  3) point ratio  4) head-to-head
+  // (head-to-head = match wins against each other among the tied teams).
   // Teams still level after that (e.g. never played each other) are listed by team code.
-  function sortRows(rows, h2h) {
+  function sortRows(rows, h2h, league) {
+    const keys = league ? ["W", "SR", "PR"] : ["SW", "PR"];
+    const compare = function (x, y) { // ratios can be Infinity, so compare instead of subtracting
+      for (let k = 0; k < keys.length; k++) if (x[keys[k]] !== y[keys[k]]) return y[keys[k]] > x[keys[k]] ? 1 : -1;
+      return 0;
+    };
     const byCode = function (x, y) { return x.code.localeCompare(y.code, undefined, { numeric: true }); };
-    rows.sort(function (x, y) { return (y.SW - x.SW) || (y.PR - x.PR) || byCode(x, y); });
+    rows.sort(function (x, y) { return compare(x, y) || byCode(x, y); });
     const out = [];
     let i = 0;
     while (i < rows.length) {
       let j = i + 1;
-      while (j < rows.length && rows[j].SW === rows[i].SW && rows[j].PR === rows[i].PR) j++;
+      while (j < rows.length && compare(rows[i], rows[j]) === 0) j++;
       const group = rows.slice(i, j);
       if (group.length > 1) {
         const inGroup = {};
@@ -379,8 +411,8 @@
       if (o.winner === "H") { h.W++; a.L++; (h2h[m.home] = h2h[m.home] || {})[m.away] = ((h2h[m.home] || {})[m.away] || 0) + 1; }
       else if (o.winner === "A") { a.W++; h.L++; (h2h[m.away] = h2h[m.away] || {})[m.home] = ((h2h[m.away] || {})[m.home] || 0) + 1; }
     });
-    const all = Object.keys(rows).map(function (k) { const r = rows[k]; r.PR = ratio(r.PW, r.PL); return r; });
-    const combined = sortRows(all.slice(), h2h);
+    const all = Object.keys(rows).map(function (k) { const r = rows[k]; r.PR = ratio(r.PW, r.PL); r.SR = ratio(r.SW, r.SL); return r; });
+    const combined = sortRows(all.slice(), h2h, isLeague(state));
     combined.forEach(function (r, i) { r.rank = i + 1; });
     const pools = {};
     combined.forEach(function (r) { (pools[r.pool] = pools[r.pool] || []).push(r); });
@@ -438,9 +470,9 @@
   }
 
   return {
-    MAX_SETS: MAX_SETS, RANK_RULES: RANK_RULES, DIV_LABEL: DIV_LABEL, LEVEL_OFFSET: LEVEL_OFFSET, LEVEL_LABEL: LEVEL_LABEL,
+    MAX_SETS: MAX_SETS, RANK_RULES: RANK_RULES, LEAGUE_RULES: LEAGUE_RULES, isLeague: isLeague, DIV_LABEL: DIV_LABEL, LEVEL_OFFSET: LEVEL_OFFSET, LEVEL_LABEL: LEVEL_LABEL,
     DAY1: DAY1, DAY2: DAY2, TEAMS: TEAMS, ALL_IDS: ALL_IDS, ALL_TEAM_CODES: ALL_TEAM_CODES,
-    timeValue: timeValue, cleanSets: cleanSets, summarize: summarize, resultText: resultText,
+    timeValue: timeValue, cleanSets: cleanSets, summarize: summarize, BEST_OF: BEST_OF, bestOf: bestOf, checkResult: checkResult, resultText: resultText,
     formatRatio: formatRatio, day1Standings: day1Standings, day2Bracket: day2Bracket,
     BUILTIN_EVENT: BUILTIN_EVENT, STAGE_LABEL: STAGE_LABEL, isBuiltin: isBuiltin, eventOf: eventOf, teamsOf: teamsOf, divOf: divOf,
     games: games, champions: champions, minutesOf: minutesOf, clock: clock, dateLabel: dateLabel, courtLabel: courtLabel

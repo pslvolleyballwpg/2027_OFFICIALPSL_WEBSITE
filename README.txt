@@ -64,6 +64,8 @@ dashes, e.g. courtside-7k2m9x). The admin page is then only at yoursite/courtsid
 - Scores: enter set scores for the current event.
 - Event: change the event's details, start a new season or tournament (the current one moves to Past events),
   or bring a past event back.
+- Ranking: leagues use games won, set ratio, point ratio, head-to-head. Tournaments use sets won, point ratio, head-to-head.
+- Sets: choose 1 set, best of 3 or best of 5 for regular games and for playoffs in Event; single games can differ (Schedule).
 - Schedule: add teams, then add games one at a time, import a spreadsheet (.xlsx or CSV), or make a round robin
   automatically. Every game has a date, time, location and court. Nothing is public until you press Save schedule.
 - Team registrations: "Add to event" moves a registered team into the current season or tournament.

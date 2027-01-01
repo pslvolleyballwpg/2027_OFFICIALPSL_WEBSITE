@@ -53,6 +53,8 @@
   function options(list, value) { return list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(value) ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join(""); }
   function values(form) { const o = {}; new FormData(form).forEach(function (v, k) { o[k] = v; }); return o; }
   const DIVS = [["M", "Men's"], ["W", "Women's"]];
+  const BEST = [[1, "1 set"], [3, "Best of 3"], [5, "Best of 5"]];
+  const bestText = function (n) { return BEST.filter(function (b) { return b[0] === n; })[0][1]; };
 
   /* =====================================================
      EVENT
@@ -61,10 +63,12 @@
     return '<form class="form-card admin-form" id="' + id + '"><div class="form-row">' +
       field("Name", input("name", e.name, 'maxlength="80" required placeholder="PSL Winter League 2027"')) +
       field("Short name for the menu", input("short", e.short, 'maxlength="24" placeholder="Winter League"')) + '</div><div class="form-row">' +
-      field("Type", '<select name="type">' + options([["league", "League season"], ["tournament", "Tournament"]], e.type) + "</select>") +
+      field("Type", '<select name="type">' + options([["league", "League season"], ["tournament", "Tournament"]], e.type) + "</select>", "League: ranked by games won, set ratio, point ratio, head-to-head. Tournament: sets won, point ratio, head-to-head.") +
       field("Main location", input("location", e.location, 'maxlength="80" placeholder="Dakota Fieldhouse"'), "Used for games that have no location of their own.") + '</div><div class="form-row">' +
       field("First day", '<input type="date" name="start" value="' + esc(e.start) + '" required>') +
       field("Last day", '<input type="date" name="end" value="' + esc(e.end) + '" required>') + "</div>" +
+      (e.builtin ? "" : '<div class="form-row">' + field("Regular games are", '<select name="bestOf">' + options(BEST, e.bestOf || 3) + "</select>") +
+        field("Playoffs and finals are", '<select name="bestOfPlayoffs">' + options(BEST, e.bestOfPlayoffs || 3) + "</select>", "You can also change single games in the Schedule tab.") + "</div>") +
       field("Details for the Event info page", '<textarea name="description" maxlength="4000" rows="5">' + esc(e.description) + "</textarea>", "Fees, format, deadlines. Leave an empty line between paragraphs." + (Core.isBuiltin(Live.state) && id === "editEvent" ? " The current tournament keeps its own page text, so this box is not shown there." : "")) +
       (extra || "") + '<div class="save-row"><button class="btn" type="submit">' + button + "</button></div></form>";
   }
@@ -130,6 +134,8 @@
   function conflicts() {
     const out = [], court = {}, busy = {};
     sortGames(draft.games).forEach(function (g) {
+      const r = Live.state.results[g.id], wrong = r && Core.checkResult({ event: site.event }, r.sets, Core.bestOf({ event: site.event }, g));
+      if (wrong) out.push("Game " + g.num + " has a saved score that does not fit " + bestText(Core.bestOf({ event: site.event }, g)).replace("Best", "best") + ". Check it in the Scores tab.");
       if (!g.time) return;
       const at = Core.dateLabel(g.date) + " at " + Core.clock(Core.minutesOf(g.time)), slot = g.date + g.time;
       if (g.court) {
@@ -190,6 +196,7 @@
       field("Location", input("location", g.location, 'maxlength="80" list="places" placeholder="' + esc(site.event.location || "Gym name") + '"')) +
       field("Court number", input("court", g.court, 'maxlength="24" placeholder="1"')) +
       field("Game type", '<select name="stage">' + options(Object.keys(Core.STAGE_LABEL).map(function (k) { return [k, Core.STAGE_LABEL[k]]; }), g.stage) + "</select>") +
+      field("Sets", '<select name="bestOf">' + options([["", "Same as the event (" + bestText(Core.bestOf({ event: site.event }, { stage: g.stage })).replace("Best", "best") + ")"]].concat(BEST), g.bestOf || "") + "</select>") +
       field("Home", sideSelect("home", g.home, g.div)) + field("Away", sideSelect("away", g.away, g.div)) +
       field("Pool or group", input("group", g.group, 'maxlength="30" placeholder="Pool A, Competitive..."')) +
       field("Officials", input("official", teamBy(g.official) ? teamBy(g.official).name : g.official, 'maxlength="40" list="officials" placeholder="Team or name"')) +
@@ -201,7 +208,7 @@
     const v = values(form);
     const side = function (n) { return /^[WLS]$/.test(v[n]) ? v[n] + ":" + (parseInt(v[n + "N"], 10) || 0) : v[n]; };
     const off = findTeam(v.div, v.official || "");
-    return { num: parseInt(v.num, 10), div: v.div, date: v.date, time: v.time, location: v.location.trim(), court: v.court.trim(), stage: v.stage, group: v.group.trim(), home: side("home"), away: side("away"), official: off ? off.code : (v.official || "").trim() };
+    return { num: parseInt(v.num, 10), div: v.div, date: v.date, time: v.time, location: v.location.trim(), court: v.court.trim(), stage: v.stage, bestOf: Number(v.bestOf) || undefined, group: v.group.trim(), home: side("home"), away: side("away"), official: off ? off.code : (v.official || "").trim() };
   }
   function checkGame(g, id) {
     if (!g.date) return "Please choose a date.";
@@ -219,7 +226,7 @@
 
   // ---------- import ----------
   const COLUMNS = [["date", "Date", /^(date|day|game date)$/], ["time", "Time", /^(time|start|start time|game time)$/], ["location", "Location", /^(location|venue|gym|facility|place)$/], ["court", "Court", /^(court|court number|court #|court no\.?)$/],
-    ["div", "Division", /^(division|div|gender)$/], ["stage", "Type", /^(type|stage|game type|round)$/], ["group", "Pool", /^(pool|group|bracket|pool or group)$/], ["home", "Home", /^(home|home team|team 1|team a)$/], ["away", "Away", /^(away|away team|visitor|team 2|team b)$/], ["official", "Officials", /^(officials?|ref|refs|referee|refereeing|officiating|work team)$/]];
+    ["div", "Division", /^(division|div|gender)$/], ["stage", "Type", /^(type|stage|game type|round)$/], ["group", "Pool", /^(pool|group|bracket|pool or group)$/], ["home", "Home", /^(home|home team|team 1|team a)$/], ["away", "Away", /^(away|away team|visitor|team 2|team b)$/], ["best", "Best of", /^(best of|bestof|sets|match length|format)$/], ["official", "Officials", /^(officials?|ref|refs|referee|refereeing|officiating|work team)$/]];
   function importForm() {
     let html = '<h3>Import from Excel, Google Sheets or CSV</h3><p class="form-intro">The first row needs these headings: ' + COLUMNS.map(function (c) { return c[1]; }).join(", ") + '. Only Date, Home and Away are required. New teams are added for you.</p><div class="save-row"><button class="btn btn-outline small" type="button" id="template">Download a sample file</button></div>' +
       field("Choose a file (.xlsx or .csv)", '<input type="file" id="importFile" accept=".xlsx,.csv,.tsv,.txt">') + field("Or copy the rows from your spreadsheet and paste them here", '<textarea id="importText" rows="5"></textarea>') +
@@ -228,8 +235,8 @@
       const good = preview.filter(function (r) { return !r.error; }), bad = preview.filter(function (r) { return r.error; });
       html += '<h3 class="gap">' + good.length + " games ready" + (bad.length ? ", " + bad.length + " rows need fixing" : "") + "</h3>" +
         (bad.length ? '<ul class="problems">' + bad.slice(0, 15).map(function (r) { return "<li>Row " + r.row + ": " + esc(r.error) + "</li>"; }).join("") + (bad.length > 15 ? "<li>And " + (bad.length - 15) + " more.</li>" : "") + "</ul>" : "") +
-        (good.length ? '<div class="table-scroll"><table><thead><tr><th>Date</th><th>Time</th><th>Location</th><th>Court</th><th>Division</th><th>Home</th><th>Away</th></tr></thead><tbody>' + good.slice(0, 8).map(function (r) {
-          const g = r.game; return "<tr><td>" + Core.dateLabel(g.date) + "</td><td>" + Core.clock(Core.minutesOf(g.time)) + "</td><td>" + esc(g.location || site.event.location) + "</td><td>" + esc(Core.courtLabel(g.court)) + "</td><td>" + Core.DIV_LABEL[g.div] + "</td><td>" + esc(g.homeName) + "</td><td>" + esc(g.awayName) + "</td></tr>";
+        (good.length ? '<div class="table-scroll"><table><thead><tr><th>Date</th><th>Time</th><th>Location</th><th>Court</th><th>Division</th><th>Home</th><th>Away</th><th>Sets</th></tr></thead><tbody>' + good.slice(0, 8).map(function (r) {
+          const g = r.game; return "<tr><td>" + Core.dateLabel(g.date) + "</td><td>" + Core.clock(Core.minutesOf(g.time)) + "</td><td>" + esc(g.location || site.event.location) + "</td><td>" + esc(Core.courtLabel(g.court)) + "</td><td>" + Core.DIV_LABEL[g.div] + "</td><td>" + esc(g.homeName) + "</td><td>" + esc(g.awayName) + "</td><td>" + bestText(Core.bestOf({ event: site.event }, g)) + "</td></tr>";
         }).join("") + "</tbody></table></div>" + (good.length > 8 ? '<p class="rule-note">Showing the first 8.</p>' : "") +
           '<div class="save-row"><button class="btn" type="button" id="useImport">Add these ' + good.length + " games</button>" + (draft.games.length ? '<button class="btn btn-outline" type="button" id="replaceImport">Replace the ' + draft.games.length + " games already here</button>" : "") + "</div>" : "");
     }
@@ -282,11 +289,12 @@
     return rows.slice(1).map(function (r) {
       const v = {}; head.forEach(function (k, i) { if (k) v[k] = r.c[i] || ""; });
       const g = { date: toDate(v.date), time: toTime(v.time || ""), location: (v.location || "").slice(0, 80), court: (v.court || "").replace(/^court\s*#?\s*/i, "").replace(/\.0$/, "").slice(0, 24), group: (v.group || "").slice(0, 30), official: (v.official || "").slice(0, 40), homeName: v.home, awayName: v.away };
+      const sets = (v.best || "").match(/[135]/); g.bestOf = sets ? Number(sets[0]) : undefined;
       const d = (v.div || "").toLowerCase();
       g.div = /^(w|f|girl|ladies)/.test(d) ? "W" : /^(m|b)/.test(d) ? "M" : "";
       g.stage = /^final/i.test(v.stage || "") ? "FINAL" : /play|semi|quarter|bracket|elim/i.test(v.stage || "") ? "PO" : "REG";
       if (!g.div) ["M", "W"].forEach(function (x) { if (!g.div && findTeam(x, v.home) && findTeam(x, v.away)) g.div = x; });
-      const error = !g.date ? "the date \"" + v.date + "\" was not understood. Use a date like 2027-01-17." : g.time === null ? "the time \"" + v.time + "\" was not understood. Use a time like 7:30 PM." :
+      const error = v.best && (!sets || /\d\d|[2467890]/.test(v.best.replace(/\.0$/, ""))) ? "Best of should be 1, 3 or 5." : !g.date ? "the date \"" + v.date + "\" was not understood. Use a date like 2027-01-17." : g.time === null ? "the time \"" + v.time + "\" was not understood. Use a time like 7:30 PM." :
         !g.div ? "the Division should say Men or Women." : !v.home || !v.away ? "a team is missing." : v.home.length > 40 || v.away.length > 40 ? "team names can be 40 characters at most." : v.home.toLowerCase() === v.away.toLowerCase() ? "both teams are the same." : "";
       return { row: r.n, game: g, error: error };
     });
@@ -309,7 +317,7 @@
       const g = r.game, home = importSide(g.homeName, g, map), away = importSide(g.awayName, g, map);
       if (g.stage === "REG" && /^(pool\s*)?[a-h]$/i.test(g.group)) [home, away].forEach(function (c) { const t = teamBy(c); if (t && !t.pool) t.pool = g.group.replace(/^pool\s*/i, "").toUpperCase(); });
       const off = g.official && findTeam(g.div, g.official);
-      return { id: uid(), num: num++, div: g.div, date: g.date, time: g.time, location: g.location, court: g.court, stage: g.stage, group: g.group, home: home, away: away, official: off ? off.code : g.official };
+      return { id: uid(), num: num++, div: g.div, date: g.date, time: g.time, location: g.location, court: g.court, stage: g.stage, bestOf: g.bestOf, group: g.group, home: home, away: away, official: off ? off.code : g.official };
     });
     draft.games = draft.games.concat(added); preview = null; dirty = true;
     say(added.length + " games added. Press Save schedule to publish.");
@@ -361,6 +369,7 @@
       field("First game starts", '<input type="time" name="time" required value="' + a.time + '">') +
       field("Gym closes", '<input type="time" name="until" required value="' + a.until + '">') +
       field("Minutes per game", '<input type="number" name="length" min="10" max="240" required value="' + a.length + '">') +
+      field("Sets", '<select name="bestOf">' + options([["", "Same as the event (" + bestText(Core.bestOf({ event: site.event }, { stage: "REG" })).replace("Best", "best") + ")"]].concat(BEST), a.bestOf || "") + "</select>") +
       field("Court numbers", input("courts", a.courts, 'required placeholder="1, 2, 3"'), "Separate them with commas.") +
       field("Location", input("location", a.location, 'maxlength="80" placeholder="' + esc(site.event.location || "Gym name") + '"')) +
       '</div><p class="form-error" role="alert"></p><div class="save-row"><button class="btn" type="submit">Make the games</button></div></form>';
@@ -409,7 +418,7 @@
           if (i < 0) return;
           const g = todo.splice(i, 1)[0];
           [g.home, g.away].forEach(function (t) { busy[t] = true; count[t] = (count[t] || 0) + 1; });
-          made.push({ id: uid(), num: num++, div: g.div, date: date, time: String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"), location: place, court: c, stage: "REG", group: g.group ? (g.group.length < 3 ? "Pool " : "") + g.group : "", home: g.home, away: g.away, official: "" });
+          made.push({ id: uid(), num: num++, div: g.div, date: date, time: String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"), location: place, court: c, stage: "REG", bestOf: Number(a.bestOf) || undefined, group: g.group ? (g.group.length < 3 ? "Pool " : "") + g.group : "", home: g.home, away: g.away, official: "" });
         });
       }
     }
@@ -422,7 +431,7 @@
     return '<div class="block-head list-head"><h2>Games</h2><select id="listDiv" class="search-select" aria-label="Show division">' + options([["", "Both divisions"]].concat(DIVS), listDiv) + "</select></div>" +
       (warn.length ? '<div class="notice"><strong>Please check</strong><ul class="problems">' + warn.slice(0, 10).map(function (w) { return "<li>" + esc(w) + "</li>"; }).join("") + (warn.length > 10 ? "<li>And " + (warn.length - 10) + " more.</li>" : "") + "</ul></div>" : "") +
       (list.length ? '<div class="sheet table-scroll"><table class="games-table"><thead><tr><th>No.</th><th>Date</th><th>Time</th><th>Location</th><th>Court</th><th>Game</th><th>Type</th><th></th></tr></thead><tbody>' + list.map(function (g) {
-        return '<tr' + (editing === g.id ? ' class="saved"' : "") + "><td>" + g.num + "</td><td>" + Core.dateLabel(g.date) + "</td><td>" + Core.clock(Core.minutesOf(g.time)) + "</td><td>" + esc(g.location || site.event.location) + "</td><td>" + esc(Core.courtLabel(g.court) || "–") + '</td><td class="who"><strong>' + esc(refText(g.home)) + "</strong> vs <strong>" + esc(refText(g.away)) + "</strong><small>" + Core.DIV_LABEL[g.div] + (g.group ? ", " + esc(g.group) : "") + (g.official ? ". Officials: " + esc(teamBy(g.official) ? teamBy(g.official).name : g.official) : "") + "</small></td><td>" + (g.stage === "REG" ? "Regular" : Core.STAGE_LABEL[g.stage]) +
+        return '<tr' + (editing === g.id ? ' class="saved"' : "") + "><td>" + g.num + "</td><td>" + Core.dateLabel(g.date) + "</td><td>" + Core.clock(Core.minutesOf(g.time)) + "</td><td>" + esc(g.location || site.event.location) + "</td><td>" + esc(Core.courtLabel(g.court) || "–") + '</td><td class="who"><strong>' + esc(refText(g.home)) + "</strong> vs <strong>" + esc(refText(g.away)) + "</strong><small>" + Core.DIV_LABEL[g.div] + (g.group ? ", " + esc(g.group) : "") + (g.official ? ". Officials: " + esc(teamBy(g.official) ? teamBy(g.official).name : g.official) : "") + "</small></td><td>" + (g.stage === "REG" ? "Regular" : Core.STAGE_LABEL[g.stage]) + "<small>" + bestText(Core.bestOf({ event: site.event }, g)) + "</small>" +
           '</td><td><div class="row-actions"><button class="btn btn-outline small" type="button" data-edit="' + g.id + '">Edit</button><button class="btn btn-outline small" type="button" data-del="' + g.id + '">Delete</button></div></td></tr>';
       }).join("") + "</tbody></table></div>" : '<div class="empty">No games yet. Add them above.</div>');
   }
@@ -456,6 +465,7 @@
     if (gf) {
       gf.addEventListener("change", function (e) {
         if (e.target.name === "div") { ["home", "away"].forEach(function (n) { gf[n].closest(".side-pick").outerHTML = sideSelect(n, "", gf.div.value); }); }
+        if (e.target.name === "stage") gf.bestOf.options[0].textContent = "Same as the event (" + bestText(Core.bestOf({ event: site.event }, { stage: gf.stage.value })).replace("Best", "best") + ")";
         if (e.target.name === "home" || e.target.name === "away") { const n = gf[e.target.name + "N"]; n.hidden = !/^[WLS]$/.test(e.target.value); if (!n.hidden) n.focus(); }
       });
       gf.addEventListener("submit", function (e) {
@@ -478,7 +488,7 @@
       const check = function (rows) { preview = readImport(rows); scheduleView(); };
       $("#template").addEventListener("click", function () {
         const d = site.event.start, p = site.event.location || "Dakota Fieldhouse";
-        download("PSL-schedule-sample.csv", "text/csv", "\ufeffDate,Time,Location,Court,Division,Type,Pool,Home,Away,Officials\r\n" + [[d, "7:00 PM", p, 1, "Men", "Regular", "A", "Team One", "Team Two", "Team Three"], [d, "7:00 PM", p, 2, "Women", "Regular", "A", "Team Four", "Team Five", ""], [d, "8:00 PM", p, 1, "Men", "Final", "", "1st place", "2nd place", ""]].map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n"));
+        download("PSL-schedule-sample.csv", "text/csv", "\ufeffDate,Time,Location,Court,Division,Type,Pool,Home,Away,Best of,Officials\r\n" + [[d, "7:00 PM", p, 1, "Men", "Regular", "A", "Team One", "Team Two", 3, "Team Three"], [d, "7:00 PM", p, 2, "Women", "Regular", "A", "Team Four", "Team Five", 3, ""], [d, "8:00 PM", p, 1, "Men", "Final", "", "1st place", "2nd place", 5, ""]].map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(","); }).join("\r\n"));
       });
       $("#importFile").addEventListener("change", function (e) {
         const f = e.target.files[0]; if (!f) return;

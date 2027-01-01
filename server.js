@@ -185,9 +185,11 @@ function dropUnused(urls) { // delete picture files nothing on the site uses any
   urls.forEach(u => { if (UPLOAD_URL.test(u) && all.indexOf(u) === -1) fs.unlink(path.join(UPLOAD_DIR, path.basename(u)), () => {}); });
 }
 function readEvent(body, base) {
+  const sets = (v, old) => Core.BEST_OF.indexOf(Number(v)) !== -1 ? Number(v) : old || 3;
   const e = Object.assign({}, base, {
     name: text(body.name, 80), short: text(body.short, 24) || text(body.name, 24), type: body.type === "league" ? "league" : "tournament",
     start: String(body.start || ""), end: String(body.end || body.start || ""), location: text(body.location, 80),
+    bestOf: sets(body.bestOf, base.bestOf), bestOfPlayoffs: sets(body.bestOfPlayoffs, base.bestOfPlayoffs),
     description: String(body.description == null ? "" : body.description).trim().slice(0, 4000)
   });
   if (!e.name) throw new Error("Please enter a name.");
@@ -218,6 +220,7 @@ function readSchedule(body) {
     ids[g.id] = true;
     const o = { id: g.id, num: g.num, div: g.div === "W" ? "W" : "M", date: String(g.date || ""), time: String(g.time || ""), location: text(g.location, 80), court: text(g.court, 24),
       stage: Core.STAGE_LABEL[g.stage] ? g.stage : "REG", group: text(g.group, 30), home: String(g.home || ""), away: String(g.away || ""), official: text(g.official, 40) };
+    if (Core.BEST_OF.indexOf(Number(g.bestOf)) !== -1) o.bestOf = Number(g.bestOf); // left out = same as the event
     if (!isDate(o.date)) throw new Error(at + "please set the date.");
     const min = Core.minutesOf(o.time);
     if (o.time && (min === null || min > 1439)) throw new Error(at + "the time is not valid.");
@@ -817,7 +820,8 @@ async function api(req, res, url) {
     const entry = { sets: c.sets, updated: Date.now() };
     // Remember who played, so a later change to the matchup is flagged instead of silently kept
     if (game.stage !== "REG" || !Core.isBuiltin(state)) entry.teams = [game.home.code, game.away.code];
-    if (Core.summarize(c.sets).winner === null) return send(res, 400, { error: "The match is tied on sets. One team must win more sets." });
+    const wrong = Core.checkResult(state, c.sets, game.best);
+    if (wrong) return send(res, 400, { error: wrong });
     state.results[game.id] = entry;
     save();
     return send(res, 200, publicState());
